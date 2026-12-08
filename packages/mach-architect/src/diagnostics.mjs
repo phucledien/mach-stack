@@ -16,7 +16,7 @@ const explanations = new Map([
     [
       "Forbidden dependency",
       dependency,
-      "Use a module's public entrypoint, move composition to app, or pass a dependency through a port.",
+      "Use a public entrypoint or move composition outward. With --policy, check the declared dependency directions; keep exceptions explicit.",
     ],
   ],
   [
@@ -57,6 +57,14 @@ const explanations = new Map([
       "Dependency cycle",
       dependency,
       "Break an edge by extracting a shared contract or moving orchestration into an outer layer. Type-only edges also count.",
+    ],
+  ],
+  [
+    "ARCH-007",
+    [
+      "File does not belong to a configured layer",
+      "specs/architect-core.md#declarative-layer-policy",
+      "Assign the file's directory to exactly one layer in the explicit policy, or move the file into a configured layer.",
     ],
   ],
 ]);

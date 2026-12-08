@@ -108,7 +108,7 @@ test("renderers treat graph syntax, control bytes and markup in filenames as dat
 });
 
 test("each built-in diagnostic has standalone remediation and unknown IDs fail closed", () => {
-  for (let i = 0; i <= 6; i++) {
+  for (let i = 0; i <= 7; i++) {
     const code = "ARCH-00" + i;
     const result = run("explain", code, "--format", "json");
     assert.equal(result.status, 0, result.stderr);

@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/banner.svg" alt="Mạch — correctness by construction" width="100%" /></p>
 
 <p align="center">
-  <img alt="TypeScript 5.8" src="https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white" />
+  <img alt="TypeScript 7.0" src="https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript&logoColor=white" />
   <img alt="Node 22+" src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white" />
   <img alt="Architecture" src="https://img.shields.io/badge/architecture-domain--first-168678" />
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-lightgrey" />
@@ -27,12 +27,12 @@ Mạch means a circuit or flow in Vietnamese. The idea is simple: make correct c
 
 ## Quick start
 
-Requires Node.js 22+ and npm.
+Requires Bun 1.4.5 and Node.js 22+ (production-runtime compatibility checks).
 
 ```sh
-npm install
-npm run verify
-npm run demo
+bun install
+bun run verify
+bun run demo
 ```
 
 `make verify` and `make demo` are optional aliases. Runtime dependencies: none. The example places an order, cancels it and prints the resulting outbox events.
@@ -124,10 +124,12 @@ The in-memory store demonstrates the CAS/outbox contract within one process. Rea
 
 | Check | What it covers |
 |---|---|
-| `npm run typecheck` | Strict TypeScript, typed states |
-| `npm run architecture` | Dependency graph, private imports, selected impurity patterns |
-| `npm test` | Domain, generated cases, adapter contract, concurrent acceptance tests |
-| `npm run verify` | Architecture + build + test suite |
+| `bun run typecheck` | Bun native TypeScript check, strict typed states |
+| `bun run architecture` | Dependency graph, private imports, selected impurity patterns |
+| `bun run test` | Bun test: domain, generated cases, adapter contract, concurrent acceptance tests |
+| `bun run verify` | Architecture + lint + typecheck + Bun build + Bun and Node test suites |
+
+`bun run lint` is an initial focused Biome gate; `bun run format` is opt-in until a formatting baseline is reviewed. The native TypeScript 7 compiler is pinned separately from the TS6 compatibility API used by the AST checker. `bun run build` checks types before emitting unbundled Node-compatible ESM, preserving the existing test import paths. A committed `bun.lock` and a clean CI run are required before declaring the migration verified.
 
 The architecture checker is an extensible AST-based fitness function, not a security boundary or a formal proof. The manual clock supports reproducible time tests; a full deterministic simulator would also control scheduling and I/O. See [architecture handbook](docs/architecture.md) and [orders specification](specs/orders.md).
 

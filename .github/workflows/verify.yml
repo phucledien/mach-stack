@@ -10,5 +10,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --ignore-scripts
-      - run: npm run verify
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Install dependencies
+        run: |
+          if test -f bun.lock; then
+            bun install --frozen-lockfile
+          else
+            bun install
+          fi
+      - name: Preserve generated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: bun-lock
+          path: bun.lock
+          if-no-files-found: error
+      - run: bun -p 'process.versions.typescript'
+      - run: bun run verify
+      - run: bun run demo
+      - run: bun run demo:bun
+      - name: Require a committed lockfile
+        run: git ls-files --error-unmatch bun.lock && git diff --exit-code -- bun.lock

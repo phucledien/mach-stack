@@ -1,13 +1,19 @@
-.PHONY: bootstrap build test architecture verify demo
+.PHONY: bootstrap build test architecture verify demo typecheck lint format
 bootstrap:
-	npm install
+	bun install
 build:
-	npm run build
+	bun run build
 test:
-	npm test
+	bun run test
 architecture:
-	npm run architecture
+	bun run architecture
+typecheck:
+	bun run typecheck
+lint:
+	bun run lint
+format:
+	bun run format
 verify:
-	npm run verify
+	bun run verify
 demo:
-	npm run demo
+	bun run demo

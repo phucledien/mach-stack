@@ -52,3 +52,5 @@ jobs:
           trap 'rm -f "$receipt"' EXIT
           node packages/mach-verify/src/cli.mjs --root . --gates verification/verify/native-gates.json --expected-head "$head" > "$receipt"
           node packages/mach-verify/src/cli.mjs --root . --gates verification/verify/native-gates.json --expected-head "$head" --check-receipt "$receipt"
+      - name: Run the strict TypeScript and Go gate profile
+        run: node packages/mach-verify/src/cli.mjs --root . --gates verification/verify/profile-gates.json --requirements verification/verify/profile-requirements.json --profile strict

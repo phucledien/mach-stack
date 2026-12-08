@@ -122,6 +122,8 @@ The in-memory store demonstrates the CAS/outbox contract within one process. Rea
 
 ## Verification
 
+See the [checkout-local Mach Verify MVP evidence](docs/verify-mvp-evidence.md) for the generated TypeScript and reference Go workflows, tested failure cases, and release limits.
+
 | Check | What it covers |
 |---|---|
 | `bun run typecheck` | Bun native TypeScript check, strict typed states |

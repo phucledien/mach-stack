@@ -128,14 +128,19 @@ mach init --existing
 
 **Goal:** unify deterministic verification tools and produce revision-bound evidence.
 
-- [ ] Define a versioned verification protocol and gate configuration.
-- [ ] Run configured tools with explicit exit codes, timeouts, cancellation, log capture and bounded output.
-- [ ] Distinguish passed, failed, skipped, timed out and infrastructure error results.
-- [ ] Implement minimal, standard and strict profiles; require preset-specific checks.
-- [ ] Export structured diagnostics, artifact hashes and evidence reports.
-- [ ] Bind evidence to candidate revision, working-tree state, effective policy and specification digests, tool versions and relevant configuration.
-- [ ] Support changed-scope checks for local feedback, not as a substitute for full required merge checks.
-- [ ] Test stale evidence, missing gates, timeouts and tampering scenarios.
+The [checkout-local candidate evidence](docs/verify-mvp-evidence.md) covers a generated TypeScript backend outside the source tree, a clean pinned receipt, a compiler-legal architecture violation rejected by Verify, stale-receipt rejection, and the reference Go strict proof. Public distribution and automatic preset integration remain open.
+
+- [x] Define a versioned verification protocol and gate configuration.
+- [x] Run configured tools with explicit exit codes, timeouts, cancellation, log capture and bounded output.
+- [x] Distinguish passed, failed, skipped, timed out and infrastructure error results.
+- [x] Implement explicit minimal, standard and strict profiles with independently declared required gate IDs.
+- [ ] Derive the required gate plans automatically from selected presets.
+- [x] Export structured diagnostics, artifact hashes and evidence reports.
+- [x] Bind local evidence to the pinned Git revision, clean worktree snapshots, effective gate plan and profile; optionally check explicitly declared input digests and tool versions.
+- [x] Support changed-scope checks for local feedback, not as a substitute for full required merge checks.
+- [x] Test stale evidence, missing gates, timeouts and tampering scenarios.
+
+The planned profile/capability matrix below is not a list of shipped integrations.
 
 | Gate | Minimal | Standard | Strict |
 |---|---|---|---|
@@ -144,6 +149,8 @@ mach init --existing
 | Property testing | Optional | Optional | Required for declared critical invariants |
 | Security scanning | Optional | Required where applicable | Required where applicable |
 | Mutation testing, formal models | Optional | Optional | Risk-based |
+
+Illustrative public CLI, not the current checkout-local invocation:
 
 ```sh
 mach verify

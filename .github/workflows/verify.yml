@@ -25,3 +25,20 @@ jobs:
       - run: bun run demo:bun
       - name: Require an unchanged committed lockfile
         run: git ls-files --error-unmatch bun.lock && git diff --exit-code -- bun.lock
+  verify-go-proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: examples/go-backend/go.mod
+          cache: false
+      - run: bun install --frozen-lockfile
+      - name: Compile Go fixtures and enforce the shared architecture rule
+        run: node --test verification/go-proof/*.test.mjs

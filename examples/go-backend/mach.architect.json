@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "layers": [
+    { "name": "app", "roots": ["cmd", "internal/app"] },
+    { "name": "domain", "roots": ["internal/domain"] },
+    { "name": "infrastructure", "roots": ["internal/infrastructure"] }
+  ],
+  "allow": [
+    { "from": "app", "to": "app" },
+    { "from": "app", "to": "domain" },
+    { "from": "app", "to": "infrastructure" }
+  ]
+}

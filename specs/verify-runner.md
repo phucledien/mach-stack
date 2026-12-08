@@ -155,3 +155,26 @@ The file may predate the gates; checksums show the bytes observed, not which
 command produced them or who ran it. Use trusted files, gate commands, receipt
 storage and a quiescent worktree. This is not signed provenance, a filesystem
 sandbox or an atomic snapshot across files and Git state.
+
+## Spec and policy input snapshots
+
+VERIFY-007: With `--expected-head`, repeat `--input <file>` to list inputs
+such as a tracked spec and a local policy config. The runner captures these
+SHA-256 checksums and sizes before starting gates and compares them again
+before issuing a passing receipt. Changed or missing inputs prevent passing
+evidence even when Git ignores the file and all commands report success.
+Failed runs can report the initial snapshot for diagnosis, not a pass.
+
+Pass the exact same input paths, in any order, to `--check-receipt`; it
+checks their current bytes without rerunning any gates. Receipts without
+input evidence still work without the flag. Inputs and artifacts use the same
+path restrictions and limits independently; a path cannot be both in one
+run. An input snapshot is neither continuous monitoring nor proof that a
+particular command read a file. A change reverted between snapshots is not
+detected. The receipt does not copy file contents or collect environment
+variables. Do not select secrets; even a checksum can disclose a guessed
+low-entropy value.
+
+For example, add `--input specs/orders.md --input dist/local-policy.json` to
+both revision-bound commands above once the local policy exists. A file is
+not automatically discovered or passed to a gate just because it is selected.

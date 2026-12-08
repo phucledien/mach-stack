@@ -10,7 +10,7 @@ A missing directory or a symlink resolving outside the project root is a gate
 infrastructure error. No config discovery, shell expansion, or remote plugins
 are involved.
 
-VERIFY-002: Run every gate in manifest order and return a version-1 JSON report.
+VERIFY-002: Run gates in manifest order and return a version-1 JSON report.
 Distinguish `passed`, `failed` (nonzero or signalled),
 `timed-out`, and `infrastructure-error` (for example command missing).
 Only all passes give a successful aggregate. CLI exit 0 means all passed, 1
@@ -33,8 +33,8 @@ Node from the main README. This adds a proof gate in CI without replacing
 existing checks. Run only manifests and executables you trust; commands inherit
 the invoking process environment and OS permissions and may write files. Keep
 the required gate config under review. Without the opt-in below, this report describes an invocation,
-not revision-bound or signed evidence. Profiles, user cancellation, artifact
-hashes, provenance, and evidence validation remain later slices.
+not revision-bound or signed evidence. Artifact hashes and provenance remain
+later slices.
 
 ## Revision-bound local receipt
 
@@ -97,3 +97,21 @@ effective executable manifest digest. Validation must use the same profile and
 requirements (including groups not selected) and complete passing results for
 every selected gate. Omission of the profile flags cannot validate a profiled
 receipt. Unprofiled reports and receipts remain compatible.
+
+## Cancellation
+
+VERIFY-005: While running gates or issuing a receipt, the CLI handles SIGINT
+(e.g. Ctrl+C in a terminal) and SIGTERM. Library callers can pass an AbortSignal
+as `runGates(root, manifest, { signal })` or as the fifth argument's `signal`
+option to `issueReceipt`. Already completed results are preserved. If a gate
+is active, it is `canceled` and keeps its output captured up to that point.
+Selected gates not yet started are `skipped` (including every gate for an
+already-aborted signal). Both have null exit code and signal. The report fails
+with exit 1; cancellation never supplies passing receipt evidence. Receipt
+issuance still enforces the Git cleanliness and revision checks.
+
+Cancellation uses the same immediate stop as a timeout: SIGKILL to the process
+group on macOS/Linux where supported, or a direct child kill on Windows. A
+descendant outside that group may survive, and already completed side effects
+are not undone. The runner does not wait for cleanup or promise to capture
+output that had not reached it when cancellation was handled.

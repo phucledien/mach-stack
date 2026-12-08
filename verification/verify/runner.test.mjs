@@ -175,3 +175,25 @@ test("CLI emits only JSON for a valid invocation and no pass report on bad confi
   assert.equal(invalid.status, 2);
   assert.equal(invalid.stdout, "");
 });
+
+test("a pre-aborted run skips every gate without launching a process", async (t) => {
+  const root = workspace(t);
+  const marker = join(root, "must-not-exist");
+  const argv = [
+    node,
+    "-e",
+    "require('node:fs').writeFileSync(process.argv[1], '')",
+    marker,
+  ];
+  const report = await runGates(
+    root,
+    manifest(gate("one", argv), gate("two", argv)),
+    { signal: AbortSignal.abort() },
+  );
+  assert.equal(report.status, "failed");
+  assert.deepEqual(
+    report.gates.map(({ status }) => status),
+    ["skipped", "skipped"],
+  );
+  assert.equal(existsSync(marker), false);
+});

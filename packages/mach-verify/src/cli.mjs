@@ -6,6 +6,19 @@ import { runGates } from "./runner.mjs";
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 
+async function withCancellation(run) {
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  process.on("SIGINT", cancel);
+  process.on("SIGTERM", cancel);
+  try {
+    return await run({ signal: controller.signal });
+  } finally {
+    process.off("SIGINT", cancel);
+    process.off("SIGTERM", cancel);
+  }
+}
+
 try {
   const { values } = parseArgs({
     options: {
@@ -45,10 +58,14 @@ try {
       selection,
     );
   } else if (head !== undefined) {
-    result = await issueReceipt(values.root, manifest, head, selection);
+    result = await withCancellation((options) =>
+      issueReceipt(values.root, manifest, head, selection, options),
+    );
   } else {
     const plan = planFor(manifest, selection);
-    result = await runGates(values.root, plan.manifest);
+    result = await withCancellation((options) =>
+      runGates(values.root, plan.manifest, options),
+    );
     if (plan.profile) result.profile = plan.profile;
   }
   console.log(JSON.stringify(result, null, 2));

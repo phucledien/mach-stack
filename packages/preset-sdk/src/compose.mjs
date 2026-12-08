@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
+import schema from "../schema/manifest-v1.json" with { type: "json" };
 import Ajv from "ajv";
 import { compare, ManifestError, refKey } from "./manifest.ts";
 import { resolvePresets } from "./resolve.ts";
 
-const schema = JSON.parse(readFileSync(new URL("../schema/manifest-v1.json", import.meta.url), "utf8"));
 const validate = new Ajv({strict: true}).compile(schema);
 const fail = (code, detail) => { throw new ManifestError(code, detail); };
 const order = ["architecture", "lint", "typecheck:tsc", "test", "test:node"];

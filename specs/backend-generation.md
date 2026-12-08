@@ -32,3 +32,16 @@ file or remove a required command. Conflicting filenames fail even if they
 differ only by case. Runtime template reading is limited to the built-in
 repository and example sources. Catalogs, roots, and artifact counts are
 bounded. These interfaces do not load external configurations.
+
+## Local package candidate (CREATE-010)
+
+Build `bun run build:create /tmp/mach-create-package` into a new directory.
+From that directory, `npm pack --ignore-scripts` creates a local tarball.
+Install that tarball into a disposable Node project, then invoke
+`node_modules/.bin/create-mach my-backend --preset backend`.
+
+The package embeds only the versioned built-in assets and the validator at
+build time. It does not read live templates from the source checkout after
+install. CI checks offline installation of the packed CLI and byte parity
+between packed and source entrypoints. Registry publication is not part of
+this step.

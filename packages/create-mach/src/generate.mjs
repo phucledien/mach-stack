@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import { constants, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { constants, lstatSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { segments } from "./paths.mjs";
+import { readTemplate } from "./assets.mjs";
 import { composePresets } from "../../preset-sdk/src/compose.mjs";
 
-const repo = fileURLToPath(new URL("../../../", import.meta.url));
 const templateDir = "packages/create-mach/templates";
 const toolchain = {bun: "1.4.5", nodeMajor: 22};
 const repoFiles = new Set([".gitignore", "biome.json", "LICENSE"]);
@@ -19,25 +19,7 @@ const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const portableName = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const reserved = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;
 
-function segments(relative) {
-  if (typeof relative !== "string" || !relative || relative.length > 240) throw new Error("Invalid artifact path");
-  const parts = relative.split("/");
-  if (parts.some((part) => !/^[A-Za-z0-9_.-]+$/.test(part)
-    || part === "." || part === ".." || part.endsWith(".") || reserved.test(part))) {
-    throw new Error(`Invalid artifact path: ${relative}`);
-  }
-  return parts;
-}
 
-function readTemplate(relative) {
-  let path = repo;
-  for (const part of segments(relative)) {
-    path = join(path, part);
-    if (lstatSync(path).isSymbolicLink()) throw new Error(`Symbolic link in template: ${relative}`);
-  }
-  if (!lstatSync(path).isFile()) throw new Error(`Not a template file: ${relative}`);
-  return readFileSync(path, "utf8");
-}
 
 export function validatePaths(paths) {
   const names = new Map();

@@ -3,14 +3,28 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
-  "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "architecture": "node scripts/check-architecture.mjs",
-    "test": "npm run build && node --test",
-    "verify": "npm run architecture && npm test",
-    "demo": "npm run build && node dist/app/entrypoints/cli.js"
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "node": ">=22",
+    "bun": "1.4.5"
   },
-  "devDependencies": { "typescript": "5.8.3" }
+  "scripts": {
+    "build": "bun run typecheck && bun scripts/build.mjs",
+    "typecheck": "bun check -p tsconfig.json",
+    "typecheck:tsc": "node ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.json",
+    "architecture": "bun scripts/check-architecture.mjs",
+    "lint": "biome lint src scripts verification",
+    "format": "biome format --write src scripts verification",
+    "test": "bun run build && bun run test:built",
+    "test:built": "bun test src/modules/orders/verification verification/acceptance",
+    "test:node": "node --test src/modules/orders/verification/*.test.mjs verification/acceptance/*.test.mjs",
+    "verify": "bun run architecture && bun run lint && bun run test && bun run test:node",
+    "demo": "bun run build && node dist/app/entrypoints/cli.js",
+    "demo:bun": "bun run build && bun dist/app/entrypoints/cli.js"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@typescript/typescript6": "6.0.2",
+    "typescript": "7.0.2"
+  }
 }

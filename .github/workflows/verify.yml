@@ -10,5 +10,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --ignore-scripts
-      - run: npm run verify
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile
+      - run: bun -p 'process.versions.typescript'
+      - run: bun run typecheck:tsc
+      - run: bun run verify
+      - run: bun run demo
+      - run: bun run demo:bun
+      - name: Require an unchanged committed lockfile
+        run: git ls-files --error-unmatch bun.lock && git diff --exit-code -- bun.lock

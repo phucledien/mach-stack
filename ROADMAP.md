@@ -50,19 +50,22 @@ The reference starter exists on main. Do not infer that its clean-install or rem
 
 - [x] Domain-first reference architecture and executable Orders/Pricing example.
 - [x] Architecture handbook, initial ADR, example specification and agent task template.
-- [ ] Generate and commit a dependency lockfile; switch CI to reproducible installation.
+- [ ] Complete the Bun-first migration (Bun 1.4.5, TS 7.0.2, isolated TS6 AST compatibility API, Biome 2.6.10); verify compiler parity, unchanged tests and Node 22 portability.
+- [x] Generate and commit `bun.lock`; require frozen installs in CI.
+- [ ] Benchmark the previous and new toolchains using matched clean and warm workloads; publish raw results.
+- [ ] Expand Biome lint and enforce formatting after reviewing the baseline.
 - [ ] Verify a clean clone with supported Node.js versions.
 - [ ] Confirm remote CI succeeds on the actual candidate commit.
 - [ ] Add permanent positive and negative architecture-check fixtures.
 - [ ] Document implemented behavior separately from illustrative patterns and limitations.
 
-**Exit gate:** a fresh clone passes `npm ci`, `npm run verify` and `npm run demo` without hidden local prerequisites. Architecture violations are rejected by automated negative controls. Record actual evidence in the verification report.
+**Exit gate:** a fresh clone passes `bun install --frozen-lockfile`, `bun run verify` and `bun run demo` without hidden local prerequisites. Architecture violations are rejected by automated negative controls. Record actual evidence in the verification report.
 
 ## v0.2 — Mach Create
 
 **Goal:** turn the starter into a deterministic project generator.
 
-- [ ] Migrate to a pnpm workspace monorepo; retain the current application in `examples/ecommerce` and preserve its tests.
+- [ ] Migrate to a Bun workspace monorepo; retain the current application in `examples/ecommerce` and preserve its tests.
 - [ ] Define versioned preset and capability manifests with JSON Schema validation.
 - [ ] Resolve dependency DAGs in stable order; reject cycles, missing dependencies, incompatible versions and conflicts.
 - [ ] Generate files deterministically; protect against path traversal, symlink escapes, unexpected overwrites and untrusted executable templates.
@@ -300,7 +303,7 @@ mach-stack/
 └── README.md
 ```
 
-Use pnpm workspaces by default; add Turborepo only when build caching and task orchestration justify it. Apply Mạch's own architecture to its tooling and avoid premature empty packages. Generated application source remains developer-owned.
+Use Bun workspaces by default; add Turborepo only when build caching and task orchestration justify it. Apply Mạch's own architecture to its tooling and avoid premature empty packages. Generated application source remains developer-owned.
 
 ## Benchmark plan
 

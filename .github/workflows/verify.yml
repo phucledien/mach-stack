@@ -26,6 +26,11 @@ jobs:
           name: bun-lock
           path: bun.lock
           if-no-files-found: error
+      - name: Export public lockfile for bootstrap
+        run: |
+          echo MACH_LOCK_BEGIN
+          cat bun.lock
+          echo MACH_LOCK_END
       - run: bun -p 'process.versions.typescript'
       - run: bun run verify
       - run: bun run demo

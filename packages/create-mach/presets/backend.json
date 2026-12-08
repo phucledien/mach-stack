@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "conflicts": [],
+  "compatibility": {
+    "bun": "1.4.5",
+    "nodeMin": 22
+  },
+  "id": "backend",
+  "kind": "application",
+  "dependencies": [
+    {
+      "id": "mach-base",
+      "version": "1.0.0"
+    }
+  ],
+  "artifacts": [
+    {
+      "source": "ecommerce",
+      "path": "scripts/build.mjs"
+    },
+    {
+      "source": "ecommerce",
+      "path": "scripts/check-architecture.mjs"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/app/composition.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/app/entrypoints/cli.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/kernel/money.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/kernel/result.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/adapters/memory/order-store.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/contract.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/domain/invariants.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/domain/order.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/domain/state-machine.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/index.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/operations/cancel-order.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/operations/place-order.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/orders.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/ports/order-store.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/verification/order.test.mjs"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/verification/store.contract.test.mjs"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/orders/wiring.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/modules/pricing/index.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/platform/runtime/clock.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/platform/runtime/manual-clock.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "src/workflows/checkout/index.ts"
+    },
+    {
+      "source": "ecommerce",
+      "path": "tsconfig.json"
+    },
+    {
+      "source": "ecommerce",
+      "path": "verification/acceptance/checkout.test.mjs"
+    }
+  ],
+  "checks": [
+    "typecheck:tsc"
+  ]
+}

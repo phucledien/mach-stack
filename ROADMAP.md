@@ -52,11 +52,11 @@ The reference starter exists on main. Do not infer that its clean-install or rem
 - [x] Architecture handbook, initial ADR, example specification and agent task template.
 - [x] Complete the Bun-first migration (Bun 1.4.5, TS 7.0.2, isolated TS6 AST compatibility API, Biome 2.6.10); verify compiler parity, unchanged tests and Node 22 portability.
 - [x] Generate and commit `bun.lock`; require frozen installs in CI.
-- [ ] Benchmark the previous and new toolchains using matched clean and warm workloads; publish raw results.
+- [x] Benchmark the previous and new toolchains using matched clean and warm workloads; [publish raw results](docs/benchmarks/toolchain.md).
 - [ ] Expand Biome lint and enforce formatting after reviewing the baseline (separate policy change; preserve existing rules in the deprecation fix).
-- [ ] Verify a clean clone with supported Node.js versions.
+- [x] Verify a clean clone on Node.js 22 and 24 (CI matrix).
 - [ ] Confirm remote CI succeeds on the actual candidate commit.
-- [ ] Add permanent positive and negative architecture-check fixtures.
+- [x] Add permanent positive and negative architecture-check fixtures (19 cases).
 - [ ] Document implemented behavior separately from illustrative patterns and limitations.
 
 **Exit gate:** a fresh clone passes `bun install --frozen-lockfile`, `bun run verify` and `bun run demo` without hidden local prerequisites. Architecture violations are rejected by automated negative controls. Record actual evidence in the verification report.

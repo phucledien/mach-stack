@@ -1,5 +1,14 @@
 name: Toolchain benchmark
-on: [push, pull_request, workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/benchmark-toolchain.mjs
+      - .github/workflows/benchmark.yml
+  pull_request:
+    paths:
+      - scripts/benchmark-toolchain.mjs
+      - .github/workflows/benchmark.yml
 permissions:
   contents: read
 jobs:

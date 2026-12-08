@@ -19,3 +19,7 @@ The actual generated lockfile was recovered from [run 48084107986](https://githu
 ## Merged toolchain baseline
 
 [Run 48086024420](https://github.com/phucledien/mach-stack/actions/runs/48086024420) on merged commit `caa433b` completed successfully. The frozen install, standalone compiler check, existing gates and demos passed on Node 22. The follow-up fixtures and benchmark are not yet verified here.
+
+## v0.1 stabilization candidate
+
+[Verify run 48086505512](https://github.com/phucledien/mach-stack/actions/runs/48086505512) on `f209cb4` passed both Node 22 and Node 24 jobs, including frozen install, standalone TS7 check, architecture fixtures, lint, Bun and Node application tests and both demos. Node 22 logs show 19/19 architecture fixtures, 6/6 Bun tests and 6/6 Node tests, with no Biome configuration deprecation advisory. [Benchmark run 48086505763](https://github.com/phucledien/mach-stack/actions/runs/48086505763) completed all 42 measured commands; see [results and limitations](benchmarks/toolchain.md). This evidence is for the tested revision; documentation and workflow-trigger changes require their own CI checks before merge.

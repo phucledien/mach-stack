@@ -98,10 +98,16 @@ function captured(stream) {
   );
 }
 
-export async function issueReceipt(root, manifest, expectedHead, selection) {
+export async function issueReceipt(
+  root,
+  manifest,
+  expectedHead,
+  selection,
+  options,
+) {
   const { manifest: effective, profile } = planFor(manifest, selection);
   const anchor = cleanHead(root, expectedHead);
-  const report = await runGates(anchor, effective);
+  const report = await runGates(anchor, effective, options);
   cleanHead(anchor, expectedHead);
   return {
     kind: RECEIPT_KIND,

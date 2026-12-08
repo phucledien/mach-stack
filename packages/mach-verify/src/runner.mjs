@@ -118,10 +118,10 @@ function gateCwd(root, selector) {
 }
 
 const empty = () => ({ text: "", truncated: false });
-function infra(id, message) {
+function unstarted(id, status, message) {
   return {
     id,
-    status: "infrastructure-error",
+    status,
     exitCode: null,
     signal: null,
     stdout: empty(),
@@ -130,7 +130,7 @@ function infra(id, message) {
   };
 }
 
-async function executeGate(root, gate) {
+async function executeGate(root, gate, cancellation) {
   const processGroup = process.platform !== "win32";
   let child;
   try {
@@ -141,7 +141,7 @@ async function executeGate(root, gate) {
       stdio: ["ignore", "pipe", "pipe"],
     });
   } catch (error) {
-    return infra(gate.id, error.message);
+    return unstarted(gate.id, "infrastructure-error", error.message);
   }
   const stdout = streamCapture(child.stdout);
   const stderr = streamCapture(child.stderr);
@@ -151,6 +151,7 @@ async function executeGate(root, gate) {
       if (done) return;
       done = true;
       clearTimeout(timer);
+      cancellation?.removeEventListener("abort", cancel);
       resolve({
         id: gate.id,
         status,
@@ -161,8 +162,7 @@ async function executeGate(root, gate) {
         ...(message ? { message } : {}),
       });
     }
-    const timer = setTimeout(() => {
-      let message = `gate exceeded ${gate.timeoutMs} ms`;
+    function stop(status, message) {
       try {
         if (child.pid && processGroup) process.kill(-child.pid, "SIGKILL");
         else child.kill("SIGKILL");
@@ -170,27 +170,42 @@ async function executeGate(root, gate) {
         if (error.code !== "ESRCH")
           message += `; unable to stop command: ${error.message}`;
       }
-      finish("timed-out", null, null, message);
+      finish(status, null, null, message);
       child.stdout?.destroy();
       child.stderr?.destroy();
       child.unref();
-    }, gate.timeoutMs);
+    }
+    function cancel() {
+      stop("canceled", "gate canceled");
+    }
+    const timer = setTimeout(
+      () => stop("timed-out", `gate exceeded ${gate.timeoutMs} ms`),
+      gate.timeoutMs,
+    );
     child.on("error", (error) =>
       finish("infrastructure-error", null, null, error.message),
     );
     child.on("close", (code, signal) =>
       finish(code === 0 ? "passed" : "failed", code, signal),
     );
+    cancellation?.addEventListener("abort", cancel, { once: true });
+    if (cancellation?.aborted) cancel();
   });
 }
 
-export async function runGates(rootDirectory, manifest) {
+export async function runGates(rootDirectory, manifest, { signal } = {}) {
   const { gates } = normalizeManifest(manifest);
   const root = realpathSync(rootDirectory);
   if (!statSync(root).isDirectory())
     throw new Error("Project root is not a directory");
   const results = [];
-  for (const gate of gates) results.push(await executeGate(root, gate));
+  for (const gate of gates) {
+    results.push(
+      signal?.aborted
+        ? unstarted(gate.id, "skipped", "run canceled before gate start")
+        : await executeGate(root, gate, signal),
+    );
+  }
   return {
     version: 1,
     status: results.every((r) => r.status === "passed") ? "passed" : "failed",

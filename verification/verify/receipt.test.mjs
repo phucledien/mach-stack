@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import {
   checkReceipt,
@@ -189,3 +197,100 @@ test("dirty, hidden-index and modified-during-run checkouts are rejected", async
     /clean Git worktree/,
   );
 });
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  test(`CLI ${signal} retains completed gates and logs but cannot yield passing evidence`, {
+    skip: process.platform === "win32",
+    timeout: 15_000,
+  }, async (t) => {
+    const { outer, root, head } = fixture(t);
+    const ready = join(outer, "gate-ready");
+    const later = join(outer, "later-started");
+    const config = join(outer, "cancel-gates.json");
+    const file = join(outer, "canceled-receipt.json");
+    const active = gate(
+      "active",
+      [
+        "const fs = require('node:fs');",
+        // Flush more than socket buffer capacity before announcing readiness,
+        // so the first diagnostics are already captured when the test cancels.
+        "(async () => {",
+        "for (const stream of [process.stdout, process.stderr]) {",
+        "  const block = Buffer.from('diagnostic:' + 'x'.repeat(1024 * 1024));",
+        "  await new Promise((resolve, reject) => stream.write(block, (error) => error ? reject(error) : resolve()));",
+        "}",
+        "fs.writeFileSync(process.argv[1], ''); setInterval(() => {}, 1000);",
+        "})().catch((error) => { console.error(error); process.exitCode = 1; });",
+      ].join("\n"),
+    );
+    active.argv.push(ready);
+    active.timeoutMs = 10_000;
+    const never = gate(
+      "later",
+      "require('node:fs').writeFileSync(process.argv[1], '')",
+    );
+    never.argv.push(later);
+    const plan = { version: 1, gates: [manifest.gates[0], active, never] };
+    writeFileSync(config, JSON.stringify(plan));
+    const args = [
+      cli,
+      "--root",
+      root,
+      "--gates",
+      config,
+      "--expected-head",
+      head,
+    ];
+    const child = spawn(node, args, { stdio: ["ignore", "pipe", "pipe"] });
+    const exit = once(child, "close");
+    t.after(() => {
+      if (child.exitCode === null && child.signalCode === null) {
+        child.kill("SIGTERM");
+        return exit;
+      }
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.setEncoding("utf8").on("data", (chunk) => {
+      stderr += chunk;
+    });
+
+    for (
+      let i = 0;
+      i < 400 && !existsSync(ready) && child.exitCode === null;
+      i++
+    ) {
+      await delay(10);
+    }
+    assert.ok(
+      existsSync(ready),
+      stderr || stdout.slice(-1500) || "gate did not reach readiness",
+    );
+    assert.ok(child.kill(signal));
+    assert.deepEqual(await exit, [1, null], stderr);
+    const receipt = JSON.parse(stdout);
+    assert.equal(receipt.report.status, "failed");
+    assert.deepEqual(
+      receipt.report.gates.map(({ status }) => status),
+      ["passed", "canceled", "skipped"],
+    );
+    assert.equal(receipt.report.gates[0].stdout.text, "typechecked\n");
+    const canceled = receipt.report.gates[1];
+    for (const stream of [canceled.stdout, canceled.stderr]) {
+      assert.match(stream.text, /^diagnostic:/);
+      assert.equal(stream.truncated, true);
+      assert.equal(stream.text.length, 65536);
+    }
+    assert.equal(existsSync(later), false);
+
+    writeFileSync(file, stdout);
+    const checked = spawnSync(node, [...args, "--check-receipt", file], {
+      encoding: "utf8",
+    });
+    assert.equal(checked.status, 2);
+    assert.match(checked.stderr, /complete passing report/);
+  });
+}

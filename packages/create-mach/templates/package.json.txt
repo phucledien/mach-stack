@@ -18,8 +18,7 @@
     "test:node": "node --test src/modules/orders/verification/*.test.mjs verification/acceptance/*.test.mjs",
     "demo": "bun run build && node dist/app/entrypoints/cli.js",
     "demo:bun": "bun run build && bun dist/app/entrypoints/cli.js",
-    "lint": "biome lint src scripts verification",
-    "verify": "bun run architecture && bun run lint && bun run test && bun run test:node"
+    "lint": "biome lint src scripts verification"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

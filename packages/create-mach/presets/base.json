@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "conflicts": [],
+  "compatibility": {
+    "bun": "1.4.5",
+    "nodeMin": 22
+  },
+  "id": "mach-base",
+  "kind": "base",
+  "dependencies": [],
+  "artifacts": [
+    {
+      "source": "repository",
+      "path": ".gitignore"
+    },
+    {
+      "source": "repository",
+      "path": "biome.json"
+    },
+    {
+      "source": "repository",
+      "path": "LICENSE"
+    }
+  ],
+  "checks": [
+    "architecture",
+    "lint",
+    "test",
+    "test:node"
+  ]
+}

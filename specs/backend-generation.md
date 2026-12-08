@@ -19,4 +19,16 @@ bun run verify
 bun run demo
 ```
 
-Not included: publishing, arbitrary templates, full capability/verification manifest JSON Schema and policy composition, interactive CLI, or module generation.
+Not included: publishing, arbitrary templates, general-purpose capability policy and remote catalogs, interactive CLI, or module generation.
+
+## Built-in composition (CREATE-009)
+
+The built-in preset files are checked against the versioned schema in
+`packages/preset-sdk/schema/manifest-v1.json`, then the exact resolver checks
+identity, dependency ordering, version conflicts and declaration conflicts.
+A valid project selects exactly one base and one application. Contributions
+add files and required verification commands; they cannot replace an existing
+file or remove a required command. Conflicting filenames fail even if they
+differ only by case. Runtime template reading is limited to the built-in
+repository and example sources. Catalogs, roots, and artifact counts are
+bounded. These interfaces do not load external configurations.

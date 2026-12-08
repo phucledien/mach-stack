@@ -15,7 +15,7 @@ function exactFields(value, expected) {
   );
 }
 
-function manifestGates(manifest) {
+export function normalizeManifest(manifest) {
   if (
     !exactFields(manifest, ["version", "gates"]) ||
     manifest.version !== 1 ||
@@ -72,7 +72,15 @@ function manifestGates(manifest) {
       );
     }
   }
-  return manifest.gates;
+  return {
+    version: 1,
+    gates: manifest.gates.map(({ id, argv, cwd, timeoutMs }) => ({
+      id,
+      argv: [...argv],
+      cwd,
+      timeoutMs,
+    })),
+  };
 }
 
 function streamCapture(stream) {
@@ -177,7 +185,7 @@ async function executeGate(root, gate) {
 }
 
 export async function runGates(rootDirectory, manifest) {
-  const gates = manifestGates(manifest);
+  const { gates } = normalizeManifest(manifest);
   const root = realpathSync(rootDirectory);
   if (!statSync(root).isDirectory())
     throw new Error("Project root is not a directory");

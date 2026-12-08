@@ -30,7 +30,7 @@ Mạch means a circuit or flow in Vietnamese. The idea is simple: make correct c
 Requires Bun 1.4.5 and Node.js 22+ (production-runtime compatibility checks).
 
 ```sh
-bun install
+bun install --frozen-lockfile
 bun run verify
 bun run demo
 ```

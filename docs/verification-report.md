@@ -10,4 +10,8 @@ The environment used its preinstalled TypeScript compiler via a temporary local 
 
 ## Bun/TypeScript 7 migration — candidate, 2026-12-08
 
-The results above apply only to the historical TS5 starter. No new pass is claimed. The editing environment has neither Bun nor registry access; clean installation, generated lockfile, Bun/Node tests, lint, typecheck, build and demos remain unverified. CI generates a lockfile artifact if missing, runs the gates, then fails if the lockfile is not committed. Commit the actual generated lockfile and rerun using frozen installation before merge. No benchmark results are claimed.
+The results above apply only to the historical TS5 starter. No new pass is claimed. The editing environment has neither Bun nor registry access; the candidate was tested remotely instead.
+
+GitHub Actions [run 48083877279](https://github.com/phucledien/mach-stack/actions/runs/48083877279) on `db2ebef`: architecture checked 19 TS files; focused Biome lint passed with a configuration deprecation advisory; Bun typecheck passed (144.30 ms); transpilation reported 1 ms; Bun tests 6/6 (33 ms); Node tests 6/6 (95.96 ms); both demos passed. The only failed gate was the deliberately required committed lockfile.
+
+The actual generated lockfile was recovered from [run 48084107986](https://github.com/phucledien/mach-stack/actions/runs/48084107986) and committed. Subsequent CI uses frozen installation exclusively and also checks the standalone TS7 compiler. The new candidate requires its own successful CI evidence. These timings are single-run observations, not a controlled benchmark.

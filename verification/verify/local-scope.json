@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "rules": [
+    { "path": "examples/ecommerce/src/", "gates": ["ts-typecheck"] },
+    {
+      "path": "examples/go-backend/internal/",
+      "gates": ["go-build", "go-test", "go-architecture"]
+    },
+    {
+      "path": "examples/go-backend/cmd/",
+      "gates": ["go-build", "go-test", "go-architecture"]
+    }
+  ]
+}

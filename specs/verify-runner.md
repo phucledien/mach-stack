@@ -115,3 +115,43 @@ group on macOS/Linux where supported, or a direct child kill on Windows. A
 descendant outside that group may survive, and already completed side effects
 are not undone. The runner does not wait for cleanup or promise to capture
 output that had not reached it when cancellation was handled.
+
+## Artifact checksums
+
+VERIFY-006: In receipt mode, repeat `--artifact <file>` to record SHA-256 and
+byte length for up to 16 explicitly named files after all selected gates pass.
+Use project-relative portable paths with slash separators, letters, digits,
+underscores, hyphens and dots (not a leading or trailing dot in a segment).
+Absolute paths, traversal, hidden segments (including Git metadata), Windows
+device names, globs, case-insensitive duplicates, links and non-regular files
+are rejected. Limits are 32 MiB per file and 128 MiB total. The receipt stores
+sorted paths, sizes and digests, not file contents. A failed or canceled run
+has no artifact checksums and cannot validate.
+
+Supply the same paths when validating, in any order. Validation does not
+rerun gates or trust a path supplied only by the receipt. It rehashes the
+requested files; missing files, changed bytes or a different path set fail
+validation. Receipts without artifact evidence behave as before.
+
+For example, from the clean checkout root, build a Go server into the ignored
+root `dist/` folder. This does not publish the binary:
+
+```sh
+mkdir -p dist
+root="$(pwd)"
+(cd examples/go-backend && go build -buildvcs=false -o "$root/dist/quote-server" ./cmd/server)
+head="$(git rev-parse HEAD)"
+receipt="$(mktemp)"
+trap 'rm -f "$receipt"' EXIT
+node packages/mach-verify/src/cli.mjs --root . \
+  --gates verification/verify/native-gates.json --expected-head "$head" \
+  --artifact dist/quote-server > "$receipt"
+node packages/mach-verify/src/cli.mjs --root . \
+  --gates verification/verify/native-gates.json --expected-head "$head" \
+  --artifact dist/quote-server --check-receipt "$receipt"
+```
+
+The file may predate the gates; checksums show the bytes observed, not which
+command produced them or who ran it. Use trusted files, gate commands, receipt
+storage and a quiescent worktree. This is not signed provenance, a filesystem
+sandbox or an atomic snapshot across files and Git state.

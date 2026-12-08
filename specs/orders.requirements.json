@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "orders",
+  "entries": [
+    {
+      "id": "REQ-01",
+      "statement": "Positive integer quantity; exact USD minor-unit arithmetic"
+    },
+    {
+      "id": "REQ-02",
+      "statement": "Pending orders may cancel; cancelled orders cannot transition again"
+    },
+    {
+      "id": "REQ-03",
+      "statement": "At most one placement succeeds per order ID"
+    },
+    {
+      "id": "REQ-04",
+      "statement": "State and one corresponding outbox event commit together on successful compare-and-swap; failed CAS changes neither"
+    },
+    {
+      "id": "INV-01",
+      "statement": "Cancellation preserves order ID, total and creation time; cancellation time cannot precede creation"
+    }
+  ]
+}

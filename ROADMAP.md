@@ -168,7 +168,7 @@ mach evidence export
 
 **Goal:** link approved requirements and invariants to executable checks without replacing existing specification authoring tools.
 
-- [ ] Define a lightweight, versioned requirement/invariant schema and stable IDs.
+- [x] Define a lightweight, versioned requirement/invariant schema and stable IDs; [validate Orders from a checkout](specs/mach-spec.md).
 - [ ] Map requirements to test IDs and verification gates.
 - [ ] Validate references, duplicate IDs, missing mappings and critical requirement revisions.
 - [ ] Generate a traceability coverage report and requirement diff.

@@ -46,7 +46,7 @@ The twelve-week schedule is an illustrative planning envelope for a solo enginee
 
 ## v0.1.x — Stabilize foundation
 
-The reference starter exists on main. Do not infer that its clean-install or remote CI gates are already complete.
+The reference starter exists on main. The technical exit gate was verified on commit `172f997f43bc34cf7094994d4441ea196fd9b8af` in [Verify run 48087816736](https://github.com/phucledien/mach-stack/actions/runs/48087816736): Node 22 and 24 jobs both passed frozen install, compiler parity, full verification, both demos and the unchanged-lockfile check. Broader lint/format enforcement remains an open, separate policy change.
 
 - [x] Domain-first reference architecture and executable Orders/Pricing example.
 - [x] Architecture handbook, initial ADR, example specification and agent task template.
@@ -55,15 +55,17 @@ The reference starter exists on main. Do not infer that its clean-install or rem
 - [x] Benchmark the previous and new toolchains using matched clean and warm workloads; [publish raw results](docs/benchmarks/toolchain.md).
 - [ ] Expand Biome lint and enforce formatting after reviewing the baseline (separate policy change; preserve existing rules in the deprecation fix).
 - [x] Verify a clean clone on Node.js 22 and 24 (CI matrix).
-- [ ] Confirm remote CI succeeds on the actual candidate commit.
+- [x] Confirm remote CI succeeds on the merged foundation commit (evidence above).
 - [x] Add permanent positive and negative architecture-check fixtures (19 cases).
-- [ ] Document implemented behavior separately from illustrative patterns and limitations.
+- [x] Document implemented behavior separately from illustrative patterns and limitations (README, architecture handbook and [foundation evidence](docs/foundation-evidence.md)).
 
 **Exit gate:** a fresh clone passes `bun install --frozen-lockfile`, `bun run verify` and `bun run demo` without hidden local prerequisites. Architecture violations are rejected by automated negative controls. Record actual evidence in the verification report.
 
 ## v0.2 — Mach Create
 
 **Goal:** turn the starter into a deterministic project generator.
+
+First candidate slice: [preset resolution contract](specs/preset-resolution.md) and pure resolver under `packages/preset-sdk/src`. Full JSON Schema, artifact contributions, workspace migration and project generation remain open. Do not mark the milestone complete until the exit gate passes.
 
 - [ ] Migrate to a Bun workspace monorepo; retain the current application in `examples/ecommerce` and preserve its tests.
 - [ ] Define versioned preset and capability manifests with JSON Schema validation.

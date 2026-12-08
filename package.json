@@ -13,15 +13,16 @@
     "typecheck": "bun check -p tsconfig.json",
     "typecheck:tsc": "node ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.json",
     "architecture": "bun scripts/check-architecture.mjs",
-    "lint": "biome lint src scripts verification",
-    "format": "biome format --write src scripts verification",
+    "lint": "biome lint src scripts verification packages",
+    "format": "biome format --write src scripts verification packages",
     "test": "bun run build && bun run test:built",
     "test:built": "bun test src/modules/orders/verification verification/acceptance",
     "test:node": "node --test src/modules/orders/verification/*.test.mjs verification/acceptance/*.test.mjs",
-    "verify": "bun run architecture && bun run test:architecture && bun run lint && bun run test && bun run test:node",
+    "verify": "bun run architecture && bun run test:architecture && bun run lint && bun run test && bun run test:node && bun run test:presets",
     "demo": "bun run build && node dist/app/entrypoints/cli.js",
     "demo:bun": "bun run build && bun dist/app/entrypoints/cli.js",
-    "test:architecture": "node --test verification/architecture-fixtures/checker.test.mjs"
+    "test:architecture": "node --test verification/architecture-fixtures/checker.test.mjs",
+    "test:presets": "bun check -p tsconfig.presets.json && node --experimental-strip-types --test verification/preset-contracts/resolve.test.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

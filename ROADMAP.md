@@ -1,0 +1,342 @@
+# Mạch — Product & Engineering Roadmap
+
+> Less prompting. More engineering.
+>
+> Designed for humans. Built with agents. Verified by machines.
+
+Status: proposed roadmap · December 8, 2026
+
+## Vision
+
+Mạch is a model-agnostic, deterministic-first software engineering toolkit for TypeScript. It helps humans and coding agents start with sound architecture, implement against explicit contracts, mechanically verify changes, and evolve a codebase without weakening its constraints.
+
+Mạch is a source-owned reference architecture and a set of optional development tools, not a mandatory application runtime.
+
+**Principles:** deep business modules, typed domain states, functional core / imperative shell, explicit side-effect boundaries, executable verification, and incremental complexity.
+
+**Non-goals:** building another coding model or agent runtime; replacing compilers or test frameworks with LLM judgment; requiring a runtime framework; automatic large-scale refactoring of existing repositories.
+
+```mermaid
+flowchart TD
+    I[Human intent and constraints] --> C[Mach Create]
+    C --> S[Mach Spec]
+    S --> A[External coding agent]
+    A --> V[Mach Architect and Verify]
+    V -->|Failed checks| A
+    V -->|Verified change| R[Review and merge]
+    R --> E[Continuous improvement]
+    E --> S
+```
+
+## Release plan
+
+The twelve-week schedule is an illustrative planning envelope for a solo engineer assisted by coding agents, not a release commitment. Phase gates take precedence over dates. Overlap is optional and depends on capacity.
+
+| Release | Focus | Indicative weeks | Exit outcome |
+|---|---|---|---|
+| v0.1.x | Stabilize foundation | 1 | Reproducible starter and CI |
+| v0.2 | Mach Create | 1–2 | Verified generated backend project |
+| v0.3 | Mach Architect | 3–4 | Reusable architecture enforcement |
+| v0.4 | Mach Verify | 4–6 | Fail-closed verification and evidence; MVP |
+| v0.5 | Mach Spec | 6–7 | Requirement traceability |
+| v0.6 | Composable capabilities | 7–9 | PostgreSQL and verification integrations |
+| v0.7 | Application presets | 9–10 | Next.js and Worker |
+| v0.8 | Mach Harness | 10–11 | Model-independent task integration |
+| v1.0 | Stable public release | 12+ | Stable contracts, security review, adoption evidence |
+
+## v0.1.x — Stabilize foundation
+
+The reference starter exists on main. Do not infer that its clean-install or remote CI gates are already complete.
+
+- [x] Domain-first reference architecture and executable Orders/Pricing example.
+- [x] Architecture handbook, initial ADR, example specification and agent task template.
+- [ ] Generate and commit a dependency lockfile; switch CI to reproducible installation.
+- [ ] Verify a clean clone with supported Node.js versions.
+- [ ] Confirm remote CI succeeds on the actual candidate commit.
+- [ ] Add permanent positive and negative architecture-check fixtures.
+- [ ] Document implemented behavior separately from illustrative patterns and limitations.
+
+**Exit gate:** a fresh clone passes `npm ci`, `npm run verify` and `npm run demo` without hidden local prerequisites. Architecture violations are rejected by automated negative controls. Record actual evidence in the verification report.
+
+## v0.2 — Mach Create
+
+**Goal:** turn the starter into a deterministic project generator.
+
+- [ ] Migrate to a pnpm workspace monorepo; retain the current application in `examples/ecommerce` and preserve its tests.
+- [ ] Define versioned preset and capability manifests with JSON Schema validation.
+- [ ] Resolve dependency DAGs in stable order; reject cycles, missing dependencies, incompatible versions and conflicts.
+- [ ] Generate files deterministically; protect against path traversal, symlink escapes, unexpected overwrites and untrusted executable templates.
+- [ ] Implement base architecture and backend application preset.
+- [ ] Write `mach.config.json` and `mach.lock.json` with resolved versions and artifact hashes.
+- [ ] Provide non-interactive CLI options; add interactive prompts and module archetypes after the core works.
+- [ ] Test generator repeatability, conflict handling and clean generated-project builds.
+
+Proposed commands:
+
+```sh
+npx create-mach marketplace --preset backend
+mach generate module orders --kind aggregate
+mach generate module payments --kind stateful
+```
+
+### Preset model
+
+Project = base architecture + application preset + optional capabilities + verification profile.
+
+- Base: domain boundaries, strict types, standard commands and architecture checks.
+- Application preset: framework-specific entrypoints, runtime conventions and applicable verification.
+- Capability: source files, dependencies, policies, tests, documentation and verification gates.
+- Module archetype: simple, CRUD, aggregate, stateful, integration or workflow.
+
+Each preset declares its ID, version, kind, dependencies, compatibility, generated files, policy contributions and verification requirements. Rules merge without silently weakening base constraints. Unknown or conflicting contributions fail validation.
+
+**Exit gate:** identical normalized inputs and pinned versions produce identical source artifacts; invalid configurations and unsafe writes are rejected; a generated backend project installs, builds and passes verification in a clean environment.
+
+**Defer:** remote registries, executable third-party plugins, custom template languages and LLM integration.
+
+## v0.3 — Mach Architect
+
+**Goal:** make architecture enforcement reusable independently of project generation.
+
+- [ ] Extract the architecture checker into a standalone package.
+- [ ] Resolve TypeScript imports/exports, aliases, re-exports and applicable type-only/runtime edges using compiler-aware resolution.
+- [ ] Implement cycle detection, public module boundaries, composition-only wiring and declarative layer rules.
+- [ ] Add conservative checks for known impurity patterns; explicitly document unsupported dynamic cases.
+- [ ] Emit stable diagnostic IDs, locations, policy references and remediation hints in text and JSON.
+- [ ] Export dependency graphs as JSON, Mermaid and DOT.
+- [ ] Support non-destructive adoption and a reviewed architecture-debt baseline for existing repositories.
+- [ ] Add positive, negative and adversarial fixtures per rule.
+
+```sh
+mach architect check
+mach architect graph --format mermaid
+mach architect explain ARCH-001
+mach doctor
+mach init --existing
+```
+
+**Exit gate:** independently usable on a TypeScript repository not created by Mạch; deterministic output; alias-aware fixtures; new violations fail checks even when existing debt is baselined. Static analysis is not a sound purity proof or a security sandbox.
+
+## v0.4 — Mach Verify (MVP)
+
+**Goal:** unify deterministic verification tools and produce revision-bound evidence.
+
+- [ ] Define a versioned verification protocol and gate configuration.
+- [ ] Run configured tools with explicit exit codes, timeouts, cancellation, log capture and bounded output.
+- [ ] Distinguish passed, failed, skipped, timed out and infrastructure error results.
+- [ ] Implement minimal, standard and strict profiles; require preset-specific checks.
+- [ ] Export structured diagnostics, artifact hashes and evidence reports.
+- [ ] Bind evidence to candidate revision, working-tree state, effective policy and specification digests, tool versions and relevant configuration.
+- [ ] Support changed-scope checks for local feedback, not as a substitute for full required merge checks.
+- [ ] Test stale evidence, missing gates, timeouts and tampering scenarios.
+
+| Gate | Minimal | Standard | Strict |
+|---|---|---|---|
+| Type checking, architecture, unit tests | Required | Required | Required |
+| Contract, integration, acceptance | Preset-dependent | Required where applicable | Required where applicable |
+| Property testing | Optional | Optional | Required for declared critical invariants |
+| Security scanning | Optional | Required where applicable | Required where applicable |
+| Mutation testing, formal models | Optional | Optional | Risk-based |
+
+```sh
+mach verify
+mach verify --profile strict
+mach verify --changed
+mach verify --format json
+mach evidence export
+```
+
+**Exit gate:** a required gate cannot pass by being skipped, missing, stale or failed. Verification does not itself grant merge permission. CI and repository protection enforce approval policies independently of implementation workers.
+
+**Public MVP:** Create + Architect + Verify. Ship early once these work for both generated and existing TypeScript projects.
+
+## v0.5 — Mach Spec
+
+**Goal:** link approved requirements and invariants to executable checks without replacing existing specification authoring tools.
+
+- [ ] Define a lightweight, versioned requirement/invariant schema and stable IDs.
+- [ ] Map requirements to test IDs and verification gates.
+- [ ] Validate references, duplicate IDs, missing mappings and critical requirement revisions.
+- [ ] Generate a traceability coverage report and requirement diff.
+- [ ] Invalidate related evidence when requirements, implementation or verification configuration change; default conservatively if impact cannot be determined.
+- [ ] Document integration with external spec-driven workflows such as Spec Kit and OpenSpec.
+
+```sh
+mach spec validate
+mach spec coverage
+mach spec diff
+mach spec trace REQ-ORDER-001
+```
+
+**Exit gate:** missing or stale required verification mappings block the applicable gate. Traceability coverage is not a correctness proof: reviewers must still assess whether tests actually express the requirement.
+
+## v0.6 — Composable capabilities
+
+**Goal:** make integrations reusable without creating a cross-product of full templates.
+
+| Capability | Priority | Acceptance focus |
+|---|---|---|
+| PostgreSQL + Drizzle | P0 | Migration tests, real database constraints, concurrent transactions |
+| Property testing | P0 | Reproducible failures, domain invariants |
+| Agent harness starter | P0 | Task template and evidence conventions |
+| Transactional outbox | P1 | Atomic state/event writes, duplicate delivery and recovery |
+| SQLite | P1 | Local persistence and adapter contracts |
+| Authentication | P1 | Typed session and authorization tests |
+| Observability | P1 | Structured logs and tracing |
+| Redis | P2 | Cache/coordination failure behavior |
+| Deterministic simulation | P2 | Virtual time, controlled scheduling, fault replay |
+| Formal models | P2 | Risk-based Quint/TLA+ models and model-to-code traceability |
+
+- [ ] Implement capability resolution, composition and supported-combination fixtures.
+- [ ] Provide preview/dry-run and explicit conflict diagnostics for additions.
+- [ ] Prevent overwriting user-owned business code; track generated artifacts and ownership.
+- [ ] Verify generated combinations in isolated environments with real infrastructure where required.
+- [ ] Separate production cryptographic randomness from seeded simulation randomness.
+
+```sh
+mach add postgres
+mach add property-testing
+mach add outbox
+mach verify
+```
+
+**Exit gate:** release only explicitly supported, tested combinations. P2 integrations are optional follow-up work, not blockers for the initial capability release.
+
+## v0.7 — Application presets
+
+- [ ] Backend: mature the first-class HTTP service preset and order management reference.
+- [ ] Next.js: feature-oriented UI, server/client boundaries, server-side modules, accessibility and Playwright acceptance tests; reference SaaS dashboard.
+- [ ] Worker: job lifecycle, retries, idempotency, leases, recovery and simulation-ready runtime; reference durable scheduler.
+- [ ] Test supported preset/capability combinations in a clean CI matrix with negative architecture controls.
+- [ ] Document deployment and failure modes for each reference app.
+
+Later: library/SDK, CLI and local-first application presets, each with appropriate compatibility, deterministic output or offline/sync verification.
+
+**Exit gate:** Backend, Next.js and Worker are independently usable, documented and pass their required build and verification gates. Avoid claiming support for untested combinations.
+
+## v0.8 — Mach Harness
+
+**Goal:** expose a model-independent SDLC interface to external coding agents and orchestrators without owning their runtime.
+
+- [ ] Define task contracts: intent, scope, requirement IDs, dependencies, risk, required checks and retry budget.
+- [ ] Assemble scoped context from module public APIs, specs, ADRs and relevant policies.
+- [ ] Validate candidate diff against approved scope and protected paths.
+- [ ] Validate verification evidence against candidate revision and current policy.
+- [ ] Provide structured diagnostics for repair loops and risk-based review/approval requirements.
+- [ ] Document an external agent integration and a human-driven equivalent.
+- [ ] Test unauthorized changes to acceptance tests, CI policy and task scope.
+
+```sh
+mach task create ORD-001
+mach task context ORD-001 > context.md
+mach task validate ORD-001
+mach task verify ORD-001 --format json
+```
+
+**Exit gate:** an external agent can implement and verify a scoped task through documented CLI contracts; unauthorized changes or invalid evidence block eligibility. High-risk release and security decisions retain appropriate independent human gates.
+
+## v1.0 — Stable public release
+
+- [ ] Stabilize manifest, architecture policy and verification protocol formats.
+- [ ] Document compatibility, migration, deprecation and upgrade policies.
+- [ ] Verify deterministic generation and controlled tooling upgrades; preview diffs and reject conflicts.
+- [ ] Maintain Backend, Next.js and Worker presets with published compatibility matrices.
+- [ ] Publish documentation, contributing guidelines, security reporting guidance and real-world examples.
+- [ ] Run generator, filesystem, dependency, plugin-boundary and verification-integrity security review.
+- [ ] Publish benchmark methodology, raw results, limitations and reproducible fixtures.
+- [ ] Validate adoption on real projects; resolve critical issues before stable release.
+- [ ] Check package name availability and publishing ownership before publishing.
+
+Proposed packages: `create-mach`, `@mach-stack/core`, `@mach-stack/architect`, `@mach-stack/verify`, `@mach-stack/spec`, `@mach-stack/preset-sdk`. Names and publication are not yet confirmed.
+
+## Target repository layout
+
+```text
+mach-stack/
+├── apps/docs/
+├── packages/
+│   ├── create-mach/
+│   ├── cli/
+│   ├── core/
+│   ├── architect/
+│   ├── verify/
+│   ├── spec/
+│   ├── harness/
+│   └── preset-sdk/
+├── presets/
+│   ├── base/
+│   ├── backend/
+│   ├── nextjs/
+│   ├── worker/
+│   ├── library/              # later
+│   └── cli/                  # later
+├── capabilities/
+│   ├── postgres/
+│   ├── sqlite/
+│   ├── redis/
+│   ├── auth/
+│   ├── outbox/
+│   ├── property-testing/
+│   ├── simulation/
+│   ├── formal-verification/
+│   └── observability/
+├── examples/
+│   ├── ecommerce/
+│   ├── saas/
+│   └── job-scheduler/
+├── verification/
+│   ├── architecture-fixtures/
+│   ├── preset-contracts/
+│   ├── generated-projects/
+│   ├── compatibility/
+│   ├── security/
+│   └── benchmarks/
+├── specs/
+├── docs/
+├── .github/
+├── AGENTS.md
+├── ROADMAP.md
+├── CONTRIBUTING.md
+└── README.md
+```
+
+Use pnpm workspaces by default; add Turborepo only when build caching and task orchestration justify it. Apply Mạch's own architecture to its tooling and avoid premature empty packages. Generated application source remains developer-owned.
+
+## Benchmark plan
+
+**Question:** does Mạch improve coding-agent outcomes rather than simply generating more code?
+
+Compare a conventional TypeScript starter (comparable features, tests and instructions) with a Mạch-based starter using matched tasks, models, budgets, execution environments and independent acceptance tests. Repeat runs, report uncertainty and include failures. Use ablations for deep modules, typed domain, architecture rules and verification separately.
+
+| Metric | Proposed target (not measured) |
+|---|---|
+| First-pass acceptance | +15 percentage points |
+| Architecture violations | At least 80% reduction |
+| Human intervention | At least 30% reduction |
+| Escaped defects | Lower than control |
+| Cost per accepted task | No material increase |
+| Architecture scan latency | Under 2 seconds on a documented 1,000-file fixture and hardware |
+| Preset verification | 100% of declared supported combinations |
+| Critical gate bypass | Zero in the defined adversarial fixture suite |
+
+Report lead time, retries, token/cost consumption and test quality in addition to the headline metrics. A zero-bypass test result is not proof of universal security.
+
+## Execution policy
+
+1. Work on the first incomplete prerequisite milestone; do not start later phases merely because they are more interesting.
+2. Write a scoped task and acceptance criteria before implementation; use small reviewable changes.
+3. Maintain architecture ADRs for consequential decisions.
+4. Verify positive and negative controls, protect independent acceptance checks, and retain evidence for the candidate revision.
+5. A milestone is complete only when its exit gate is met and supporting evidence is available. Update this roadmap in a reviewed change.
+6. Never weaken specs, verification or CI to achieve a green result. Escalate genuine conflicts or risk-sensitive decisions.
+7. Keep the reference example working during tooling changes.
+
+Suggested effort allocation: architecture 30%, verification 30%, presets/developer experience 20%, specs 10%, agent integration 10%.
+
+## Deferred beyond the MVP
+
+Multi-agent orchestration, custom LLM runtimes, hosted dashboards, remote plugin marketplaces, custom languages, automatic formal proof generation, full distributed deterministic simulators, additional programming languages and automatic architecture migration. Revisit only when real adoption evidence justifies the cost.
+
+---
+
+**Mạch should make software engineering more reliable regardless of which coding agent you use.**

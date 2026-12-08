@@ -99,3 +99,24 @@ preview prints these remaining findings to stderr and exits 1 as well. In a
 baselined JSON check, `diagnostics` holds active findings and `baselined` holds
 the reviewed matches. Regular check and graph behavior is unchanged without
 an explicit baseline; graph does not accept one.
+
+## Candidate dependency adapter seam
+
+ARCH-009: Keep declarative layer decisions independent of the compiler that
+observes imports. The experimental `createDeclarativeLayerEvaluator(config)`
+accepts nodes `{ kind: "file" | "package", path }` and directed edge observations
+`{ from, to, specifier, location? }`. The path is slash-separated and relative
+to the explicit source root. For a file it includes its filename; for a package
+it names the package directory. The evaluator matches a file's containing
+directory or the package directory itself, not the literal import string.
+Adapters must report each import separately and locate it when possible as
+`{ file, line, column }` with one-based positions. Without a location the
+diagnostic uses the source node path and null positions.
+
+The TypeScript observer resolves source imports and produces these observations.
+The evaluator classifies nodes and applies the directed layer matrix without
+reading project files or calling the TypeScript compiler. Resolution, TypeScript
+impurity heuristics, graph cycles, and reviewed occurrence accounting remain
+separate checks. Support for package-shaped observations does not yet claim a
+Go adapter or language-independent purity checks. This is not a versioned plugin
+protocol. The generated backend still uses the same single-file checker.

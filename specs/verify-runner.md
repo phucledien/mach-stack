@@ -32,6 +32,38 @@ Use the pinned [Go example toolchain](../examples/go-backend/README.md), Bun and
 Node from the main README. This adds a proof gate in CI without replacing
 existing checks. Run only manifests and executables you trust; commands inherit
 the invoking process environment and OS permissions and may write files. Keep
-the required gate config under review. This report describes an invocation,
+the required gate config under review. Without the opt-in below, this report describes an invocation,
 not revision-bound or signed evidence. Profiles, user cancellation, artifact
 hashes, provenance, and evidence validation remain later slices.
+
+## Revision-bound local receipt
+
+VERIFY-003: `--expected-head` opts into a receipt for exactly one full Git commit
+ID and the normalized gate manifest. The root must be the Git worktree root.
+Tracked/staged/untracked changes, submodules and hidden index flags
+(`assume-unchanged` and `skip-worktree`) are rejected. Git is checked before
+and after execution. If HEAD or cleanliness changes, exit 2 without a receipt.
+Keep the receipt outside the repository so it does not dirty the checkout.
+
+```sh
+head="$(git rev-parse HEAD)"
+receipt="$(mktemp)"
+trap 'rm -f "$receipt"' EXIT
+node packages/mach-verify/src/cli.mjs --root . --gates verification/verify/native-gates.json \
+  --expected-head "$head" > "$receipt"
+node packages/mach-verify/src/cli.mjs --root . --gates verification/verify/native-gates.json \
+  --expected-head "$head" --check-receipt "$receipt"
+```
+
+Validation does not rerun gates. It requires the same clean, pinned commit and
+the same gate definitions in order, along with a complete passing report and
+matching digest. Failed invocations can emit receipts for diagnosis with exit
+1; they cannot be validated as passing. Plain invocation reports remain
+unchanged without the flags.
+
+The receipt is a local consistency record, not signed or tamper-proof. A digest
+can detect accidental edits; someone who controls the report can recompute it.
+Cleanliness is checked at two Git snapshots, not continuously. It does not
+track ignored files, transient changes restored before the second snapshot,
+external dependencies, the full environment, or tool/artifact provenance.
+Independently protect the CI gate plan and the path that produces trusted evidence.

@@ -5,7 +5,7 @@
 
 `bun run architect -- check --root /path/to/project/src --format json`
 
-This is the v0.3 extraction slice, not its exit gate. It applies the starter's existing layer rules and conservative import handling. Reviewed baselines remain open. The example and generated backend use the same core.
+This is the v0.3 extraction slice, not its exit gate. It applies the starter's existing layer rules and conservative import handling. The example and generated backend use the same core.
 
 - ARCH-003: With an explicit `--tsconfig`, use compiler module resolution for source edges, including aliases and type-only import/export declarations. An alias cannot bypass the layer policy. Imports outside the scanned file inventory still fail.
 - ARCH-004: Include stable diagnostic codes and source positions in JSON where an AST location exists. Preserve the previous human-readable text messages.
@@ -66,4 +66,36 @@ bun run architect -- check --root ../existing-app/src --policy ../existing-app/m
 - `graph` and `check` enforce the same policy and preserve exit codes: 1 for
   violations, 2 for invalid config. Unknown fields, versions, duplicate allow
   entries and missing layer references are input errors. There are no inline
-  suppressions or debt baselines in this slice.
+  suppressions.
+
+## Reviewed debt baseline
+
+ARCH-008: Adopt a layer policy without silently overlooking new violations.
+The baseline is explicit, versioned, and bound to an effective declarative policy.
+Generate a preview (stdout only), review the exact counts, then commit the accepted
+baseline separately so its approval can be audited. Neither command edits project
+files. Protect changes to the baseline and CI invocation in repository review rules.
+
+```sh
+bun run architect -- baseline --root src --policy mach.architect.json > baseline.candidate.json
+bun run architect -- check --root src --policy mach.architect.json --baseline baseline.candidate.json
+```
+
+Pass the same `--tsconfig` to both if compiler resolution is enabled. Preview writes
+version 1 JSON with the policy fingerprint and each forbidden edge's source-relative
+`from`, `to`, literal import `specifier`, and `count`. Paths and specifiers match
+exactly; locations and prose do not. A line move alone does not require reapproval;
+a different edge, import specifier or additional occurrence fails the check. A
+removed occurrence makes the baseline stale (exit 1, ARCH-008), so the allowance
+cannot silently live on. As with any snapshot, it detects differences against the
+reviewed state, not edits that remove and recreate the exact same occurrences
+between two checks. Reordering a policy without changing its effective values does
+not invalidate the file. A different policy fingerprint or malformed JSON is an
+input error (exit 2).
+
+Only forbidden edges (ARCH-001) can be baselined. Cycles, unresolved imports,
+unclassified files, unsupported imports and purity findings still fail (exit 1);
+preview prints these remaining findings to stderr and exits 1 as well. In a
+baselined JSON check, `diagnostics` holds active findings and `baselined` holds
+the reviewed matches. Regular check and graph behavior is unchanged without
+an explicit baseline; graph does not accept one.

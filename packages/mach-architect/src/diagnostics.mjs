@@ -67,6 +67,14 @@ const explanations = new Map([
       "Assign the file's directory to exactly one layer in the explicit policy, or move the file into a configured layer.",
     ],
   ],
+  [
+    "ARCH-008",
+    [
+      "Reviewed architecture debt is no longer present",
+      "specs/architect-core.md#reviewed-debt-baseline",
+      "Reduce or remove the stale baseline count and review that diff separately from adding exceptions.",
+    ],
+  ],
 ]);
 
 export function explainDiagnostic(code) {

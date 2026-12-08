@@ -3,11 +3,11 @@ intent: Add a behavior described in an approved spec
 requirements: []
 depends_on: []
 allowed_paths:
-  - src/modules/orders/**
+  - examples/ecommerce/src/modules/orders/**
 protected_paths:
   - specs/**
-  - verification/acceptance/**
-  - scripts/check-architecture.mjs
+  - examples/ecommerce/verification/acceptance/**
+  - examples/ecommerce/scripts/check-architecture.mjs
   - .github/workflows/**
 verification:
   - bun run verify

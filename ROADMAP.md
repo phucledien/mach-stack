@@ -65,7 +65,7 @@ The reference starter exists on main. The technical exit gate was verified on co
 
 **Goal:** turn the starter into a deterministic project generator.
 
-First candidate slice: [preset resolution contract](specs/preset-resolution.md) and pure resolver under `packages/preset-sdk/src`. Full JSON Schema, artifact contributions, workspace migration and project generation remain open. Do not mark the milestone complete until the exit gate passes.
+The workspace candidate moves the reference app to `examples/ecommerce` without changing its behavior or root commands. First resolver slice: [preset resolution contract](specs/preset-resolution.md) and pure resolver under `packages/preset-sdk/src`. Full JSON Schema, artifact contributions and project generation remain open. Do not mark the milestone complete until the exit gate passes.
 
 - [ ] Migrate to a Bun workspace monorepo; retain the current application in `examples/ecommerce` and preserve its tests.
 - [ ] Define versioned preset and capability manifests with JSON Schema validation.

@@ -131,6 +131,8 @@ The in-memory store demonstrates the CAS/outbox contract within one process. Rea
 
 `bun run lint` is an initial focused Biome gate; `bun run format` is opt-in until a formatting baseline is reviewed. The native TypeScript 7 compiler is pinned separately from the TS6 compatibility API used by the AST checker. `bun run build` checks types before emitting unbundled Node-compatible ESM, preserving the existing test import paths. A committed `bun.lock` and a clean CI run are required before declaring the migration verified.
 
+`bun run test:architecture` runs isolated positive and negative checker fixtures without changing application source; it is included in `bun run verify`. See [toolchain benchmark methodology](docs/benchmarks/toolchain.md).
+
 The architecture checker is an extensible AST-based fitness function, not a security boundary or a formal proof. The manual clock supports reproducible time tests; a full deterministic simulator would also control scheduling and I/O. See [architecture handbook](docs/architecture.md) and [orders specification](specs/orders.md).
 
 ## Agent workflow

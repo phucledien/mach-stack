@@ -18,9 +18,10 @@
     "test": "bun run build && bun run test:built",
     "test:built": "bun test src/modules/orders/verification verification/acceptance",
     "test:node": "node --test src/modules/orders/verification/*.test.mjs verification/acceptance/*.test.mjs",
-    "verify": "bun run architecture && bun run lint && bun run test && bun run test:node",
+    "verify": "bun run architecture && bun run test:architecture && bun run lint && bun run test && bun run test:node",
     "demo": "bun run build && node dist/app/entrypoints/cli.js",
-    "demo:bun": "bun run build && bun dist/app/entrypoints/cli.js"
+    "demo:bun": "bun run build && bun dist/app/entrypoints/cli.js",
+    "test:architecture": "node --test verification/architecture-fixtures/checker.test.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

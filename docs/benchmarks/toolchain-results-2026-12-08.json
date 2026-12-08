@@ -1,0 +1,286 @@
+{
+  "schemaVersion": 1,
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "release": "7.0.0-1020-azure",
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "logicalCpus": 4,
+    "node": "v22.23.5",
+    "npm": "10.9.9",
+    "bun": "1.4.5"
+  },
+  "revisions": {
+    "npm-ts5-node": "30299869cbf7c2dc717b4e7152c9bea206e17035",
+    "bun-ts7-bun": "caa433b3b733743decf274e29f4aafad60e44f61"
+  },
+  "packages": {
+    "npm-ts5-node": {
+      "typescript": "5.8.3"
+    },
+    "bun-ts7-bun": {
+      "@biomejs/biome": "2.6.10",
+      "@typescript/typescript6": "6.0.2",
+      "typescript": "7.0.2"
+    }
+  },
+  "samples": [
+    {
+      "variant": "npm-ts5-node",
+      "stage": "cold-install",
+      "iteration": 0,
+      "ms": 1140.88
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "warm-cache-install",
+      "iteration": 0,
+      "ms": 503.54
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "cold-install",
+      "iteration": 0,
+      "ms": 373.44
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "warm-cache-install",
+      "iteration": 0,
+      "ms": 14.31
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "cold-install",
+      "iteration": 1,
+      "ms": 352.6
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "warm-cache-install",
+      "iteration": 1,
+      "ms": 13.07
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "cold-install",
+      "iteration": 1,
+      "ms": 792.4
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "warm-cache-install",
+      "iteration": 1,
+      "ms": 499.96
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "cold-install",
+      "iteration": 2,
+      "ms": 835.19
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "warm-cache-install",
+      "iteration": 2,
+      "ms": 528.6
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "cold-install",
+      "iteration": 2,
+      "ms": 419.02
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "warm-cache-install",
+      "iteration": 2,
+      "ms": 13.85
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "typecheck",
+      "iteration": 0,
+      "ms": 1014.6
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "clean-build",
+      "iteration": 0,
+      "ms": 1059.07
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "built-tests",
+      "iteration": 0,
+      "ms": 112.08
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "typecheck",
+      "iteration": 0,
+      "ms": 125.36
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "clean-build",
+      "iteration": 0,
+      "ms": 160.62
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "built-tests",
+      "iteration": 0,
+      "ms": 33.18
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "typecheck",
+      "iteration": 1,
+      "ms": 120.91
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "clean-build",
+      "iteration": 1,
+      "ms": 156.88
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "built-tests",
+      "iteration": 1,
+      "ms": 33.38
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "typecheck",
+      "iteration": 1,
+      "ms": 1036.75
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "clean-build",
+      "iteration": 1,
+      "ms": 1072.26
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "built-tests",
+      "iteration": 1,
+      "ms": 107.1
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "typecheck",
+      "iteration": 2,
+      "ms": 1031.43
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "clean-build",
+      "iteration": 2,
+      "ms": 1059.21
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "built-tests",
+      "iteration": 2,
+      "ms": 113.1
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "typecheck",
+      "iteration": 2,
+      "ms": 119.26
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "clean-build",
+      "iteration": 2,
+      "ms": 144.49
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "built-tests",
+      "iteration": 2,
+      "ms": 31.72
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "typecheck",
+      "iteration": 3,
+      "ms": 121.92
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "clean-build",
+      "iteration": 3,
+      "ms": 155.05
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "built-tests",
+      "iteration": 3,
+      "ms": 32.6
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "typecheck",
+      "iteration": 3,
+      "ms": 1057.23
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "clean-build",
+      "iteration": 3,
+      "ms": 1094.66
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "built-tests",
+      "iteration": 3,
+      "ms": 119.33
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "typecheck",
+      "iteration": 4,
+      "ms": 1034.28
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "clean-build",
+      "iteration": 4,
+      "ms": 1070.37
+    },
+    {
+      "variant": "npm-ts5-node",
+      "stage": "built-tests",
+      "iteration": 4,
+      "ms": 106.86
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "typecheck",
+      "iteration": 4,
+      "ms": 121.77
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "clean-build",
+      "iteration": 4,
+      "ms": 136.45
+    },
+    {
+      "variant": "bun-ts7-bun",
+      "stage": "built-tests",
+      "iteration": 4,
+      "ms": 29.04
+    }
+  ],
+  "source": {
+    "workflowRun": 48086505763,
+    "job": 147548336132,
+    "runnerCommit": "f209cb4fd0d1dfcfeb8d2e9791677b5db2bb4410"
+  }
+}

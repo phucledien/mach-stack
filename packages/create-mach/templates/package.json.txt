@@ -1,0 +1,29 @@
+{
+  "name": "mach-backend-template",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "node": ">=22",
+    "bun": "1.4.5"
+  },
+  "scripts": {
+    "build": "bun run typecheck && bun scripts/build.mjs",
+    "typecheck": "bun check -p tsconfig.json",
+    "typecheck:tsc": "tsc --noEmit -p tsconfig.json",
+    "architecture": "bun scripts/check-architecture.mjs",
+    "test": "bun run build && bun run test:built",
+    "test:built": "bun test src/modules/orders/verification verification/acceptance",
+    "test:node": "node --test src/modules/orders/verification/*.test.mjs verification/acceptance/*.test.mjs",
+    "demo": "bun run build && node dist/app/entrypoints/cli.js",
+    "demo:bun": "bun run build && bun dist/app/entrypoints/cli.js",
+    "lint": "biome lint src scripts verification",
+    "verify": "bun run architecture && bun run lint && bun run test && bun run test:node"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@typescript/typescript6": "6.0.2",
+    "typescript": "7.0.2"
+  }
+}

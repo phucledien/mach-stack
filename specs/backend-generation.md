@@ -1,0 +1,22 @@
+# Built-in backend generation
+
+Status: candidate local CLI, not a published package.
+
+- CREATE-005: Generate only the built-in backend preset into a new directory named by a lowercase kebab-case project name. No interaction, dependency install, remote fetch, or executable templates during generation.
+- CREATE-006: Resolve pinned built-in preset versions; emit a stable path-sorted project and SHA-256 content records in mach.lock.json. The lock does not hash itself. Identical name, preset and checkout produce identical bytes. File timestamps and permissions are not part of the hash.
+- CREATE-007: Reject nonportable paths, relative escapes, duplicate or case-colliding files/directories, and existing output roots. Reject symlink components in templates and do not reuse pre-existing output subdirectories. Writes are exclusive; an interrupted write can leave a new partial directory. The destination parent and checkout are trusted and must not be concurrently mutated by another process.
+- CREATE-008: A generated backend outside this monorepo installs from its own frozen lockfile, passes compiler parity and the architecture/lint/Bun and Node tests, and runs the reference demo.
+
+The backend is derived from the checked-in ecommerce example and a pinned, standalone Bun lockfile. Update the template file allowlist and standalone lock seed intentionally when the example or tooling changes. Do not read a remote catalog or execute anything from a preset.
+
+Run the test from the repository with `bun run test:create`. For manual use from a writable directory outside the checkout:
+
+```sh
+node --experimental-strip-types /absolute/path/to/mach-stack/packages/create-mach/src/cli.mjs my-backend --preset backend
+cd my-backend
+bun install --frozen-lockfile
+bun run verify
+bun run demo
+```
+
+Not included: publishing, arbitrary templates, full capability/verification manifest JSON Schema and policy composition, interactive CLI, or module generation.

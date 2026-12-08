@@ -14,6 +14,10 @@
       "name": "@mach-stack/ecommerce",
       "version": "0.1.0",
     },
+    "packages/create-mach": {
+      "name": "@mach-stack/create-mach",
+      "version": "0.1.0",
+    },
     "packages/preset-sdk": {
       "name": "@mach-stack/preset-sdk",
       "version": "0.1.0",
@@ -41,6 +45,8 @@
     "@biomejs/cli-win32-arm64": ["@biomejs/cli-win32-arm64@2.6.10", "", { "os": "win32", "cpu": "arm64" }, "sha512-Fmv2JxQbQRmx7qSMFZslzzcQVbQq4wo6wfXmql0w8AP6oa5EFPDDuh131kiGMjdmeXyxpc5l1JGhWT+tEOqgsQ=="],
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.6.10", "", { "os": "win32", "cpu": "x64" }, "sha512-JxmB7xWbMJxYhuEh/3E3GuVyp0aU1Yzw2RZDF6IstobKAlpXvh3FjBx1F6g66sETvqPuBzE6l2CNGWdptIILPA=="],
+
+    "@mach-stack/create-mach": ["@mach-stack/create-mach@workspace:packages/create-mach"],
 
     "@mach-stack/ecommerce": ["@mach-stack/ecommerce@workspace:examples/ecommerce"],
 

@@ -120,3 +120,12 @@ impurity heuristics, graph cycles, and reviewed occurrence accounting remain
 separate checks. Support for package-shaped observations does not yet claim a
 Go adapter or language-independent purity checks. This is not a versioned plugin
 protocol. The generated backend still uses the same single-file checker.
+
+### Go compatibility proof
+
+ARCH-010: A real standard-library Go module builds and tests with the native
+toolchain. An added forbidden package edge also compiles but fails with
+`ARCH-001`, identical to the TypeScript rule code under the same policy.
+[The Go example](../examples/go-backend/README.md) describes the pinned
+toolchain, CI command and narrow scope. This does not freeze an adapter protocol
+or make Go a generated preset.

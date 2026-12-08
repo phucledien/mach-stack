@@ -103,6 +103,8 @@ Each preset declares its ID, version, kind, dependencies, compatibility, generat
 
 **Goal:** make architecture enforcement reusable independently of project generation.
 
+The [extraction candidate](specs/architect-core.md) exposes the starter checker and a JSON graph for an explicit source root. Compiler-aware resolution and debt baselines are not covered yet.
+
 - [ ] Extract the architecture checker into a standalone package.
 - [ ] Resolve TypeScript imports/exports, aliases, re-exports and applicable type-only/runtime edges using compiler-aware resolution.
 - [ ] Implement cycle detection, public module boundaries, composition-only wiring and declarative layer rules.

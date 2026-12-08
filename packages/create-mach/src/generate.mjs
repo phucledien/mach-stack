@@ -9,6 +9,9 @@ const templateDir = "packages/create-mach/templates";
 const toolchain = {bun: "1.4.5", nodeMajor: 22};
 const repoFiles = new Set([".gitignore", "biome.json", "LICENSE"]);
 const templatePath = (artifact) => {
+  if (artifact.source === "architect" && artifact.path === "scripts/architecture-core.mjs") {
+    return "packages/mach-architect/src/check.mjs";
+  }
   if (artifact.source === "repository" && repoFiles.has(artifact.path)) return artifact.path;
   if (artifact.source === "ecommerce" && /^(?:src\/|scripts\/|verification\/acceptance\/|tsconfig\.json$)/.test(artifact.path)) {
     return `examples/ecommerce/${artifact.path}`;
@@ -54,6 +57,10 @@ export function planProject(name, preset) {
   if (lock.split(placeholder).length !== 2) throw new Error("Standalone lockfile marker missing or ambiguous");
 
   const files = new Map(templates.map((artifact) => [artifact.path, readTemplate(templatePath(artifact))]));
+  const wrapper = files.get("scripts/check-architecture.mjs");
+  const importSpecifier = '"@mach-stack/architect"';
+  if (wrapper.split(importSpecifier).length !== 2) throw new Error("Architecture adapter import missing or ambiguous");
+  files.set("scripts/check-architecture.mjs", wrapper.replace(importSpecifier, '"./architecture-core.mjs"'));
   if (checks.some((check) => !Object.hasOwn(pkg.scripts, check))) {
     throw new Error("Required verification command is missing");
   }

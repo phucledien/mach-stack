@@ -18,14 +18,16 @@
     "test": "cd examples/ecommerce && bun run test",
     "test:built": "cd examples/ecommerce && bun run test:built",
     "test:node": "cd examples/ecommerce && bun run test:node",
-    "verify": "bun run architecture && bun run test:architecture && bun run lint && bun run test && bun run test:node && bun run test:presets && bun run test:create",
+    "verify": "bun run architecture && bun run test:architecture && bun run lint && bun run test && bun run test:node && bun run test:presets && bun run test:create && bun run test:architect",
     "demo": "cd examples/ecommerce && bun run demo",
     "demo:bun": "cd examples/ecommerce && bun run demo:bun",
     "test:architecture": "node --test verification/architecture-fixtures/checker.test.mjs",
     "test:presets": "bun check -p tsconfig.presets.json && node --experimental-strip-types --test verification/preset-contracts/resolve.test.mjs",
     "create:project": "node --experimental-strip-types packages/create-mach/src/cli.mjs",
     "test:create": "node --experimental-strip-types --test verification/create/*.test.mjs",
-    "build:create": "bun packages/create-mach/build-package.mjs"
+    "build:create": "bun packages/create-mach/build-package.mjs",
+    "architect": "node packages/mach-architect/src/cli.mjs",
+    "test:architect": "node --test verification/architect/*.test.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

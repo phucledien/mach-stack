@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import ts from '@typescript/typescript6';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -76,6 +77,15 @@ function loadLayerPolicy(file) {
 
   const directoryLayers = new Map([...roots.values()].map(({ root, layer }) => [root, layer]));
   return {
+    fingerprint() {
+      // Ignore JSON object/key and set order, not the effective layer policy.
+      const effective = {
+        revision: "mach-declarative-layers-v1",
+        roots: [...directoryLayers].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
+        layers: [...layers.keys()].sort().map((layer) => [layer, layers.get(layer), [...allowed.get(layer)].sort()]),
+      };
+      return createHash("sha256").update(JSON.stringify(effective)).digest("hex");
+    },
     classify(file) {
       const parts = file.split("/");
       for (let i = parts.length - 1; i > 0; i--) {
@@ -89,13 +99,15 @@ function loadLayerPolicy(file) {
   };
 }
 
-export function checkArchitecture(sourceRoot, {tsconfig, policy} = {}) {
+export function checkArchitecture(sourceRoot, {tsconfig, policy, collectDebt = false} = {}) {
 const root = path.resolve(sourceRoot);
 const files = (dir) => readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):e.isFile()?[path.join(dir,e.name)]:[]).filter(f=>f.endsWith('.ts'));
 const rel = f => path.relative(root,f).split(path.sep).join('/');
 const parts = f => f.split('/');
 const resolve = compilerResolver(tsconfig);
 const layerPolicy = policy === undefined ? null : loadLayerPolicy(policy);
+if (collectDebt && !layerPolicy) throw new Error("Baseline requires an explicit --policy");
+const debt = [];
 const diagnostics = []; const graph = new Map();
 function emit(code, message, file = null, source = null, node = null) {
   const pos = source && node ? source.getLineAndCharacterOfPosition(node.getStart(source)) : null;
@@ -156,6 +168,7 @@ for(const abs of sourceFiles){
     if (layerPolicy) {
       const targetLayer = classifications.get(to);
       if (sourceLayer && targetLayer && !layerPolicy.allowed(sourceLayer, targetLayer)) {
+        if (collectDebt) debt.push({ from, to, specifier: spec, index: diagnostics.length });
         emit("ARCH-001", `${from} -> ${to}: forbidden dependency (${sourceLayer} -> ${targetLayer})`, from, source, node);
       }
     } else if (!allowedByStarter(from, to)) emit("ARCH-001", `${from} -> ${to}: forbidden dependency`, from, source, node);
@@ -184,5 +197,6 @@ return {
   edges: [...graph].flatMap(([from, to]) => [...new Set(to)].sort().map((target) => ({from, to: target}))),
   errors: [...new Set(diagnostics.map(({message}) => message))],
   diagnostics,
+  ...(collectDebt ? { debt, policyFingerprint: layerPolicy.fingerprint() } : {}),
 };
 }

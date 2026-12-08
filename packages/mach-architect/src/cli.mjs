@@ -1,11 +1,13 @@
 import { parseArgs } from "node:util";
+import { applyBaseline, previewBaseline } from "./baseline.mjs";
 import { checkArchitecture } from "./check.mjs";
 import { explainDiagnostic } from "./diagnostics.mjs";
 import { formatGraph } from "./graph.mjs";
 
 const usage = [
-  "Usage: mach architect check --root <source-directory> [--tsconfig <path>] [--policy <path>] [--format json|text]",
+  "Usage: mach architect check --root <source-directory> [--tsconfig <path>] [--policy <path>] [--baseline <path>] [--format json|text]",
   "       mach architect graph --root <source-directory> [--tsconfig <path>] [--policy <path>] [--format json|mermaid|dot]",
+  "       mach architect baseline --root <source-directory> --policy <path> [--tsconfig <path>]",
   "       mach architect explain <diagnostic-code> [--format json|text]",
 ].join("\n");
 
@@ -17,16 +19,20 @@ try {
       format: { type: "string" },
       tsconfig: { type: "string" },
       policy: { type: "string" },
+      baseline: { type: "string" },
     },
   });
   const [command, code] = positionals;
-  const format = values.format ?? (command === "graph" ? "json" : "text");
+  const format =
+    values.format ??
+    (command === "graph" || command === "baseline" ? "json" : "text");
   if (command === "explain") {
     if (
       positionals.length !== 2 ||
       values.root !== undefined ||
       values.tsconfig !== undefined ||
       values.policy !== undefined ||
+      values.baseline !== undefined ||
       !["text", "json"].includes(format)
     )
       throw new Error("Invalid arguments");
@@ -41,28 +47,48 @@ try {
     const formats = {
       check: ["text", "json"],
       graph: ["json", "mermaid", "dot"],
+      baseline: ["json"],
     };
     if (
       positionals.length !== 1 ||
       !values.root ||
       !Object.hasOwn(formats, command) ||
-      !formats[command].includes(format)
+      !formats[command].includes(format) ||
+      (values.baseline !== undefined && command !== "check")
     )
       throw new Error("Invalid arguments");
-    const result = checkArchitecture(values.root, {
+    const collectDebt = command === "baseline" || values.baseline !== undefined;
+    const scan = checkArchitecture(values.root, {
       tsconfig: values.tsconfig,
       policy: values.policy,
+      collectDebt,
     });
-    if (command === "graph") {
+    const result =
+      values.baseline === undefined
+        ? scan
+        : applyBaseline(scan, values.baseline);
+    if (command === "baseline") {
+      console.log(JSON.stringify(previewBaseline(scan), null, 2));
+      const unsuppressed = scan.diagnostics.filter(
+        ({ code }) => code !== "ARCH-001",
+      );
+      for (const message of new Set(unsuppressed.map(({ message }) => message)))
+        console.error(message);
+      if (unsuppressed.length) process.exitCode = 1;
+    } else if (command === "graph") {
       console.log(formatGraph(result, format));
       if (result.errors.length) console.error(result.errors.join("\n"));
     } else if (format === "json") console.log(JSON.stringify(result, null, 2));
     else if (result.errors.length) console.error(result.errors.join("\n"));
+    else if (result.baselined?.length)
+      console.log(
+        `Architecture: ${result.files.length} TypeScript files checked; ${result.baselined.length} reviewed occurrence(s), no new violations.`,
+      );
     else
       console.log(
         `Architecture: ${result.files.length} TypeScript files checked; no forbidden edges or cycles.`,
       );
-    if (result.errors.length) process.exitCode = 1;
+    if (command !== "baseline" && result.errors.length) process.exitCode = 1;
   }
 } catch (error) {
   console.error(error.message);

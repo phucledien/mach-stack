@@ -201,3 +201,5 @@ A probe runs a trusted local command with the caller's environment and
 permissions, so use version-only commands and do not print secrets.
 A version string is not proof that a gate used the same binary, and it
 is neither a signed attestation nor a full environment inventory.
+
+For optional local-only changed-scope feedback, see [VERIFY-009](verify-local-scope.md).

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { localScopePlan } from "./local-scope.mjs";
 import { planFor } from "./profiles.mjs";
 import {
   checkReceipt,
@@ -27,6 +28,8 @@ try {
   const { values } = parseArgs({
     options: {
       root: { type: "string" },
+      "local-scope": { type: "string" },
+      "local-base": { type: "string" },
       gates: { type: "string" },
       "expected-head": { type: "string" },
       "check-receipt": { type: "string" },
@@ -39,6 +42,27 @@ try {
   });
   const head = values["expected-head"];
   const file = values["check-receipt"];
+  const scopeConfig = values["local-scope"];
+  const scopeBase = values["local-base"];
+  if ((scopeConfig === undefined) !== (scopeBase === undefined)) {
+    throw new Error("--local-scope and --local-base must be supplied together");
+  }
+  if (
+    scopeConfig !== undefined &&
+    [
+      head,
+      file,
+      values.artifact,
+      values.input,
+      values.tools,
+      values.profile,
+      values.requirements,
+    ].some((value) => value !== undefined)
+  ) {
+    throw new Error(
+      "Local scope cannot be combined with receipt, evidence or profile options",
+    );
+  }
   if (!values.root || !values.gates || (file !== undefined && !head)) {
     throw new Error(
       "Expected --root and --gates; --check-receipt also requires --expected-head",
@@ -70,7 +94,18 @@ try {
           requirements: readJson(values.requirements),
         };
   let result;
-  if (file !== undefined) {
+  if (scopeConfig !== undefined) {
+    const { manifest: scoped, scope } = localScopePlan(
+      values.root,
+      manifest,
+      scopeBase,
+      readJson(scopeConfig),
+    );
+    result = await withCancellation((options) =>
+      runGates(values.root, scoped, options),
+    );
+    result.scope = scope;
+  } else if (file !== undefined) {
     const receipt = readJson(file);
     const args = [values.root, manifest, head, receipt, selection];
     result =
@@ -98,7 +133,7 @@ try {
 } catch (error) {
   console.error(error.message);
   console.error(
-    "Usage: node packages/mach-verify/src/cli.mjs --root <dir> --gates <json> [--profile <minimal|standard|strict> --requirements <json>] [--expected-head <commit> [--check-receipt <json>] [--artifact <file> ...] [--input <file> ...] [--tools <json>]]",
+    "Usage: node packages/mach-verify/src/cli.mjs --root <dir> --gates <json> [--profile <minimal|standard|strict> --requirements <json>] [--expected-head <commit> [--check-receipt <json>] [--artifact <file> ...] [--input <file> ...] [--tools <json>]] [--local-scope <json> --local-base <commit>]",
   );
   process.exitCode = 2;
 }

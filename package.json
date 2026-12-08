@@ -1,0 +1,16 @@
+{
+  "name": "mach-stack",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "architecture": "node scripts/check-architecture.mjs",
+    "test": "npm run build && node --test",
+    "verify": "npm run architecture && npm test",
+    "demo": "npm run build && node dist/app/entrypoints/cli.js"
+  },
+  "devDependencies": { "typescript": "5.8.3" }
+}

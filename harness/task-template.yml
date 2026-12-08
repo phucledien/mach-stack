@@ -1,0 +1,16 @@
+id: ORD-005
+intent: Add a behavior described in an approved spec
+requirements: []
+depends_on: []
+allowed_paths:
+  - src/modules/orders/**
+protected_paths:
+  - specs/**
+  - verification/acceptance/**
+  - scripts/check-architecture.mjs
+  - .github/workflows/**
+verification:
+  - npm run verify
+max_attempts: 3
+risk: medium
+# Example metadata only; no scheduler or permission enforcement is included.

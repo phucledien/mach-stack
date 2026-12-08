@@ -58,7 +58,7 @@ flowchart TD
 Solid arrows show selected dependencies; the dotted arrow connects the public contract to its implementation conceptually. See the [full dependency rules](docs/architecture.md).
 
 ```text
-src/
+examples/ecommerce/src/           # reference application
 ├── app/                         # composition + entrypoints
 │   ├── composition.ts
 │   └── entrypoints/cli.ts
@@ -79,8 +79,8 @@ src/
 └── kernel/                      # money and Result primitives
 
 specs/                           # requirement IDs and acceptance contracts
-verification/acceptance/         # independent system-level checks
-scripts/                         # architecture fitness function
+examples/ecommerce/verification/acceptance/  # system-level example checks
+examples/ecommerce/scripts/                  # example build and architecture check
 harness/                         # task contract template
 .github/workflows/               # CI
 ```
@@ -98,10 +98,10 @@ Inside a deep module, the public API hides state transitions, persistence and co
 ## Example
 
 ```ts
-import { compose } from './dist/app/composition.js';
-import { orderId } from './dist/modules/orders/index.js';
-import { cents } from './dist/kernel/money.js';
-import { checkout } from './dist/workflows/checkout/index.js';
+import { compose } from './examples/ecommerce/dist/app/composition.js';
+import { orderId } from './examples/ecommerce/dist/modules/orders/index.js';
+import { cents } from './examples/ecommerce/dist/kernel/money.js';
+import { checkout } from './examples/ecommerce/dist/workflows/checkout/index.js';
 
 const { orders } = compose();
 const id = orderId('example-001');

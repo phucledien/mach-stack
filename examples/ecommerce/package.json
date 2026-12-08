@@ -1,0 +1,22 @@
+{
+  "name": "@mach-stack/ecommerce",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "node": ">=22",
+    "bun": "1.4.5"
+  },
+  "scripts": {
+    "build": "bun run typecheck && bun scripts/build.mjs",
+    "typecheck": "bun check -p tsconfig.json",
+    "typecheck:tsc": "tsc --noEmit -p tsconfig.json",
+    "architecture": "bun scripts/check-architecture.mjs",
+    "test": "bun run build && bun run test:built",
+    "test:built": "bun test src/modules/orders/verification verification/acceptance",
+    "test:node": "node --test src/modules/orders/verification/*.test.mjs verification/acceptance/*.test.mjs",
+    "demo": "bun run build && node dist/app/entrypoints/cli.js",
+    "demo:bun": "bun run build && bun dist/app/entrypoints/cli.js"
+  }
+}

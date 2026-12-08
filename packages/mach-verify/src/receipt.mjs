@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { captureArtifacts, normalizeArtifactPaths } from "./artifacts.mjs";
+import { captureFileEvidence, normalizeEvidencePaths } from "./artifacts.mjs";
 import { planFor } from "./profiles.mjs";
 import { runGates } from "./runner.mjs";
 
@@ -99,6 +99,45 @@ function captured(stream) {
   );
 }
 
+function evidencePaths(options) {
+  const artifacts = normalizeEvidencePaths(options?.artifacts, "artifact");
+  const inputs = normalizeEvidencePaths(options?.inputs, "input");
+  const outputPaths = new Set(artifacts?.map((file) => file.toLowerCase()));
+  if (inputs?.some((file) => outputPaths.has(file.toLowerCase()))) {
+    throw new Error("Input and artifact paths must not overlap");
+  }
+  return { artifacts, inputs };
+}
+
+function verifyFileEvidence(anchor, paths, saved, kind) {
+  if (
+    !Array.isArray(saved) ||
+    saved.length !== paths.length ||
+    paths.some((file, i) => {
+      const entry = saved[i];
+      return (
+        !fields(entry, ["path", "bytes", "sha256"]) ||
+        entry.path !== file ||
+        !Number.isSafeInteger(entry.bytes) ||
+        entry.bytes < 0 ||
+        typeof entry.sha256 !== "string" ||
+        !/^[a-f0-9]{64}$/.test(entry.sha256)
+      );
+    })
+  ) {
+    throw new Error(`Receipt ${kind} selection or record is invalid`);
+  }
+  for (const [i, actual] of captureFileEvidence(
+    anchor,
+    paths,
+    kind,
+  ).entries()) {
+    if (actual.bytes !== saved[i].bytes || actual.sha256 !== saved[i].sha256) {
+      throw new Error(`Receipt ${kind} bytes changed: ${actual.path}`);
+    }
+  }
+}
+
 export async function issueReceipt(
   root,
   manifest,
@@ -107,12 +146,15 @@ export async function issueReceipt(
   options,
 ) {
   const { manifest: effective, profile } = planFor(manifest, selection);
-  const paths = normalizeArtifactPaths(options?.artifacts);
+  const { artifacts: outputs, inputs: sources } = evidencePaths(options);
   const anchor = cleanHead(root, expectedHead);
+  const inputs = sources && captureFileEvidence(anchor, sources, "input");
   const report = await runGates(anchor, effective, options);
+  const passing = report.status === "passed";
   const artifacts =
-    paths &&
-    (report.status === "passed" ? captureArtifacts(anchor, paths) : []);
+    outputs &&
+    (passing ? captureFileEvidence(anchor, outputs, "artifact") : []);
+  if (passing && sources) verifyFileEvidence(anchor, sources, inputs, "input");
   cleanHead(anchor, expectedHead);
   return {
     kind: RECEIPT_KIND,
@@ -122,6 +164,7 @@ export async function issueReceipt(
     manifestDigest: digest(effective),
     reportDigest: digest(report),
     ...(artifacts ? { artifacts } : {}),
+    ...(inputs ? { inputs } : {}),
     report,
   };
 }
@@ -135,10 +178,13 @@ export function checkReceipt(
   options,
 ) {
   const { manifest: expected, profile } = planFor(manifest, selection);
-  const paths = normalizeArtifactPaths(options?.artifacts);
+  const { artifacts: outputs, inputs: sources } = evidencePaths(options);
   const anchor = cleanHead(root, expectedHead);
-  if (Object.hasOwn(receipt ?? {}, "artifacts") !== Boolean(paths)) {
+  if (Object.hasOwn(receipt ?? {}, "artifacts") !== Boolean(outputs)) {
     throw new Error("Receipt artifact selection changed");
+  }
+  if (Object.hasOwn(receipt ?? {}, "inputs") !== Boolean(sources)) {
+    throw new Error("Receipt input selection changed");
   }
   if (
     Object.hasOwn(receipt ?? {}, "profile") !== Boolean(profile) ||
@@ -157,7 +203,8 @@ export function checkReceipt(
       ...(profile ? ["profile"] : []),
       "manifestDigest",
       "reportDigest",
-      ...(paths ? ["artifacts"] : []),
+      ...(outputs ? ["artifacts"] : []),
+      ...(sources ? ["inputs"] : []),
       "report",
     ]) ||
     receipt.kind !== RECEIPT_KIND ||
@@ -203,39 +250,18 @@ export function checkReceipt(
   }
   if (receipt.reportDigest !== digest(report))
     throw new Error("Receipt report digest mismatch");
-  if (paths) {
-    if (
-      !Array.isArray(receipt.artifacts) ||
-      receipt.artifacts.length !== paths.length ||
-      paths.some((file, i) => {
-        const entry = receipt.artifacts[i];
-        return (
-          !fields(entry, ["path", "bytes", "sha256"]) ||
-          entry.path !== file ||
-          !Number.isSafeInteger(entry.bytes) ||
-          entry.bytes < 0 ||
-          typeof entry.sha256 !== "string" ||
-          !/^[a-f0-9]{64}$/.test(entry.sha256)
-        );
-      })
-    ) {
-      throw new Error("Receipt artifact selection or record is invalid");
-    }
-    for (const [i, actual] of captureArtifacts(anchor, paths).entries()) {
-      const saved = receipt.artifacts[i];
-      if (actual.bytes !== saved.bytes || actual.sha256 !== saved.sha256) {
-        throw new Error(`Receipt artifact bytes changed: ${actual.path}`);
-      }
-    }
-    cleanHead(anchor, expectedHead);
-  }
+  if (outputs)
+    verifyFileEvidence(anchor, outputs, receipt.artifacts, "artifact");
+  if (sources) verifyFileEvidence(anchor, sources, receipt.inputs, "input");
+  if (outputs || sources) cleanHead(anchor, expectedHead);
   return {
     kind: RECEIPT_KIND,
     version: 1,
     status: "verified",
     head: expectedHead,
     gateCount: expected.gates.length,
-    ...(paths ? { artifactCount: paths.length } : {}),
+    ...(outputs ? { artifactCount: outputs.length } : {}),
+    ...(sources ? { inputCount: sources.length } : {}),
     ...(profile ? { profile } : {}),
   };
 }

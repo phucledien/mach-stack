@@ -27,6 +27,7 @@ try {
       "expected-head": { type: "string" },
       "check-receipt": { type: "string" },
       artifact: { type: "string", multiple: true },
+      input: { type: "string", multiple: true },
       profile: { type: "string" },
       requirements: { type: "string" },
     },
@@ -44,6 +45,10 @@ try {
   if (values.artifact !== undefined && !head) {
     throw new Error("--artifact requires --expected-head");
   }
+  if (values.input !== undefined && !head) {
+    throw new Error("--input requires --expected-head");
+  }
+  const evidence = { artifacts: values.artifact, inputs: values.input };
   const manifest = readJson(values.gates);
   const selection =
     values.profile === undefined
@@ -60,13 +65,13 @@ try {
       head,
       readJson(file),
       selection,
-      { artifacts: values.artifact },
+      evidence,
     );
   } else if (head !== undefined) {
     result = await withCancellation((options) =>
       issueReceipt(values.root, manifest, head, selection, {
         ...options,
-        artifacts: values.artifact,
+        ...evidence,
       }),
     );
   } else {
@@ -81,7 +86,7 @@ try {
 } catch (error) {
   console.error(error.message);
   console.error(
-    "Usage: node packages/mach-verify/src/cli.mjs --root <dir> --gates <json> [--profile <minimal|standard|strict> --requirements <json>] [--expected-head <commit> [--check-receipt <json>] [--artifact <file> ...]]",
+    "Usage: node packages/mach-verify/src/cli.mjs --root <dir> --gates <json> [--profile <minimal|standard|strict> --requirements <json>] [--expected-head <commit> [--check-receipt <json>] [--artifact <file> ...] [--input <file> ...]]",
   );
   process.exitCode = 2;
 }

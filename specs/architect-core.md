@@ -5,7 +5,7 @@
 
 `bun run architect -- check --root /path/to/project/src --format json`
 
-This is the v0.3 extraction slice, not its exit gate. It applies the starter's existing layer rules and conservative import handling. Declarative policies and reviewed baselines remain open. The example and generated backend use the same core.
+This is the v0.3 extraction slice, not its exit gate. It applies the starter's existing layer rules and conservative import handling. Reviewed baselines remain open. The example and generated backend use the same core.
 
 - ARCH-003: With an explicit `--tsconfig`, use compiler module resolution for source edges, including aliases and type-only import/export declarations. An alias cannot bypass the layer policy. Imports outside the scanned file inventory still fail.
 - ARCH-004: Include stable diagnostic codes and source positions in JSON where an AST location exists. Preserve the previous human-readable text messages.
@@ -28,3 +28,42 @@ Graph defaults to JSON (`files` and `edges` only), writes the graph to stdout, a
 ## Scan scope
 
 Only `.ts` files in the source root participate in the graph. Compiler resolution requires an explicit `--tsconfig`; only resolved imports within the source inventory can become edges. Static imports, exports and literal dynamic imports are scanned. Import-equals and computed imports receive diagnostics. Type-only dependencies count for policy and cycle checks. The impurity checks flag selected syntax patterns; they cannot prove purity.
+
+## Declarative layer policy
+
+ARCH-007: An existing project can opt in to a versioned JSON layer policy with
+`--policy path/to/mach.architect.json`. Without this flag the built-in starter
+policy is unchanged. No config is discovered or executed implicitly.
+
+```json
+{
+  "version": 1,
+  "layers": [
+    { "name": "ui", "roots": ["screens"] },
+    { "name": "business", "roots": ["rules", "models"], "pure": true }
+  ],
+  "allow": [
+    { "from": "ui", "to": "business" },
+    { "from": "business", "to": "business" }
+  ]
+}
+```
+
+```sh
+bun run architect -- check --root ../existing-app/src --policy ../existing-app/mach.architect.json
+```
+
+- Roots are literal, case-sensitive directory prefixes relative to `--root`, not
+  the policy file. Each slash-separated segment uses letters, numbers, underscores,
+  dashes or dots, and cannot start with a dot. Roots cannot overlap, repeat, or
+  differ only by case. A file outside all layer roots fails with `ARCH-007`, even
+  if it has no imports. Layer IDs are lowercase ASCII and start with a letter.
+- Only the explicitly allowed directed layer pairs pass. Same-layer imports also
+  need an allow entry. This opt-in replaces the starter's layer-edge matrix, not
+  import resolution, cycle checks or impurity checks. `pure: true` enables the
+  same conservative impurity checks on more layers without disabling them for
+  starter-style domain and kernel paths.
+- `graph` and `check` enforce the same policy and preserve exit codes: 1 for
+  violations, 2 for invalid config. Unknown fields, versions, duplicate allow
+  entries and missing layer references are input errors. There are no inline
+  suppressions or debt baselines in this slice.

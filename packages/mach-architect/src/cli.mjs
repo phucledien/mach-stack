@@ -4,8 +4,8 @@ import { explainDiagnostic } from "./diagnostics.mjs";
 import { formatGraph } from "./graph.mjs";
 
 const usage = [
-  "Usage: mach architect check --root <source-directory> [--tsconfig <path>] [--format json|text]",
-  "       mach architect graph --root <source-directory> [--tsconfig <path>] [--format json|mermaid|dot]",
+  "Usage: mach architect check --root <source-directory> [--tsconfig <path>] [--policy <path>] [--format json|text]",
+  "       mach architect graph --root <source-directory> [--tsconfig <path>] [--policy <path>] [--format json|mermaid|dot]",
   "       mach architect explain <diagnostic-code> [--format json|text]",
 ].join("\n");
 
@@ -16,6 +16,7 @@ try {
       root: { type: "string" },
       format: { type: "string" },
       tsconfig: { type: "string" },
+      policy: { type: "string" },
     },
   });
   const [command, code] = positionals;
@@ -25,6 +26,7 @@ try {
       positionals.length !== 2 ||
       values.root !== undefined ||
       values.tsconfig !== undefined ||
+      values.policy !== undefined ||
       !["text", "json"].includes(format)
     )
       throw new Error("Invalid arguments");
@@ -49,6 +51,7 @@ try {
       throw new Error("Invalid arguments");
     const result = checkArchitecture(values.root, {
       tsconfig: values.tsconfig,
+      policy: values.policy,
     });
     if (command === "graph") {
       console.log(formatGraph(result, format));

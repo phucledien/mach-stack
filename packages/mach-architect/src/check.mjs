@@ -13,18 +13,95 @@ function compilerResolver(config) {
   return (specifier, from) => ts.resolveModuleName(specifier, from, parsed.options, ts.sys, cache);
 }
 
-export function checkArchitecture(sourceRoot, {tsconfig} = {}) {
+function loadLayerPolicy(file) {
+  let config;
+  try {
+    config = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    throw new Error(`Invalid architecture policy: ${error.message}`, { cause: error });
+  }
+
+  const reject = (message) => {
+    throw new Error(`Invalid architecture policy: ${message}`);
+  };
+  const object = (value, fields, label) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) reject(`${label} must be an object`);
+    for (const key of Object.keys(value).sort()) {
+      if (!fields.includes(key)) reject(`${label} has unknown field ${JSON.stringify(key)}`);
+    }
+  };
+  object(config, ["version", "layers", "allow"], "policy");
+  if (config.version !== 1) reject("expected version 1");
+  if (!Array.isArray(config.layers) || config.layers.length === 0) reject("layers must be a non-empty array");
+  if (!Array.isArray(config.allow)) reject("allow must be an array");
+
+  const layers = new Map();
+  const roots = new Map();
+  for (const [index, layer] of config.layers.entries()) {
+    const label = `layers[${index}]`;
+    object(layer, ["name", "roots", "pure"], label);
+    if (typeof layer.name !== "string" || !/^[a-z][a-z0-9-]*$/.test(layer.name)) {
+      reject(`${label}.name must be a lowercase layer ID`);
+    }
+    if (layers.has(layer.name)) reject(`duplicate layer ${layer.name}`);
+    if (Object.hasOwn(layer, "pure") && typeof layer.pure !== "boolean") reject(`${label}.pure must be boolean`);
+    if (!Array.isArray(layer.roots) || layer.roots.length === 0) reject(`${label}.roots must be a non-empty array`);
+
+    layers.set(layer.name, layer.pure === true);
+    for (const root of layer.roots) {
+      if (typeof root !== "string" || !root.split("/").every((part) => /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(part))) {
+        reject(`${label}.roots must contain relative directory paths without dot segments or globs`);
+      }
+      const folded = root.toLowerCase();
+      if (roots.has(folded)) reject(`duplicate or case-colliding directory ${root}`);
+      roots.set(folded, { root, layer: layer.name });
+    }
+  }
+  for (const root of [...roots.keys()].sort()) {
+    const parts = root.split("/");
+    for (let i = 1; i < parts.length; i++) {
+      const ancestor = parts.slice(0, i).join("/");
+      if (roots.has(ancestor)) reject(`overlapping directories ${roots.get(ancestor).root} and ${roots.get(root).root}`);
+    }
+  }
+
+  const allowed = new Map([...layers.keys()].map((layer) => [layer, new Set()]));
+  for (const [index, edge] of config.allow.entries()) {
+    const label = `allow[${index}]`;
+    object(edge, ["from", "to"], label);
+    if (!layers.has(edge.from) || !layers.has(edge.to)) reject(`${label} must name declared layers`);
+    if (allowed.get(edge.from).has(edge.to)) reject(`duplicate allowed edge ${edge.from} -> ${edge.to}`);
+    allowed.get(edge.from).add(edge.to);
+  }
+
+  const directoryLayers = new Map([...roots.values()].map(({ root, layer }) => [root, layer]));
+  return {
+    classify(file) {
+      const parts = file.split("/");
+      for (let i = parts.length - 1; i > 0; i--) {
+        const layer = directoryLayers.get(parts.slice(0, i).join("/"));
+        if (layer) return layer;
+      }
+      return undefined;
+    },
+    allowed: (from, to) => allowed.get(from)?.has(to) ?? false,
+    pure: (layer) => layers.get(layer) === true,
+  };
+}
+
+export function checkArchitecture(sourceRoot, {tsconfig, policy} = {}) {
 const root = path.resolve(sourceRoot);
 const files = (dir) => readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):e.isFile()?[path.join(dir,e.name)]:[]).filter(f=>f.endsWith('.ts'));
 const rel = f => path.relative(root,f).split(path.sep).join('/');
 const parts = f => f.split('/');
 const resolve = compilerResolver(tsconfig);
+const layerPolicy = policy === undefined ? null : loadLayerPolicy(policy);
 const diagnostics = []; const graph = new Map();
 function emit(code, message, file = null, source = null, node = null) {
   const pos = source && node ? source.getLineAndCharacterOfPosition(node.getStart(source)) : null;
   diagnostics.push({code, message, file, line: pos ? pos.line + 1 : null, column: pos ? pos.character + 1 : null});
 }
-function allowed(from,to) {
+function allowedByStarter(from,to) {
   const [a,m,area]=parts(from), [b,n,target]=parts(to);
   if(a==='kernel') return b==='kernel';
   if(a==='platform') return b==='platform'||b==='kernel';
@@ -45,11 +122,17 @@ function allowed(from,to) {
 }
 const sourceFiles = files(root).sort();
 const inventory = new Set(sourceFiles);
+const classifications = layerPolicy ? new Map(sourceFiles.map((file) => {
+  const relative = rel(file);
+  return [relative, layerPolicy.classify(relative)];
+})) : null;
 if (sourceFiles.length === 0) {
   emit('ARCH-000', 'Architecture: no TypeScript sources found');
 }
 for(const abs of sourceFiles){
   const from=rel(abs); graph.set(from,[]);
+  const sourceLayer = classifications?.get(from);
+  if (classifications && !sourceLayer) emit("ARCH-007", `${from}: no configured layer`, from);
   const source=ts.createSourceFile(abs,readFileSync(abs,'utf8'),ts.ScriptTarget.Latest,true);
   function check(spec,node){
     if (!resolve && !spec.startsWith(".")) {
@@ -70,7 +153,12 @@ for(const abs of sourceFiles){
     }
     const to = rel(resolved);
     graph.get(from).push(to);
-    if (!allowed(from, to)) emit("ARCH-001", `${from} -> ${to}: forbidden dependency`, from, source, node);
+    if (layerPolicy) {
+      const targetLayer = classifications.get(to);
+      if (sourceLayer && targetLayer && !layerPolicy.allowed(sourceLayer, targetLayer)) {
+        emit("ARCH-001", `${from} -> ${to}: forbidden dependency (${sourceLayer} -> ${targetLayer})`, from, source, node);
+      }
+    } else if (!allowedByStarter(from, to)) emit("ARCH-001", `${from} -> ${to}: forbidden dependency`, from, source, node);
   }
   function visit(n){
     if((ts.isImportDeclaration(n)||ts.isExportDeclaration(n))&&n.moduleSpecifier&&ts.isStringLiteralLike(n.moduleSpecifier)) check(n.moduleSpecifier.text,n);
@@ -79,7 +167,7 @@ for(const abs of sourceFiles){
     if(ts.isCallExpression(n)&&(n.expression.kind===ts.SyntaxKind.ImportKeyword||(ts.isIdentifier(n.expression)&&n.expression.text==='require'))){
       const arg=n.arguments[0]; if(arg&&ts.isStringLiteralLike(arg)) check(arg.text,n); else emit("ARCH-004", `${from}: computed import is forbidden`, from, source, n);
     }
-    if(from.includes('/domain/')||from.startsWith('kernel/')){
+    if(from.includes('/domain/')||from.startsWith('kernel/')||layerPolicy?.pure(sourceLayer)){
       if(ts.isIdentifier(n)&&['fetch','setTimeout','setInterval','process','XMLHttpRequest','WebSocket','crypto','performance'].includes(n.text)) emit("ARCH-005", `${from}: possible side effect (${n.text})`, from, source, n);
       if(ts.isPropertyAccessExpression(n)&&((n.expression.getText(source)==='Date'&&n.name.text==='now')||(n.expression.getText(source)==='Math'&&n.name.text==='random'))) emit("ARCH-005", `${from}: uncontrolled time/randomness`, from, source, n);
       if(ts.isNewExpression(n)&&n.expression.getText(source)==='Date'&&(!n.arguments||n.arguments.length===0)) emit("ARCH-005", `${from}: uncontrolled clock`, from, source, n);

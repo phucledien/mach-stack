@@ -1,12 +1,29 @@
 import ts from '@typescript/typescript6';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-export function checkArchitecture(sourceRoot) {
+function compilerResolver(config) {
+  if (!config) return null;
+  const configPath = path.resolve(config);
+  const loaded = ts.readConfigFile(configPath, ts.sys.readFile);
+  if (loaded.error) throw new Error(ts.flattenDiagnosticMessageText(loaded.error.messageText, "\n"));
+  const parsed = ts.parseJsonConfigFileContent(loaded.config, ts.sys, path.dirname(configPath), {}, configPath);
+  if (parsed.errors.length) throw new Error(parsed.errors.map((e) => ts.flattenDiagnosticMessageText(e.messageText, "\n")).join("\n"));
+  const cache = ts.createModuleResolutionCache(path.dirname(configPath), ts.sys.useCaseSensitiveFileNames
+    ? (file) => file : (file) => file.toLowerCase(), parsed.options);
+  return (specifier, from) => ts.resolveModuleName(specifier, from, parsed.options, ts.sys, cache);
+}
+
+export function checkArchitecture(sourceRoot, {tsconfig} = {}) {
 const root = path.resolve(sourceRoot);
 const files = (dir) => readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):e.isFile()?[path.join(dir,e.name)]:[]).filter(f=>f.endsWith('.ts'));
 const rel = f => path.relative(root,f).split(path.sep).join('/');
 const parts = f => f.split('/');
-const errors=[]; const graph=new Map();
+const resolve = compilerResolver(tsconfig);
+const diagnostics = []; const graph = new Map();
+function emit(code, message, file = null, source = null, node = null) {
+  const pos = source && node ? source.getLineAndCharacterOfPosition(node.getStart(source)) : null;
+  diagnostics.push({code, message, file, line: pos ? pos.line + 1 : null, column: pos ? pos.character + 1 : null});
+}
 function allowed(from,to) {
   const [a,m,area]=parts(from), [b,n,target]=parts(to);
   if(a==='kernel') return b==='kernel';
@@ -29,41 +46,55 @@ function allowed(from,to) {
 const sourceFiles = files(root).sort();
 const inventory = new Set(sourceFiles);
 if (sourceFiles.length === 0) {
-  return { files: [], edges: [], errors: ['Architecture: no TypeScript sources found'] };
+  emit('ARCH-000', 'Architecture: no TypeScript sources found');
 }
 for(const abs of sourceFiles){
   const from=rel(abs); graph.set(from,[]);
   const source=ts.createSourceFile(abs,readFileSync(abs,'utf8'),ts.ScriptTarget.Latest,true);
   function check(spec,node){
-    if(!spec.startsWith('.')) { errors.push(`${from}: external/alias import ${spec} is not in starter allowlist`); return; }
-    const resolved=path.resolve(path.dirname(abs),spec.replace(/\.js$/,'.ts'));
-    const to=rel(resolved);
-    if(to.startsWith('../')||!inventory.has(resolved)){errors.push(`${from}: unresolved/outside source ${spec}`);return;}
+    if (!resolve && !spec.startsWith(".")) {
+      emit("ARCH-002", `${from}: external/alias import ${spec} is not in starter allowlist`, from, source, node);
+      return;
+    }
+    const resolution = resolve?.(spec, abs).resolvedModule;
+    if (resolution?.isExternalLibraryImport && !inventory.has(path.resolve(resolution.resolvedFileName))) {
+      emit("ARCH-002", `${from}: external/alias import ${spec} is not in starter allowlist`, from, source, node);
+      return;
+    }
+    const resolved = resolve
+      ? (resolution ? path.resolve(resolution.resolvedFileName) : null)
+      : path.resolve(path.dirname(abs), spec.replace(/\.js$/, ".ts"));
+    if (!resolved || !inventory.has(resolved)) {
+      emit("ARCH-003", `${from}: unresolved/outside source ${spec}`, from, source, node);
+      return;
+    }
+    const to = rel(resolved);
     graph.get(from).push(to);
-    if(!allowed(from,to)) errors.push(`${from} -> ${to}: forbidden dependency`);
+    if (!allowed(from, to)) emit("ARCH-001", `${from} -> ${to}: forbidden dependency`, from, source, node);
   }
   function visit(n){
     if((ts.isImportDeclaration(n)||ts.isExportDeclaration(n))&&n.moduleSpecifier&&ts.isStringLiteralLike(n.moduleSpecifier)) check(n.moduleSpecifier.text,n);
     if(ts.isImportTypeNode(n)&&ts.isLiteralTypeNode(n.argument)&&ts.isStringLiteralLike(n.argument.literal)) check(n.argument.literal.text,n);
-    if(ts.isImportEqualsDeclaration(n)) errors.push(`${from}: import equals is not supported`);
+    if(ts.isImportEqualsDeclaration(n)) emit("ARCH-004", `${from}: import equals is not supported`, from, source, n);
     if(ts.isCallExpression(n)&&(n.expression.kind===ts.SyntaxKind.ImportKeyword||(ts.isIdentifier(n.expression)&&n.expression.text==='require'))){
-      const arg=n.arguments[0]; if(arg&&ts.isStringLiteralLike(arg)) check(arg.text,n); else errors.push(`${from}: computed import is forbidden`);
+      const arg=n.arguments[0]; if(arg&&ts.isStringLiteralLike(arg)) check(arg.text,n); else emit("ARCH-004", `${from}: computed import is forbidden`, from, source, n);
     }
     if(from.includes('/domain/')||from.startsWith('kernel/')){
-      if(ts.isIdentifier(n)&&['fetch','setTimeout','setInterval','process','XMLHttpRequest','WebSocket','crypto','performance'].includes(n.text)) errors.push(`${from}: possible side effect (${n.text})`);
-      if(ts.isPropertyAccessExpression(n)&&((n.expression.getText(source)==='Date'&&n.name.text==='now')||(n.expression.getText(source)==='Math'&&n.name.text==='random'))) errors.push(`${from}: uncontrolled time/randomness`);
-      if(ts.isNewExpression(n)&&n.expression.getText(source)==='Date'&&(!n.arguments||n.arguments.length===0)) errors.push(`${from}: uncontrolled clock`);
+      if(ts.isIdentifier(n)&&['fetch','setTimeout','setInterval','process','XMLHttpRequest','WebSocket','crypto','performance'].includes(n.text)) emit("ARCH-005", `${from}: possible side effect (${n.text})`, from, source, n);
+      if(ts.isPropertyAccessExpression(n)&&((n.expression.getText(source)==='Date'&&n.name.text==='now')||(n.expression.getText(source)==='Math'&&n.name.text==='random'))) emit("ARCH-005", `${from}: uncontrolled time/randomness`, from, source, n);
+      if(ts.isNewExpression(n)&&n.expression.getText(source)==='Date'&&(!n.arguments||n.arguments.length===0)) emit("ARCH-005", `${from}: uncontrolled clock`, from, source, n);
     }
     ts.forEachChild(n,visit);
   }
   visit(source);
 }
 const visited=new Set(),active=new Set();
-function dfs(n,trail=[]){if(active.has(n)){errors.push(`cycle: ${[...trail,n].join(' -> ')}`);return;}if(visited.has(n))return;active.add(n);for(const next of graph.get(n)||[])dfs(next,[...trail,n]);active.delete(n);visited.add(n);}
+function dfs(n,trail=[]){if(active.has(n)){emit("ARCH-006", `cycle: ${[...trail,n].join(" -> ")}`, n);return;}if(visited.has(n))return;active.add(n);for(const next of graph.get(n)||[])dfs(next,[...trail,n]);active.delete(n);visited.add(n);}
 for(const n of graph.keys())dfs(n);
 return {
   files: [...graph.keys()],
   edges: [...graph].flatMap(([from, to]) => [...new Set(to)].sort().map((target) => ({from, to: target}))),
-  errors: [...new Set(errors)],
+  errors: [...new Set(diagnostics.map(({message}) => message))],
+  diagnostics,
 };
 }

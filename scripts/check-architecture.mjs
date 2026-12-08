@@ -2,7 +2,13 @@ import ts from '@typescript/typescript6';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-const root = fileURLToPath(new URL('../src/', import.meta.url));
+// The default always checks the application; explicit roots support isolated fixtures.
+const args = process.argv.slice(2);
+if (args.length !== 0 && (args.length !== 2 || args[0] !== '--root' || !args[1])) {
+  console.error('Usage: check-architecture.mjs [--root <source-directory>]');
+  process.exit(2);
+}
+const root = args.length === 2 ? path.resolve(args[1]) : fileURLToPath(new URL('../src/', import.meta.url));
 const files = (dir) => readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.join(dir,e.name)]).filter(f=>f.endsWith('.ts'));
 const rel = f => path.relative(root,f).split(path.sep).join('/');
 const parts = f => f.split('/');
@@ -26,7 +32,12 @@ function allowed(from,to) {
   if(area==='orders.ts') return ['contract.ts','ports','operations'].includes(target);
   return true; // wiring and other module-local files; explicit rules for sensitive zones above
 }
-for(const abs of files(root)){
+const sourceFiles = files(root).sort();
+if (sourceFiles.length === 0) {
+  console.error('Architecture: no TypeScript sources found');
+  process.exit(1);
+}
+for(const abs of sourceFiles){
   const from=rel(abs); graph.set(from,[]);
   const source=ts.createSourceFile(abs,readFileSync(abs,'utf8'),ts.ScriptTarget.Latest,true);
   function check(spec,node){

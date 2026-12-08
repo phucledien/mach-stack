@@ -30,6 +30,8 @@ The AST-based checker checks relative imports/exports, common dynamic imports, d
 
 ## Verification
 
+`bun run test:architecture` uses isolated temporary source trees with explicit expected diagnostics and is a required verification gate. The application scan still defaults to `src`; an explicit fixture root does not change the application gate. These fixtures characterize the implemented rules, not sound purity or sandbox guarantees.
+
 Co-located verification tests cover internal behavior and adapter contracts. Root acceptance tests observe public behavior through composition. `bun run verify` runs architecture checks, focused Biome lint, native TypeScript checking, Bun transpilation and the same test suite on Bun and Node 22. The checker uses the isolated TS6 compatibility API; application checking uses TS7 semantics. Bun-specific APIs are confined to development tooling. The manual clock makes time tests repeatable, but this is not a complete deterministic simulation scheduler or a formal verification system.
 
 Protect specs, root acceptance tests, architecture checks and CI configuration with branch rules, independent reviewers and restricted worker permissions. GitHub Actions in the template runs checks; it does not configure those protections.

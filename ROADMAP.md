@@ -50,10 +50,10 @@ The reference starter exists on main. Do not infer that its clean-install or rem
 
 - [x] Domain-first reference architecture and executable Orders/Pricing example.
 - [x] Architecture handbook, initial ADR, example specification and agent task template.
-- [ ] Complete the Bun-first migration (Bun 1.4.5, TS 7.0.2, isolated TS6 AST compatibility API, Biome 2.6.10); verify compiler parity, unchanged tests and Node 22 portability.
+- [x] Complete the Bun-first migration (Bun 1.4.5, TS 7.0.2, isolated TS6 AST compatibility API, Biome 2.6.10); verify compiler parity, unchanged tests and Node 22 portability.
 - [x] Generate and commit `bun.lock`; require frozen installs in CI.
 - [ ] Benchmark the previous and new toolchains using matched clean and warm workloads; publish raw results.
-- [ ] Expand Biome lint and enforce formatting after reviewing the baseline.
+- [ ] Expand Biome lint and enforce formatting after reviewing the baseline (separate policy change; preserve existing rules in the deprecation fix).
 - [ ] Verify a clean clone with supported Node.js versions.
 - [ ] Confirm remote CI succeeds on the actual candidate commit.
 - [ ] Add permanent positive and negative architecture-check fixtures.

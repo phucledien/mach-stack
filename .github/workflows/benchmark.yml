@@ -1,0 +1,30 @@
+name: Toolchain benchmark
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 30299869cbf7c2dc717b4e7152c9bea206e17035
+          path: benchmark-before
+      - uses: actions/checkout@v4
+        with:
+          ref: caa433b3b733743decf274e29f4aafad60e44f61
+          path: benchmark-after
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: node scripts/benchmark-toolchain.mjs benchmark-before benchmark-after benchmark-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toolchain-benchmark
+          path: benchmark-results.json
+          if-no-files-found: error

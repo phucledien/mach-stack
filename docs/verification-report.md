@@ -15,3 +15,7 @@ The results above apply only to the historical TS5 starter. No new pass is claim
 GitHub Actions [run 48083877279](https://github.com/phucledien/mach-stack/actions/runs/48083877279) on `db2ebef`: architecture checked 19 TS files; focused Biome lint passed with a configuration deprecation advisory; Bun typecheck passed (144.30 ms); transpilation reported 1 ms; Bun tests 6/6 (33 ms); Node tests 6/6 (95.96 ms); both demos passed. The only failed gate was the deliberately required committed lockfile.
 
 The actual generated lockfile was recovered from [run 48084107986](https://github.com/phucledien/mach-stack/actions/runs/48084107986) and committed. Subsequent CI uses frozen installation exclusively and also checks the standalone TS7 compiler. The new candidate requires its own successful CI evidence. These timings are single-run observations, not a controlled benchmark.
+
+## Merged toolchain baseline
+
+[Run 48086024420](https://github.com/phucledien/mach-stack/actions/runs/48086024420) on merged commit `caa433b` completed successfully. The frozen install, standalone compiler check, existing gates and demos passed on Node 22. The follow-up fixtures and benchmark are not yet verified here.

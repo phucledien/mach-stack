@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "gates": [
+    {
+      "id": "ts-typecheck",
+      "argv": ["bun", "run", "typecheck:tsc"],
+      "cwd": ".",
+      "timeoutMs": 120000
+    },
+    {
+      "id": "go-test",
+      "argv": ["go", "test", "-buildvcs=false", "./..."],
+      "cwd": "examples/go-backend",
+      "timeoutMs": 120000
+    }
+  ]
+}

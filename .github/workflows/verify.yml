@@ -42,3 +42,5 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Compile Go fixtures and enforce the shared architecture rule
         run: node --test verification/go-proof/*.test.mjs
+      - name: Run native TypeScript and Go gates through Mach Verify
+        run: node packages/mach-verify/src/cli.mjs --root . --gates verification/verify/native-gates.json

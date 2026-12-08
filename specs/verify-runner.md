@@ -67,3 +67,33 @@ Cleanliness is checked at two Git snapshots, not continuously. It does not
 track ignored files, transient changes restored before the second snapshot,
 external dependencies, the full environment, or tool/artifact provenance.
 Independently protect the CI gate plan and the path that produces trusted evidence.
+
+## Required gate profiles
+
+VERIFY-004: An independent, trusted version-1 requirements file declares
+`common` gate IDs and additive `profiles.minimal`, `profiles.standard`, and
+`profiles.strict` lists. Supply both `--requirements` and `--profile`, or neither.
+Minimal requires common plus minimal. Standard adds its list to minimal; strict
+adds its list to standard. Common, standard and strict lists must not be empty.
+IDs cannot repeat between groups. Unknown profiles and missing required IDs
+fail before any command starts. A gate outside the chosen profile is not run;
+the chosen gates retain their order in the executable manifest.
+
+```sh
+node packages/mach-verify/src/cli.mjs --root . \
+  --gates verification/verify/profile-gates.json \
+  --requirements verification/verify/profile-requirements.json --profile strict
+```
+
+This example requires native TypeScript checking and Go compilation in every
+profile, Go tests from standard upward, and the Go architecture check in strict.
+These are repo choices, not built-in language rules. A manifest cannot remove a
+gate ID pinned by that requirements file. The checker does not establish that
+a command with that ID does the right thing; independently protect both configs
+and the CI invocation. Existing CI jobs are not replaced.
+
+Receipt mode records the profile name, normalized requirements digest and
+effective executable manifest digest. Validation must use the same profile and
+requirements (including groups not selected) and complete passing results for
+every selected gate. Omission of the profile flags cannot validate a profiled
+receipt. Unprofiled reports and receipts remain compatible.

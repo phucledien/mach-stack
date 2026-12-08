@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "common": ["ts-typecheck", "go-build"],
+  "profiles": {
+    "minimal": [],
+    "standard": ["go-test"],
+    "strict": ["go-architecture"]
+  }
+}

@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { normalizeManifest, runGates } from "./runner.mjs";
+import { planFor } from "./profiles.mjs";
+import { runGates } from "./runner.mjs";
 
 const RECEIPT_KIND = "mach-verify-receipt";
 const FULL_COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -97,8 +98,8 @@ function captured(stream) {
   );
 }
 
-export async function issueReceipt(root, manifest, expectedHead) {
-  const effective = normalizeManifest(manifest);
+export async function issueReceipt(root, manifest, expectedHead, selection) {
+  const { manifest: effective, profile } = planFor(manifest, selection);
   const anchor = cleanHead(root, expectedHead);
   const report = await runGates(anchor, effective);
   cleanHead(anchor, expectedHead);
@@ -106,20 +107,31 @@ export async function issueReceipt(root, manifest, expectedHead) {
     kind: RECEIPT_KIND,
     version: 1,
     head: expectedHead,
+    ...(profile ? { profile } : {}),
     manifestDigest: digest(effective),
     reportDigest: digest(report),
     report,
   };
 }
 
-export function checkReceipt(root, manifest, expectedHead, receipt) {
-  const expected = normalizeManifest(manifest);
+export function checkReceipt(root, manifest, expectedHead, receipt, selection) {
+  const { manifest: expected, profile } = planFor(manifest, selection);
   cleanHead(root, expectedHead);
+  if (
+    Object.hasOwn(receipt ?? {}, "profile") !== Boolean(profile) ||
+    (profile &&
+      (!fields(receipt.profile, ["name", "policyDigest"]) ||
+        receipt.profile.name !== profile.name ||
+        receipt.profile.policyDigest !== profile.policyDigest))
+  ) {
+    throw new Error("Receipt profile or requirements changed");
+  }
   if (
     !fields(receipt, [
       "kind",
       "version",
       "head",
+      ...(profile ? ["profile"] : []),
       "manifestDigest",
       "reportDigest",
       "report",
@@ -173,5 +185,6 @@ export function checkReceipt(root, manifest, expectedHead, receipt) {
     status: "verified",
     head: expectedHead,
     gateCount: expected.gates.length,
+    ...(profile ? { profile } : {}),
   };
 }

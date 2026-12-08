@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import { planFor } from "./profiles.mjs";
 import { checkReceipt, issueReceipt } from "./receipt.mjs";
 import { runGates } from "./runner.mjs";
 
@@ -12,6 +13,8 @@ try {
       gates: { type: "string" },
       "expected-head": { type: "string" },
       "check-receipt": { type: "string" },
+      profile: { type: "string" },
+      requirements: { type: "string" },
     },
   });
   const head = values["expected-head"];
@@ -21,19 +24,39 @@ try {
       "Expected --root and --gates; --check-receipt also requires --expected-head",
     );
   }
+  if ((values.requirements === undefined) !== (values.profile === undefined)) {
+    throw new Error("--profile and --requirements must be supplied together");
+  }
   const manifest = readJson(values.gates);
-  const result =
-    file !== undefined
-      ? checkReceipt(values.root, manifest, head, readJson(file))
-      : head !== undefined
-        ? await issueReceipt(values.root, manifest, head)
-        : await runGates(values.root, manifest);
+  const selection =
+    values.profile === undefined
+      ? undefined
+      : {
+          name: values.profile,
+          requirements: readJson(values.requirements),
+        };
+  let result;
+  if (file !== undefined) {
+    result = checkReceipt(
+      values.root,
+      manifest,
+      head,
+      readJson(file),
+      selection,
+    );
+  } else if (head !== undefined) {
+    result = await issueReceipt(values.root, manifest, head, selection);
+  } else {
+    const plan = planFor(manifest, selection);
+    result = await runGates(values.root, plan.manifest);
+    if (plan.profile) result.profile = plan.profile;
+  }
   console.log(JSON.stringify(result, null, 2));
   if ((result.report ?? result).status === "failed") process.exitCode = 1;
 } catch (error) {
   console.error(error.message);
   console.error(
-    "Usage: node packages/mach-verify/src/cli.mjs --root <project-directory> --gates <trusted-json-file> [--expected-head <full-commit> [--check-receipt <json-file>]]",
+    "Usage: node packages/mach-verify/src/cli.mjs --root <dir> --gates <json> [--profile <minimal|standard|strict> --requirements <json>] [--expected-head <commit> [--check-receipt <json>]]",
   );
   process.exitCode = 2;
 }

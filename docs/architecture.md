@@ -26,7 +26,9 @@
 - App -> public APIs, composition entrypoints, platform, workflows and kernel.
 - Module-to-module dependencies are disabled in this starter. Add deliberate, enforced exceptions if justified.
 
-The AST-based checker checks relative imports/exports, common dynamic imports, dependency cycles and selected side-effect patterns. It is intentionally conservative about external imports. Extend its allowlist before introducing libraries. This is a fitness function, not a sound purity proof or security sandbox; aliases, indirection, reflective JavaScript and intentional bypasses require stronger controls.
+The AST-based checker checks relative imports/exports, common dynamic imports, dependency cycles and selected side-effect patterns. It is intentionally conservative about external imports. Extend its allowlist before introducing libraries. This is a fitness function, not a sound purity proof or security sandbox; local aliases require an explicit tsconfig, and indirection, reflective JavaScript and intentional bypasses require stronger controls.
+
+For an independent project, `bun run architect -- graph --root path/to/src --format mermaid` shows the resolved edges; `bun run architect -- explain ARCH-001` explains a diagnostic and how to address it. See the [Architect CLI contract](../specs/architect-core.md#graphs-and-diagnostic-explanations).
 
 ## Verification
 

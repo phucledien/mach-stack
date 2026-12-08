@@ -4,6 +4,7 @@ import { realpathSync } from "node:fs";
 import { captureFileEvidence, normalizeEvidencePaths } from "./artifacts.mjs";
 import { planFor } from "./profiles.mjs";
 import { runGates } from "./runner.mjs";
+import { isVersionLine, normalizeTools, observeTools } from "./tools.mjs";
 
 const RECEIPT_KIND = "mach-verify-receipt";
 const FULL_COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -138,6 +139,14 @@ function verifyFileEvidence(anchor, paths, saved, kind) {
   }
 }
 
+function confirmToolVersions(actual, saved) {
+  for (const [i, { id, version }] of actual.entries()) {
+    if (version !== saved[i].version) {
+      throw new Error(`Receipt tool version changed: ${id}`);
+    }
+  }
+}
+
 export async function issueReceipt(
   root,
   manifest,
@@ -148,9 +157,16 @@ export async function issueReceipt(
   const { manifest: effective, profile } = planFor(manifest, selection);
   const { artifacts: outputs, inputs: sources } = evidencePaths(options);
   const anchor = cleanHead(root, expectedHead);
+  const toolPlan = normalizeTools(options?.tools);
   const inputs = sources && captureFileEvidence(anchor, sources, "input");
+  const signal = options?.signal;
+  const versions = toolPlan && (await observeTools(anchor, toolPlan, signal));
+  if (toolPlan) cleanHead(anchor, expectedHead);
   const report = await runGates(anchor, effective, options);
   const passing = report.status === "passed";
+  if (passing && toolPlan) {
+    confirmToolVersions(await observeTools(anchor, toolPlan, signal), versions);
+  }
   const artifacts =
     outputs &&
     (passing ? captureFileEvidence(anchor, outputs, "artifact") : []);
@@ -165,21 +181,26 @@ export async function issueReceipt(
     reportDigest: digest(report),
     ...(artifacts ? { artifacts } : {}),
     ...(inputs ? { inputs } : {}),
+    ...(toolPlan ? { tools: { planDigest: digest(toolPlan), versions } } : {}),
     report,
   };
 }
 
-export function checkReceipt(
+function prepareReceiptCheck(
   root,
   manifest,
   expectedHead,
   receipt,
   selection,
   options,
+  toolPlan,
 ) {
   const { manifest: expected, profile } = planFor(manifest, selection);
   const { artifacts: outputs, inputs: sources } = evidencePaths(options);
   const anchor = cleanHead(root, expectedHead);
+  if (Object.hasOwn(receipt ?? {}, "tools") !== Boolean(toolPlan)) {
+    throw new Error("Receipt tool selection changed");
+  }
   if (Object.hasOwn(receipt ?? {}, "artifacts") !== Boolean(outputs)) {
     throw new Error("Receipt artifact selection changed");
   }
@@ -205,6 +226,7 @@ export function checkReceipt(
       "reportDigest",
       ...(outputs ? ["artifacts"] : []),
       ...(sources ? ["inputs"] : []),
+      ...(toolPlan ? ["tools"] : []),
       "report",
     ]) ||
     receipt.kind !== RECEIPT_KIND ||
@@ -250,18 +272,93 @@ export function checkReceipt(
   }
   if (receipt.reportDigest !== digest(report))
     throw new Error("Receipt report digest mismatch");
-  if (outputs)
-    verifyFileEvidence(anchor, outputs, receipt.artifacts, "artifact");
-  if (sources) verifyFileEvidence(anchor, sources, receipt.inputs, "input");
-  if (outputs || sources) cleanHead(anchor, expectedHead);
+  if (toolPlan) {
+    const { tools } = receipt;
+    if (
+      !fields(tools, ["planDigest", "versions"]) ||
+      tools.planDigest !== digest(toolPlan)
+    ) {
+      throw new Error("Receipt tool probe configuration changed");
+    }
+    if (
+      !Array.isArray(tools.versions) ||
+      tools.versions.length !== toolPlan.gates.length ||
+      toolPlan.gates.some(({ id }, i) => {
+        const observed = tools.versions[i];
+        return (
+          !fields(observed, ["id", "version"]) ||
+          observed.id !== id ||
+          !isVersionLine(observed.version)
+        );
+      })
+    ) {
+      throw new Error("Receipt tool version record is invalid");
+    }
+  }
   return {
-    kind: RECEIPT_KIND,
-    version: 1,
-    status: "verified",
-    head: expectedHead,
-    gateCount: expected.gates.length,
-    ...(outputs ? { artifactCount: outputs.length } : {}),
-    ...(sources ? { inputCount: sources.length } : {}),
-    ...(profile ? { profile } : {}),
+    anchor,
+    finish() {
+      if (outputs)
+        verifyFileEvidence(anchor, outputs, receipt.artifacts, "artifact");
+      if (sources) verifyFileEvidence(anchor, sources, receipt.inputs, "input");
+      if (outputs || sources || toolPlan) cleanHead(anchor, expectedHead);
+      return {
+        kind: RECEIPT_KIND,
+        version: 1,
+        status: "verified",
+        head: expectedHead,
+        gateCount: expected.gates.length,
+        ...(outputs ? { artifactCount: outputs.length } : {}),
+        ...(sources ? { inputCount: sources.length } : {}),
+        ...(toolPlan ? { toolCount: toolPlan.gates.length } : {}),
+        ...(profile ? { profile } : {}),
+      };
+    },
   };
+}
+
+export function checkReceipt(
+  root,
+  manifest,
+  expectedHead,
+  receipt,
+  selection,
+  options,
+) {
+  if (options?.tools !== undefined) {
+    throw new Error("Use checkReceiptWithTools to validate tool observations");
+  }
+  return prepareReceiptCheck(
+    root,
+    manifest,
+    expectedHead,
+    receipt,
+    selection,
+    options,
+  ).finish();
+}
+
+export async function checkReceiptWithTools(
+  root,
+  manifest,
+  expectedHead,
+  receipt,
+  selection,
+  options,
+) {
+  const plan = normalizeTools(options?.tools);
+  if (!plan)
+    throw new Error("Tool receipt validation requires a trusted tool manifest");
+  const prepared = prepareReceiptCheck(
+    root,
+    manifest,
+    expectedHead,
+    receipt,
+    selection,
+    options,
+    plan,
+  );
+  const actual = await observeTools(prepared.anchor, plan, options?.signal);
+  confirmToolVersions(actual, receipt.tools.versions);
+  return prepared.finish();
 }

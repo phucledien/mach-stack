@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "tools": [
+    {
+      "id": "node",
+      "argv": ["node", "--version"],
+      "cwd": ".",
+      "timeoutMs": 5000
+    },
+    {
+      "id": "go",
+      "argv": ["go", "version"],
+      "cwd": "examples/go-backend",
+      "timeoutMs": 5000
+    }
+  ]
+}

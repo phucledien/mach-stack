@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { planFor } from "./profiles.mjs";
-import { checkReceipt, issueReceipt } from "./receipt.mjs";
+import {
+  checkReceipt,
+  checkReceiptWithTools,
+  issueReceipt,
+} from "./receipt.mjs";
 import { runGates } from "./runner.mjs";
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -28,6 +32,7 @@ try {
       "check-receipt": { type: "string" },
       artifact: { type: "string", multiple: true },
       input: { type: "string", multiple: true },
+      tools: { type: "string" },
       profile: { type: "string" },
       requirements: { type: "string" },
     },
@@ -48,7 +53,14 @@ try {
   if (values.input !== undefined && !head) {
     throw new Error("--input requires --expected-head");
   }
-  const evidence = { artifacts: values.artifact, inputs: values.input };
+  if (values.tools !== undefined && !head) {
+    throw new Error("--tools requires --expected-head");
+  }
+  const evidence = {
+    artifacts: values.artifact,
+    inputs: values.input,
+    tools: values.tools === undefined ? undefined : readJson(values.tools),
+  };
   const manifest = readJson(values.gates);
   const selection =
     values.profile === undefined
@@ -59,14 +71,14 @@ try {
         };
   let result;
   if (file !== undefined) {
-    result = checkReceipt(
-      values.root,
-      manifest,
-      head,
-      readJson(file),
-      selection,
-      evidence,
-    );
+    const receipt = readJson(file);
+    const args = [values.root, manifest, head, receipt, selection];
+    result =
+      values.tools === undefined
+        ? checkReceipt(...args, evidence)
+        : await withCancellation((options) =>
+            checkReceiptWithTools(...args, { ...options, ...evidence }),
+          );
   } else if (head !== undefined) {
     result = await withCancellation((options) =>
       issueReceipt(values.root, manifest, head, selection, {
@@ -86,7 +98,7 @@ try {
 } catch (error) {
   console.error(error.message);
   console.error(
-    "Usage: node packages/mach-verify/src/cli.mjs --root <dir> --gates <json> [--profile <minimal|standard|strict> --requirements <json>] [--expected-head <commit> [--check-receipt <json>] [--artifact <file> ...] [--input <file> ...]]",
+    "Usage: node packages/mach-verify/src/cli.mjs --root <dir> --gates <json> [--profile <minimal|standard|strict> --requirements <json>] [--expected-head <commit> [--check-receipt <json>] [--artifact <file> ...] [--input <file> ...] [--tools <json>]]",
   );
   process.exitCode = 2;
 }

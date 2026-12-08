@@ -178,3 +178,26 @@ low-entropy value.
 For example, add `--input specs/orders.md --input dist/local-policy.json` to
 both revision-bound commands above once the local policy exists. A file is
 not automatically discovered or passed to a gate just because it is selected.
+
+## Tool version observations
+
+VERIFY-008: With `--expected-head`, opt into `--tools <json>` for a trusted
+version-1 configuration with 1–8 `tools`. Each entry has `id`, literal
+`argv`, project-relative `cwd` and `timeoutMs` (at most five seconds). Each
+probe must succeed and print one short printable ASCII version line with
+a digit (up to 128 characters). Only the version line and ID are stored;
+probe stderr and extra logs are not included. The probes run before gates
+and, for passing evidence, again afterward. A failure, cancellation, or
+changed version cannot support a passing receipt.
+
+For example, add `--tools verification/verify/tool-versions.json` to both
+revision-bound commands to record Node and Go versions. Validation reruns
+the explicitly configured probes, not the gates, and compares the exact
+normalized probe config and observed version lines. It does not execute
+commands named only by a receipt. Receipts without probes still validate
+without the flag and do not run any tool queries.
+
+A probe runs a trusted local command with the caller's environment and
+permissions, so use version-only commands and do not print secrets.
+A version string is not proof that a gate used the same binary, and it
+is neither a signed attestation nor a full environment inventory.

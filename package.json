@@ -24,7 +24,8 @@
     "test:architecture": "node --test verification/architecture-fixtures/checker.test.mjs",
     "test:presets": "bun check -p tsconfig.presets.json && node --experimental-strip-types --test verification/preset-contracts/resolve.test.mjs",
     "create:project": "node --experimental-strip-types packages/create-mach/src/cli.mjs",
-    "test:create": "node --experimental-strip-types --test verification/create/*.test.mjs"
+    "test:create": "node --experimental-strip-types --test verification/create/*.test.mjs",
+    "build:create": "bun packages/create-mach/build-package.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

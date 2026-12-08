@@ -1,7 +1,7 @@
 import { generateProject } from "./generate.mjs";
 
 const args = process.argv.slice(2);
-const usage = "Usage: bun run create:project -- <name> --preset backend";
+const usage = "Usage: create-mach <name> --preset backend";
 if (args.length === 1 && ["--help", "-h"].includes(args[0])) {
   console.log(usage);
 } else if (args.length !== 3 || args[1] !== "--preset") {

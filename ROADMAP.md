@@ -65,7 +65,7 @@ The reference starter exists on main. The technical exit gate was verified on co
 
 **Goal:** turn the starter into a deterministic project generator.
 
-The workspace candidate moves the reference app to `examples/ecommerce` without changing its behavior or root commands. First resolver slice: [preset resolution contract](specs/preset-resolution.md) and pure resolver under `packages/preset-sdk/src`. The [built-in backend candidate](specs/backend-generation.md) exercises a checkout-local CLI and a generated project smoke test. Built-in manifests are validated against a versioned schema and compose files and required verification checks. General capability templates and module generation remain open. Do not mark the milestone complete until the exit gate passes.
+The workspace candidate moves the reference app to `examples/ecommerce` without changing its behavior or root commands. First resolver slice: [preset resolution contract](specs/preset-resolution.md) and pure resolver under `packages/preset-sdk/src`. The [built-in backend candidate](specs/backend-generation.md) exercises a checkout-local CLI and a generated project smoke test. Built-in manifests are validated against a versioned schema and compose files and required verification checks. A local npm tarball carries the reviewed templates and runs outside the checkout. Public distribution, general capability templates and module generation remain open. Do not mark the milestone complete until the exit gate passes.
 
 - [ ] Migrate to a Bun workspace monorepo; retain the current application in `examples/ecommerce` and preserve its tests.
 - [ ] Define versioned preset and capability manifests with JSON Schema validation.

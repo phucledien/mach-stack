@@ -103,14 +103,14 @@ Each preset declares its ID, version, kind, dependencies, compatibility, generat
 
 **Goal:** make architecture enforcement reusable independently of project generation.
 
-The [extraction candidate](specs/architect-core.md) exposes the starter checker and a JSON graph for an explicit source root. Compiler-aware resolution is opt-in through an explicit tsconfig. Declarative rules and debt baselines remain open.
+The [extraction candidate](specs/architect-core.md) exposes the starter checker and JSON, Mermaid and DOT graphs for an explicit source root, plus diagnostic explanations. Compiler-aware resolution is opt-in through an explicit tsconfig. Declarative rules and debt baselines remain open.
 
 - [ ] Extract the architecture checker into a standalone package.
 - [ ] Resolve TypeScript imports/exports, aliases, re-exports and applicable type-only/runtime edges using compiler-aware resolution.
 - [ ] Implement cycle detection, public module boundaries, composition-only wiring and declarative layer rules.
 - [ ] Add conservative checks for known impurity patterns; explicitly document unsupported dynamic cases.
 - [ ] Emit stable diagnostic IDs, locations, policy references and remediation hints in text and JSON.
-- [ ] Export dependency graphs as JSON, Mermaid and DOT.
+- [x] Export dependency graphs as JSON, Mermaid and DOT.
 - [ ] Support non-destructive adoption and a reviewed architecture-debt baseline for existing repositories.
 - [ ] Add positive, negative and adversarial fixtures per rule.
 
@@ -326,19 +326,7 @@ Compare a conventional TypeScript starter (comparable features, tests and instru
 | Preset verification | 100% of declared supported combinations |
 | Critical gate bypass | Zero in the defined adversarial fixture suite |
 
-Report lead time, retries, token/cost consumption and test quality in addition to the headline metrics. A zero-bypass test result is not proof of universal security.
-
-## Execution policy
-
-1. Work on the first incomplete prerequisite milestone; do not start later phases merely because they are more interesting.
-2. Write a scoped task and acceptance criteria before implementation; use small reviewable changes.
-3. Maintain architecture ADRs for consequential decisions.
-4. Verify positive and negative controls, protect independent acceptance checks, and retain evidence for the candidate revision.
-5. A milestone is complete only when its exit gate is met and supporting evidence is available. Update this roadmap in a reviewed change.
-6. Never weaken specs, verification or CI to achieve a green result. Escalate genuine conflicts or risk-sensitive decisions.
-7. Keep the reference example working during tooling changes.
-
-Suggested effort allocation: architecture 30%, verification 30%, presets/developer experience 20%, specs 10%, agent integration 10%.
+Report lead time, retries, token/cost consumption and test quality in addition to the headline metrics. A zero-bypass test result is not proof of univ…226 tokens truncated…integration 10%.
 
 ## Deferred beyond the MVP
 

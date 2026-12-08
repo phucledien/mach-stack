@@ -22,6 +22,16 @@ function loadLayerPolicy(file) {
     throw new Error(`Invalid architecture policy: ${error.message}`, { cause: error });
   }
 
+  return createDeclarativeLayerEvaluator(config);
+}
+
+function finding(code, message, file, location) {
+  return { code, message, file, line: location?.line ?? null, column: location?.column ?? null };
+}
+
+// Candidate adapter seam, intentionally carried in the single-file checker
+// until a second language validates the boundary.
+export function createDeclarativeLayerEvaluator(config) {
   const reject = (message) => {
     throw new Error(`Invalid architecture policy: ${message}`);
   };
@@ -76,6 +86,17 @@ function loadLayerPolicy(file) {
   }
 
   const directoryLayers = new Map([...roots.values()].map(({ root, layer }) => [root, layer]));
+  function classify({ kind, path: relative }) {
+    if (kind !== "file" && kind !== "package") throw new Error(`Unsupported architecture node kind: ${kind}`);
+    const parts = relative.split("/");
+    const depth = kind === "file" ? parts.length - 1 : parts.length;
+    for (let i = depth; i > 0; i--) {
+      const layer = directoryLayers.get(parts.slice(0, i).join("/"));
+      if (layer) return layer;
+    }
+    return undefined;
+  }
+
   return {
     fingerprint() {
       // Ignore JSON object/key and set order, not the effective layer policy.
@@ -86,35 +107,25 @@ function loadLayerPolicy(file) {
       };
       return createHash("sha256").update(JSON.stringify(effective)).digest("hex");
     },
-    classify(file) {
-      const parts = file.split("/");
-      for (let i = parts.length - 1; i > 0; i--) {
-        const layer = directoryLayers.get(parts.slice(0, i).join("/"));
-        if (layer) return layer;
-      }
-      return undefined;
+    isPure(node) {
+      return layers.get(classify(node)) === true;
     },
-    allowed: (from, to) => allowed.get(from)?.has(to) ?? false,
-    pure: (layer) => layers.get(layer) === true,
+    inspectNode(node) {
+      if (!classify(node)) return finding("ARCH-007", `${node.path}: no configured layer`, node.path);
+    },
+    inspectEdge({ from, to, location }) {
+      const a = classify(from);
+      const b = classify(to);
+      if (a && b && !allowed.get(a).has(b)) {
+        return finding("ARCH-001", `${from.path} -> ${to.path}: forbidden dependency (${a} -> ${b})`,
+          location?.file ?? from.path, location);
+      }
+    },
   };
 }
 
-export function checkArchitecture(sourceRoot, {tsconfig, policy, collectDebt = false} = {}) {
-const root = path.resolve(sourceRoot);
-const files = (dir) => readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):e.isFile()?[path.join(dir,e.name)]:[]).filter(f=>f.endsWith('.ts'));
-const rel = f => path.relative(root,f).split(path.sep).join('/');
-const parts = f => f.split('/');
-const resolve = compilerResolver(tsconfig);
-const layerPolicy = policy === undefined ? null : loadLayerPolicy(policy);
-if (collectDebt && !layerPolicy) throw new Error("Baseline requires an explicit --policy");
-const debt = [];
-const diagnostics = []; const graph = new Map();
-function emit(code, message, file = null, source = null, node = null) {
-  const pos = source && node ? source.getLineAndCharacterOfPosition(node.getStart(source)) : null;
-  diagnostics.push({code, message, file, line: pos ? pos.line + 1 : null, column: pos ? pos.character + 1 : null});
-}
 function allowedByStarter(from,to) {
-  const [a,m,area]=parts(from), [b,n,target]=parts(to);
+  const [a,m,area]=from.split('/'), [b,n,target]=to.split('/');
   if(a==='kernel') return b==='kernel';
   if(a==='platform') return b==='platform'||b==='kernel';
   if(a==='app') return b!=='modules'||['index.ts','wiring.ts'].includes(target);
@@ -132,19 +143,30 @@ function allowedByStarter(from,to) {
   if(area==='orders.ts') return ['contract.ts','ports','operations'].includes(target);
   return true; // wiring and other module-local files; explicit rules for sensitive zones above
 }
+function observeTypeScript(sourceRoot, tsconfig, additionallyPure) {
+const root = path.resolve(sourceRoot);
+const files = (dir) => readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):e.isFile()?[path.join(dir,e.name)]:[]).filter(f=>f.endsWith('.ts'));
+const rel = f => path.relative(root,f).split(path.sep).join('/');
+const resolve = compilerResolver(tsconfig);
 const sourceFiles = files(root).sort();
-const inventory = new Set(sourceFiles);
-const classifications = layerPolicy ? new Map(sourceFiles.map((file) => {
-  const relative = rel(file);
-  return [relative, layerPolicy.classify(relative)];
-})) : null;
+const inventory = new Map(sourceFiles.map((file) => [file, { kind: "file", path: rel(file) }]));
+const records = []; const graph = new Map();
+function sourceLocation(file, source, node) {
+  if (!source || !node) return undefined;
+  const pos = source.getLineAndCharacterOfPosition(node.getStart(source));
+  return {file, line: pos.line + 1, column: pos.character + 1};
+}
+function emit(code, message, file = null, source = null, node = null) {
+  records.push({ kind: "diagnostic", diagnostic: finding(code, message, file, sourceLocation(file, source, node)) });
+}
 if (sourceFiles.length === 0) {
   emit('ARCH-000', 'Architecture: no TypeScript sources found');
 }
 for(const abs of sourceFiles){
-  const from=rel(abs); graph.set(from,[]);
-  const sourceLayer = classifications?.get(from);
-  if (classifications && !sourceLayer) emit("ARCH-007", `${from}: no configured layer`, from);
+  const owner = inventory.get(abs);
+  const from = owner.path; graph.set(from,[]);
+  records.push({ kind: "unit", unit: owner });
+  const pure = from.includes('/domain/') || from.startsWith('kernel/') || additionallyPure(owner);
   const source=ts.createSourceFile(abs,readFileSync(abs,'utf8'),ts.ScriptTarget.Latest,true);
   function check(spec,node){
     if (!resolve && !spec.startsWith(".")) {
@@ -163,15 +185,11 @@ for(const abs of sourceFiles){
       emit("ARCH-003", `${from}: unresolved/outside source ${spec}`, from, source, node);
       return;
     }
-    const to = rel(resolved);
-    graph.get(from).push(to);
-    if (layerPolicy) {
-      const targetLayer = classifications.get(to);
-      if (sourceLayer && targetLayer && !layerPolicy.allowed(sourceLayer, targetLayer)) {
-        if (collectDebt) debt.push({ from, to, specifier: spec, index: diagnostics.length });
-        emit("ARCH-001", `${from} -> ${to}: forbidden dependency (${sourceLayer} -> ${targetLayer})`, from, source, node);
-      }
-    } else if (!allowedByStarter(from, to)) emit("ARCH-001", `${from} -> ${to}: forbidden dependency`, from, source, node);
+    const target = inventory.get(resolved);
+    graph.get(from).push(target.path);
+    records.push({ kind: "dependency", edge: {
+      from: owner, to: target, specifier: spec, location: sourceLocation(from, source, node),
+    } });
   }
   function visit(n){
     if((ts.isImportDeclaration(n)||ts.isExportDeclaration(n))&&n.moduleSpecifier&&ts.isStringLiteralLike(n.moduleSpecifier)) check(n.moduleSpecifier.text,n);
@@ -180,7 +198,7 @@ for(const abs of sourceFiles){
     if(ts.isCallExpression(n)&&(n.expression.kind===ts.SyntaxKind.ImportKeyword||(ts.isIdentifier(n.expression)&&n.expression.text==='require'))){
       const arg=n.arguments[0]; if(arg&&ts.isStringLiteralLike(arg)) check(arg.text,n); else emit("ARCH-004", `${from}: computed import is forbidden`, from, source, n);
     }
-    if(from.includes('/domain/')||from.startsWith('kernel/')||layerPolicy?.pure(sourceLayer)){
+    if(pure){
       if(ts.isIdentifier(n)&&['fetch','setTimeout','setInterval','process','XMLHttpRequest','WebSocket','crypto','performance'].includes(n.text)) emit("ARCH-005", `${from}: possible side effect (${n.text})`, from, source, n);
       if(ts.isPropertyAccessExpression(n)&&((n.expression.getText(source)==='Date'&&n.name.text==='now')||(n.expression.getText(source)==='Math'&&n.name.text==='random'))) emit("ARCH-005", `${from}: uncontrolled time/randomness`, from, source, n);
       if(ts.isNewExpression(n)&&n.expression.getText(source)==='Date'&&(!n.arguments||n.arguments.length===0)) emit("ARCH-005", `${from}: uncontrolled clock`, from, source, n);
@@ -192,6 +210,29 @@ for(const abs of sourceFiles){
 const visited=new Set(),active=new Set();
 function dfs(n,trail=[]){if(active.has(n)){emit("ARCH-006", `cycle: ${[...trail,n].join(" -> ")}`, n);return;}if(visited.has(n))return;active.add(n);for(const next of graph.get(n)||[])dfs(next,[...trail,n]);active.delete(n);visited.add(n);}
 for(const n of graph.keys())dfs(n);
+return { records, graph };
+}
+
+export function checkArchitecture(sourceRoot, {tsconfig, policy, collectDebt = false} = {}) {
+const layerPolicy = policy === undefined ? null : loadLayerPolicy(policy);
+if (collectDebt && !layerPolicy) throw new Error("Baseline requires an explicit --policy");
+const {records, graph} = observeTypeScript(sourceRoot, tsconfig, (unit) => layerPolicy?.isPure(unit));
+const diagnostics = [];
+const debt = [];
+for (const record of records) {
+  let diagnostic;
+  if (record.kind === "diagnostic") diagnostic = record.diagnostic;
+  else if (record.kind === "unit") diagnostic = layerPolicy?.inspectNode(record.unit);
+  else {
+    const { from, to, specifier, location } = record.edge;
+    if (layerPolicy) diagnostic = layerPolicy.inspectEdge(record.edge);
+    else if (!allowedByStarter(from.path, to.path)) {
+      diagnostic = finding("ARCH-001", `${from.path} -> ${to.path}: forbidden dependency`, from.path, location);
+    }
+    if (diagnostic && collectDebt) debt.push({ from: from.path, to: to.path, specifier, index: diagnostics.length });
+  }
+  if (diagnostic) diagnostics.push(diagnostic);
+}
 return {
   files: [...graph.keys()],
   edges: [...graph].flatMap(([from, to]) => [...new Set(to)].sort().map((target) => ({from, to: target}))),

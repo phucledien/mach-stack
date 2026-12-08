@@ -21,6 +21,10 @@
     {
       "source": "repository",
       "path": "LICENSE"
+    },
+    {
+      "source": "architect",
+      "path": "scripts/architecture-core.mjs"
     }
   ],
   "checks": [

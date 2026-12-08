@@ -13,7 +13,7 @@ planProject("build-check", "backend");
 const ids = ["base", "backend"];
 const manifests = ids.map((id) => `packages/create-mach/presets/${id}.json`);
 const contributions = manifests.flatMap((manifest) => JSON.parse(readTemplate(manifest)).artifacts);
-const sources = contributions.map(({path, source}) => source === "repository" ? path : `examples/ecommerce/${path}`);
+const sources = contributions.map(({path, source}) => source === "repository" ? path : source === "architect" ? "packages/mach-architect/src/check.mjs" : `examples/ecommerce/${path}`);
 const inputs = [...new Set([...manifests, ...sources,
   "packages/create-mach/templates/package.json.txt", "packages/create-mach/templates/bun.lock.txt"])].sort();
 const embedded = Object.fromEntries(inputs.map((path) => [path, readTemplate(path)]));

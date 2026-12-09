@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, realpathSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
-import { isolatedContainerArgs, isolatedManifest } from "../../domain/isolated-gates.ts";
+import { isolatedContainerArgs, isolatedManifest, isolationProfile } from "../../domain/isolated-gates.ts";
+import type { IsolationProfile } from "../../domain/isolated-gates.ts";
 import type { Gate } from "../../domain/gate-manifest.ts";
 import type { GateResult, PassedGate, RunReport } from "../../domain/verification-types.ts";
 import { gateResult } from "../../operations/runner.ts";
@@ -14,6 +15,7 @@ export type IsolatedRequest = Readonly<{
   dockerExecutable: string;
   image: string;
   requiredManifest: unknown;
+  profile?: IsolationProfile;
 }>;
 export type IsolatedResult =
   | Extract<SnapshotResult, { status: "denied" }>
@@ -22,6 +24,7 @@ export type IsolatedResult =
       ownership: Extract<SnapshotResult, { status: "staged" }>["ownership"];
       tree: string;
       image: string;
+      profile: IsolationProfile;
       report: RunReport;
     }>;
 
@@ -39,6 +42,7 @@ export function runIsolatedRequiredGates(request: IsolatedRequest): IsolatedResu
   }
   if (!/^sha256:[0-9a-f]{64}(?![\s\S])/.test(request.image)) throw new Error("Expected immutable local image ID");
   const manifest = isolatedManifest(request.requiredManifest);
+  const profile = isolationProfile(request.profile);
   if (!path.isAbsolute(request.dockerExecutable)) throw new Error("Expected absolute trusted Docker executable");
   const executable = realpathSync(request.dockerExecutable);
   if (!statSync(executable).isFile()) throw new Error("Expected trusted Docker executable");
@@ -73,7 +77,7 @@ export function runIsolatedRequiredGates(request: IsolatedRequest): IsolatedResu
 
     function run(gate: Gate): GateResult {
       const name = "mach-gate-" + randomUUID();
-      const args = isolatedContainerArgs(request.image, stagedRoot, name, hostUid, hostGid, gate);
+      const args = isolatedContainerArgs(request.image, stagedRoot, name, hostUid, hostGid, gate, profile);
       let created = false;
       try {
         const result = docker(args);
@@ -112,7 +116,7 @@ export function runIsolatedRequiredGates(request: IsolatedRequest): IsolatedResu
     const report: RunReport = gates.every((gate): gate is PassedGate => gate.status === "passed")
       ? { version: 1, status: "passed", gates }
       : { version: 1, status: "failed", gates };
-    return Object.freeze({ status: "executed", ownership: staged.ownership, tree: staged.tree, image: request.image, report });
+    return Object.freeze({ status: "executed", ownership: staged.ownership, tree: staged.tree, image: request.image, profile, report });
   } finally {
     try {
       if (config) rmSync(config, { recursive: true, force: true });

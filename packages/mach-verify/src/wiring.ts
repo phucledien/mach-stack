@@ -13,3 +13,4 @@ export { stageProtectedCandidate } from "./adapters/node/protected-snapshot.ts";
 export type { SnapshotRequest, SnapshotResult } from "./adapters/node/protected-snapshot.ts";
 export { runIsolatedRequiredGates } from "./adapters/node/isolated-gates.ts";
 export type { IsolatedRequest, IsolatedResult } from "./adapters/node/isolated-gates.ts";
+export type { IsolationProfile } from "./domain/isolated-gates.ts";

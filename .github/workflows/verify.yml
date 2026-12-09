@@ -36,6 +36,9 @@ jobs:
           docker pull busybox:1.37.0
           export MACH_ISOLATION_TEST_IMAGE="$(docker image inspect --format '{{.Id}}' busybox:1.37.0)"
           node --test verification/isolated/*.test.mjs
+      - name: Isolated generated TypeScript and Go parity
+        if: matrix.node == '22'
+        run: node --test verification/isolated/project-parity/*.test.mjs
       - run: bun run demo
       - run: bun run demo:bun
       - name: Require an unchanged committed lockfile

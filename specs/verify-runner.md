@@ -365,3 +365,8 @@ change; no merge permission is granted.
 
 See [VERIFY-014b](isolated-gate-execution.md) for the separately configured
 Linux offline execution API. Existing local gates and receipts remain unchanged.
+
+## Isolated generated project parity (P4b3)
+
+See [VERIFY-014c](isolated-project-parity.md) for explicit offline backend
+profiles and dependency/build prerequisites. Required plans remain unchanged.

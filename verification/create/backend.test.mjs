@@ -91,3 +91,36 @@ test("backend generated outside the workspace installs frozen, verifies and runs
   assert.equal(bad.status, 1, bad.stdout + bad.stderr);
   assert.match(bad.stderr, /forbidden dependency/);
 });
+
+test("P3b1: unified CLI generates and verifies a standalone TypeScript backend", {timeout:180000}, (t) => {
+  const root = sandbox(t);
+  const mach = fileURLToPath(new URL("../../scripts/mach.ts", import.meta.url));
+  const invoke = (...args) => run(root, process.execPath, [mach, ...args]);
+  ok(invoke("create", "unified-backend", "--preset", "backend"));
+  const app = join(root, "unified-backend");
+  const flags = ["--root", app, "--lang", "typescript", "--preset", "backend"];
+  const doctor = invoke("doctor", ...flags);
+  ok(doctor);
+  assert.equal(JSON.parse(doctor.stdout).status, "ready");
+  const lock = readFileSync(join(app, "bun.lock"));
+  ok(invoke("setup", ...flags));
+  ok(invoke("build", ...flags));
+  ok(invoke("lint", ...flags));
+  ok(invoke("test", ...flags));
+  // Project-supplied gate files cannot select the unified required plan.
+  writeFileSync(join(app, "mach.gates.json"), JSON.stringify({version:1,gates:[]}));
+  const good = invoke("verify", ...flags);
+  ok(good);
+  assert.deepEqual(JSON.parse(good.stdout).gates.map(g => [g.id,g.status]), [
+    ["architecture","passed"],["lint","passed"],["typecheck-tsc","passed"],["test","passed"],["test-node","passed"],
+  ]);
+  assert.deepEqual(readFileSync(join(app,"bun.lock")),lock);
+  for (const extra of [["--gates","mach.gates.json"],["--profile","minimal"],["--lang","go"],["--check-receipt","missing.json"]])
+    assert.equal(invoke("verify", ...flags, ...extra).status,2);
+  assert.equal(invoke("verify","--root",app,"--preset","backend").status,2);
+  assert.equal(invoke("fmt",...flags).status,2);
+  writeFileSync(join(app,"src/kernel/illegal.ts"), 'import "../app/composition.js";\n');
+  const bad = invoke("verify", ...flags);
+  assert.equal(bad.status,1,bad.stderr + bad.stdout);
+  assert.equal(JSON.parse(bad.stdout).gates.find(g=>g.id==="architecture").status,"failed");
+});

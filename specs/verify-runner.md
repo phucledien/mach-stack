@@ -250,3 +250,53 @@ script definitions and executable inputs independently of the worker. In particu
 a fixed `bun run test` argv does not prove the candidate's package script is safe
 or correct. No protected merge, independent attestation, sandbox or new public
 CLI is claimed by P3a.
+
+
+## Unified checkout execution (P3b1)
+
+VERIFY-011: The root composition entrypoint `node scripts/mach.ts` (also
+`bun run mach` from the Mạch checkout) dispatches Create and Doctor through
+their configured public APIs. Finite native commands setup/build/fmt/lint/test
+resolve typed native plans and run through the existing Verify runner. Unsupported
+commands fail rather than inventing defaults. All execution/doctor commands
+require an explicit root, language and preset; adapter version is optional and
+resolved by the reviewed registry. Create retains the existing default language
+and non-overwrite behavior.
+
+Unified verify always derives VERIFY-010's full manifest using the explicit
+selection. It never reads mach.gates.json or mach.config.json to select gates.
+It rejects unknown/duplicate options including --gates, --profile and
+--local-scope before executing. The existing report and exit semantics remain:
+0 pass/ready, 1 required execution failed/not-ready, 2 invalid invocation or
+infrastructure/receipt input error. SIGINT/SIGTERM cancel finite execution using
+the existing runner; no new process executor is introduced.
+
+```sh
+node scripts/mach.ts create demo --preset backend --lang typescript
+node scripts/mach.ts doctor --root demo --lang typescript --preset backend
+node scripts/mach.ts setup --root demo --lang typescript --preset backend
+node scripts/mach.ts verify --root demo --lang typescript --preset backend
+```
+
+For a clean Git worktree, --expected-head issues the existing revision-bound
+receipt for the derived manifest; --check-receipt requires the same expected
+head and independently chosen selection. This binds the effective manifest,
+not an additional independent selection digest or signed provenance.
+Other legacy receipt evidence options remain available through the unchanged
+Verify CLI, not yet unified. The required plan is derived again on receipt
+validation. Go generation has no new Node/Bun application dependency.
+
+This is a checkout-level composition boundary: scripts/mach.ts imports only
+public APIs and Node entrypoint I/O; core rules and native execution remain
+under the existing self-architecture policy. The canonical tooling compiler
+covers the script; the structural graph currently covers packages/languages,
+not root scripts. No new cross-package exception, package export or dependency
+is added. Keep the composition thin; review extending structural coverage
+separately before public distribution.
+
+Doctor is an explicit command, not a sandbox or an automatic execution
+preflight. Native execution inherits the caller environment and PATH, and
+project scripts can execute arbitrary code; run only trusted projects locally.
+No isolation or protected merge claim. P3b2 will cover long-running dev,
+Architect/Spec dispatch and remaining integration; P4 must protect the
+verification path independently.

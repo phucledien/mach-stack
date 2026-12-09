@@ -1,33 +1,3 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "lib": [
-      "ES2022"
-    ],
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "noImplicitReturns": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "verbatimModuleSyntax": true,
-    "allowImportingTsExtensions": true,
-    "noEmit": true,
-    "types": [
-      "node"
-    ],
-    "resolveJsonModule": true
-  },
-  "include": [
-    "packages/preset-sdk/src/**/*.ts",
-    "verification/language-adapters/types.fixture.ts",
-    "packages/create-mach/src/**/*.ts",
-    "packages/mach-spec/src/**/*.ts",
-    "packages/mach-verify/src/**/*.ts",
-    "verification/core-types/*.ts",
-    "packages/mach-architect/src/**/*.ts",
-    "languages/*/adapter/**/*.ts"
-  ]
+  "extends": "./tsconfig.tooling.json"
 }

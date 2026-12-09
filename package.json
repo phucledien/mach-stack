@@ -18,7 +18,7 @@
     "test": "cd examples/typescript/ecommerce && bun run test",
     "test:built": "cd examples/typescript/ecommerce && bun run test:built",
     "test:node": "cd examples/typescript/ecommerce && bun run test:node",
-    "verify": "bun run architecture && bun run architecture:self && bun run test:architecture && bun run lint && bun run test && bun run test:node && bun run test:presets && bun run test:create && bun run test:architect && bun run test:verify && bun run test:spec && bun run test:adapters",
+    "verify": "bun run architecture && bun run architecture:self && bun run test:architecture && bun run lint && bun run test && bun run test:node && bun run test:presets && bun run test:create && bun run test:architect && bun run test:verify && bun run test:spec && bun run test:adapters && bun run test:packages",
     "demo": "cd examples/typescript/ecommerce && bun run demo",
     "demo:bun": "cd examples/typescript/ecommerce && bun run demo:bun",
     "test:architecture": "node --test verification/architecture-fixtures/checker.test.mjs",
@@ -31,11 +31,17 @@
     "test:verify": "node --test verification/verify/*.test.mjs",
     "test:spec": "node --test verification/spec/*.test.mjs",
     "test:adapters": "node --test verification/language-adapters/*.test.mjs",
-    "typecheck:tooling": "bun check -p tsconfig.presets.json && tsc --noEmit -p tsconfig.presets.json",
-    "architecture:self": "node packages/mach-architect/src/entrypoints/self.ts"
+    "typecheck:tooling": "bun check -p tsconfig.tooling.json && tsc --noEmit -p tsconfig.tooling.json",
+    "architecture:self": "node packages/mach-architect/src/entrypoints/self.ts",
+    "test:packages": "node --test verification/packages/*.test.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@mach-stack/architect": "workspace:*",
+    "@mach-stack/create-mach": "workspace:*",
+    "@mach-stack/preset-sdk": "workspace:*",
+    "@mach-stack/spec": "workspace:*",
+    "@mach-stack/verify": "workspace:*",
     "@types/node": "22.19.7",
     "@typescript/typescript6": "6.0.2",
     "typescript": "7.0.2"

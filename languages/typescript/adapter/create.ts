@@ -1,6 +1,6 @@
-import type { PathValidator, ProjectPlan, TemplateReader } from "../../../packages/preset-sdk/src/index.ts";
-import { composePresets } from "../../../packages/preset-sdk/src/index.ts";
-import type { Artifact } from "../../../packages/preset-sdk/src/index.ts";
+import type { PathValidator, ProjectPlan, TemplateReader } from "@mach-stack/preset-sdk";
+import { composePresets } from "@mach-stack/preset-sdk";
+import type { Artifact } from "@mach-stack/preset-sdk";
 
 const templateDir = "languages/typescript/templates";
 const toolchain = { bun: "1.4.5", nodeMajor: 22 };
@@ -94,8 +94,8 @@ export function plan(name: string, preset: string, validatePaths: PathValidator,
   ]);
   const files = new Map(contributions);
   rewriteImport(files, "scripts/adapters/node/check.ts", "../../../../../languages/typescript/adapter/architect.ts", "../../typescript-native.ts");
-  rewriteImport(files, "scripts/typescript-native.ts", "../../../packages/mach-architect/src/index.ts", "./index.ts");
-  rewriteImport(files, "scripts/typescript-observer.ts", "../../../packages/mach-architect/src/index.ts", "./index.ts");
+  rewriteImport(files, "scripts/typescript-native.ts", "@mach-stack/architect/core", "./index.ts");
+  rewriteImport(files, "scripts/typescript-observer.ts", "@mach-stack/architect/core", "./index.ts");
   const wrapper = files.get("scripts/check-architecture.mjs");
   const importSpecifier = '"@mach-stack/architect"';
   if (wrapper === undefined || wrapper.split(importSpecifier).length !== 2)

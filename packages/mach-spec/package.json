@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@mach-stack/verify": "workspace:*",
     "ajv": "8.20.0"
+  },
+  "exports": {
+    ".": "./src/index.ts"
   }
 }

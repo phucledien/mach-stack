@@ -1,6 +1,6 @@
 import { segments, validatePaths } from "../domain/paths.ts";
 import type { Digest, GenerationIO } from "../ports/generation.ts";
-import type { TemplateReader, LanguageRegistry } from "../../../preset-sdk/src/index.ts";
+import type { TemplateReader, LanguageRegistry } from "@mach-stack/preset-sdk";
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const portableName = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "tests": [
+    {
+      "id": "checkout-exact-money",
+      "gateId": "orders-node-tests",
+      "file": "examples/ecommerce/verification/acceptance/checkout.test.mjs",
+      "title": "REQ-01 / REQ-03: checkout quotes exact money and rejects duplicate order IDs"
+    },
+    {
+      "id": "checkout-invalid-quantity",
+      "gateId": "orders-node-tests",
+      "file": "examples/ecommerce/verification/acceptance/checkout.test.mjs",
+      "title": "invalid quantity is rejected before persistence"
+    },
+    {
+      "id": "checkout-competing-cancels",
+      "gateId": "orders-node-tests",
+      "file": "examples/ecommerce/verification/acceptance/checkout.test.mjs",
+      "title": "REQ-02 / REQ-04: competing cancels produce one transition and one event"
+    },
+    {
+      "id": "order-terminal-cancellation",
+      "gateId": "orders-node-tests",
+      "file": "examples/ecommerce/src/modules/orders/verification/order.test.mjs",
+      "title": "REQ-02: cancellation is terminal and time cannot move backward"
+    },
+    {
+      "id": "order-cancellation-invariant",
+      "gateId": "orders-node-tests",
+      "file": "examples/ecommerce/src/modules/orders/verification/order.test.mjs",
+      "title": "INV-01: generated valid orders preserve total and timestamps through cancellation"
+    },
+    {
+      "id": "order-memory-cas",
+      "gateId": "orders-node-tests",
+      "file": "examples/ecommerce/src/modules/orders/verification/store.contract.test.mjs",
+      "title": "memory: atomic CAS and outbox contract"
+    }
+  ]
+}

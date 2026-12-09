@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "specId": "orders",
+  "links": [
+    {
+      "entryId": "REQ-01",
+      "testId": "checkout-exact-money",
+      "gateId": "orders-node-tests"
+    },
+    {
+      "entryId": "REQ-01",
+      "testId": "checkout-invalid-quantity",
+      "gateId": "orders-node-tests"
+    },
+    {
+      "entryId": "REQ-02",
+      "testId": "order-terminal-cancellation",
+      "gateId": "orders-node-tests"
+    },
+    {
+      "entryId": "REQ-02",
+      "testId": "checkout-competing-cancels",
+      "gateId": "orders-node-tests"
+    },
+    {
+      "entryId": "REQ-03",
+      "testId": "checkout-exact-money",
+      "gateId": "orders-node-tests"
+    },
+    {
+      "entryId": "REQ-04",
+      "testId": "order-memory-cas",
+      "gateId": "orders-node-tests"
+    },
+    {
+      "entryId": "REQ-04",
+      "testId": "checkout-competing-cancels",
+      "gateId": "orders-node-tests"
+    },
+    {
+      "entryId": "INV-01",
+      "testId": "order-cancellation-invariant",
+      "gateId": "orders-node-tests"
+    },
+    {
+      "entryId": "INV-01",
+      "testId": "order-terminal-cancellation",
+      "gateId": "orders-node-tests"
+    }
+  ]
+}

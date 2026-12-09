@@ -24,3 +24,28 @@ preserves the four requirements and one invariant from [Orders & checkout](order
 The Markdown contract remains the prose source; a regression test checks
 this example against its requirement table. There is no automatic conversion,
 approval state, requirement-to-test mapping, coverage or proof of correctness.
+
+## Requirement-to-check links
+
+SPEC-003 through SPEC-006: The [version-1 mapping schema](../packages/mach-spec/schema/mappings-v1.json)
+qualifies each `entryId` with the mapping's `specId` and names its `testId`
+and `gateId`. Test IDs are defined in an explicit
+[version-1 catalog](../packages/mach-spec/schema/test-catalog-v1.json);
+gate IDs come from the supplied [Verify manifest](verify-runner.md).
+The catalog names a test title, source file, and the gate that runs it.
+Duplicate catalog IDs or links, unknown references, and a link to a gate
+other than the one declared for its test are rejected. Partial maps are
+allowed when drafting; `--complete` requires a link for every spec entry.
+
+```sh
+node packages/mach-spec/src/cli.mjs validate --spec specs/orders.requirements.json \
+  --mapping verification/spec/fixtures/orders.mapping.json \
+  --test-catalog verification/spec/fixtures/orders.tests.json \
+  --gates verification/spec/fixtures/orders.gates.json --complete
+```
+
+The Orders example links the existing checkout, cancellation and memory store
+tests to a native Node test gate. Validation checks declared references but
+does not discover or execute tests or gates, verify catalog titles against
+source, or establish that a test is sufficient or passed. Run Verify
+separately for current execution evidence.

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { planForCore } from "./profiles.ts";
-import type { ProfileSelection } from "./verify-types.ts";
+import { planForCore } from "../../operations/profiles.ts";
+import type { ProfileSelection } from "../../ports/verification.ts";
 
 export function planFor(manifest: unknown, selection?: ProfileSelection) {
   return planForCore(manifest, selection, (value) =>

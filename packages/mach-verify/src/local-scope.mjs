@@ -1,2 +1,2 @@
 // Compatibility entrypoint; authored implementation is TypeScript.
-export { localScopePlan } from "./node-local-scope.ts";
+export { localScopePlan } from "./adapters/node/local-scope.ts";

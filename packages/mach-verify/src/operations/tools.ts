@@ -1,6 +1,6 @@
-import { normalizeManifest } from "./gate-manifest.ts";
-import type { GateManifest } from "./gate-manifest.ts";
-import type { Cancellation, RunGates, ToolVersion } from "./verify-types.ts";
+import { normalizeManifest } from "../domain/gate-manifest.ts";
+import type { GateManifest } from "../domain/gate-manifest.ts";
+import type { Cancellation, RunGates, ToolVersion } from "../ports/verification.ts";
 
 const MAX_TOOLS = 8;
 const MAX_TIMEOUT_MS = 5000;

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gateResult, runGatesCore } from "../../packages/mach-verify/src/runner-core.ts";
-import { captureFileEvidenceCore } from "../../packages/mach-verify/src/artifacts.ts";
-import { observeToolsCore } from "../../packages/mach-verify/src/tools.ts";
+import { gateResult, runGatesCore } from "../../packages/mach-verify/src/operations/runner.ts";
+import { captureFileEvidenceCore } from "../../packages/mach-verify/src/operations/artifacts.ts";
+import { observeToolsCore } from "../../packages/mach-verify/src/operations/tools.ts";
 
 const stream = { text: "", truncated: false };
 const gate = (id) => ({ id, argv: ["tool", id], cwd: ".", timeoutMs: 1000 });

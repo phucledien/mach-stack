@@ -1,7 +1,7 @@
-import type { RunOptions } from "../../packages/mach-verify/src/verify-types.ts";
-import { runGates } from "../../packages/mach-verify/src/node-runner.ts";
+import type { RunOptions } from "../../packages/mach-verify/src/wiring.ts";
+import { runGates } from "../../packages/mach-verify/src/wiring.ts";
 import { generateProject } from "../../packages/create-mach/src/generate.ts";
-import { checkReceipt } from "../../packages/mach-verify/src/node-receipt.ts";
+import { checkReceipt } from "../../packages/mach-verify/src/wiring.ts";
 
 export function nativeTypeFixture(): void {
   const controller = new AbortController();

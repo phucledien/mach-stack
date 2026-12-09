@@ -208,3 +208,8 @@ For optional local-only changed-scope feedback, see [VERIFY-009](verify-local-sc
 ## TypeScript core and native I/O boundary
 
 The Verify core uses typed gate/result states and explicit I/O ports for execution, Git observations, hashing and file evidence. JSON is validated before use. The existing Node CLI and .mjs module entrypoints delegate to the typed core. Native process cancellation, bounded stream capture and file descriptor safety remain in the Node adapters. See [LANG-007c](language-adapters.md#strict-typescript-migration-verify-slice). This refactor does not add new receipt trust guarantees or alter the wire format.
+
+
+## Internal structure (F2a candidate)
+
+Verify source is grouped into domain (manifest and result/evidence types), ports (process, receipt and scope I/O contracts), operations (gate scheduling, receipt, profiles, tools, artifacts and local scope), adapters/node (native execution), a pure public index and a configured wiring facade for the CLI. Spec consumes the public index, never a private Verify implementation. The old .mjs entrypoints preserve compatibility. No report, receipt or command semantics are changed by this reorganization. See [self-architecture](self-architecture.md).

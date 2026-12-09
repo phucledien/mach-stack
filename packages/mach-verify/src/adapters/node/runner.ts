@@ -1,13 +1,13 @@
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import type { Readable } from "node:stream";
-import type { Gate } from "./gate-manifest.ts";
-import type { CapturedStream, Cancellation, GateResult, GateStatus, RunnerIO, RunOptions, RunReport } from "./verify-types.ts";
+import type { Gate } from "../../domain/gate-manifest.ts";
+import type { CapturedStream, Cancellation, GateResult, GateStatus, RunnerIO, RunOptions, RunReport } from "../../ports/verification.ts";
 import { realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { normalizeManifest } from "./gate-manifest.ts";
+import { normalizeManifest } from "../../domain/gate-manifest.ts";
 export { normalizeManifest };
-import { gateResult, runGatesCore, unstarted } from "./runner-core.ts";
+import { gateResult, runGatesCore, unstarted } from "../../operations/runner.ts";
 
 const OUTPUT_LIMIT = 64 * 1024;
 

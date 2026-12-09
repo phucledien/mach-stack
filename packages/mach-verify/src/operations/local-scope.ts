@@ -1,17 +1,12 @@
-import { normalizeManifest } from "./gate-manifest.ts";
-import type { GateManifest } from "./gate-manifest.ts";
+import { normalizeManifest } from "../domain/gate-manifest.ts";
+import type { GateManifest } from "../domain/gate-manifest.ts";
 
 type ScopeRule = { path: string; prefix: boolean; gates: string[] };
 type FallbackReason = "uncertain-change-set" | "no-changes" | "unmapped-path";
 type ScopeBase = { kind: "local-only"; base: string; changedFileCount: number | null };
 export type ScopePlan = { manifest: GateManifest; scope: ScopeBase &
   ({ selection: "full"; reason: FallbackReason } | { selection: "mapped"; reason: "mapped-paths" }) };
-export type ScopeIO = Readonly<{
-  realpath: (path: string) => string;
-  git: (root: string, ...args: string[]) => string;
-  isFile: (path: string) => boolean;
-  join: (...paths: string[]) => string;
-}>;
+import type { ScopeIO } from "../ports/scope.ts";
 
 const FULL_COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})(?![\s\S])/;
 const MAX_CHANGED = 2048;

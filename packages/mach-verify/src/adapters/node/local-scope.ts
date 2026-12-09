@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { lstatSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { localScopePlanCore } from "./local-scope.ts";
-import type { ScopeIO } from "./local-scope.ts";
+import { localScopePlanCore } from "../../operations/local-scope.ts";
+import type { ScopeIO } from "../../ports/scope.ts";
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 function git(root: string, ...args: string[]): string {

@@ -1,5 +1,5 @@
 import type { GenerationIO } from "../../packages/create-mach/src/generation-core.ts";
-import type { Gate, GateManifest } from "../../packages/mach-verify/src/gate-manifest.ts";
+import type { Gate, GateManifest } from "../../packages/mach-verify/src/index.ts";
 import type { SpecResult } from "../../packages/mach-spec/src/spec-types.ts";
 
 export function typeFixture(result: SpecResult, fs: GenerationIO): void {
@@ -19,8 +19,8 @@ export function typeFixture(result: SpecResult, fs: GenerationIO): void {
   void [gate, manifest];
 }
 
-import type { GateResult, RunReport, VerificationPlan } from "../../packages/mach-verify/src/verify-types.ts";
-import type { Receipt, VerifiedReceipt } from "../../packages/mach-verify/src/receipt.ts";
+import type { GateResult, RunReport, VerificationPlan } from "../../packages/mach-verify/src/index.ts";
+import type { Receipt, VerifiedReceipt } from "../../packages/mach-verify/src/wiring.ts";
 
 export function verifyTypeFixture(report: RunReport, receipt: Receipt, checked: VerifiedReceipt, plan: VerificationPlan): void {
   // @ts-expect-error successful gate cannot have a nonzero exit code

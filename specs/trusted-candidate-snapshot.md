@@ -1,6 +1,6 @@
 # Trusted candidate snapshot (P4b1)
 
-Status: candidate; CI and review pending. VERIFY-014a.
+Status: verified and merged; see P4b1 evidence in ROADMAP.md. VERIFY-014a.
 See [ADR 0005](../docs/adr/0005-trusted-candidate-snapshot.md) and
 [VERIFY-013](protected-ownership.md).
 

@@ -29,6 +29,13 @@ jobs:
       - run: bun -p 'process.versions.typescript'
       - run: bun run typecheck:tsc
       - run: bun run verify
+      - name: Real isolated gate execution (Linux Docker fixture)
+        if: matrix.node == '22'
+        run: |
+          set -eu
+          docker pull busybox:1.37.0
+          export MACH_ISOLATION_TEST_IMAGE="$(docker image inspect --format '{{.Id}}' busybox:1.37.0)"
+          node --test verification/isolated/*.test.mjs
       - run: bun run demo
       - run: bun run demo:bun
       - name: Require an unchanged committed lockfile

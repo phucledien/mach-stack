@@ -209,6 +209,15 @@
         "node:fs",
         "node:path"
       ]
+    },
+    "packages/mach-verify/src/adapters/node/isolated-gates.ts": {
+      "role": "native",
+      "external": [
+        "node:child_process",
+        "node:crypto",
+        "node:fs",
+        "node:path"
+      ]
     }
   },
   "crossImports": [

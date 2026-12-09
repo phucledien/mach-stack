@@ -1,10 +1,9 @@
-import type { ArchitectureNode, DependencyEdge, Diagnostic, DiagnosticCode, SourceLocation } from "./architecture-types.ts";
-
-const analysisIds = ["dependency-graph", "typescript-import-checks", "typescript-purity-heuristics", "all-test-sources", "all-build-variants"] as const;
+import { analysisIds } from "./architecture-types.ts";
+import type { AnalysisId, ArchitectureNode, DependencyEdge, Diagnostic, DiagnosticCode, SourceLocation } from "./architecture-types.ts";
+export type { AnalysisId } from "./architecture-types.ts";
 const statuses = ["complete", "partial", "failed", "unsupported"] as const;
 const codes = ["ARCH-000", "ARCH-001", "ARCH-002", "ARCH-003", "ARCH-004", "ARCH-005", "ARCH-006", "ARCH-007", "ARCH-008"] as const satisfies readonly DiagnosticCode[];
 
-export type AnalysisId = typeof analysisIds[number];
 export type AnalysisCoverage = typeof statuses[number];
 type Identity =
   | Readonly<{ language: "typescript"; adapter: Readonly<{ id: "source-ast"; version: string }>; scope: "selected-typescript-sources" }>

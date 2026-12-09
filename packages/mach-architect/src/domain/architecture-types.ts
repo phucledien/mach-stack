@@ -1,3 +1,5 @@
+export const analysisIds = ["dependency-graph", "typescript-import-checks", "typescript-purity-heuristics", "all-test-sources", "all-build-variants"] as const;
+export type AnalysisId = typeof analysisIds[number];
 export type DiagnosticCode = "ARCH-000" | "ARCH-001" | "ARCH-002" | "ARCH-003" | "ARCH-004" | "ARCH-005" | "ARCH-006" | "ARCH-007" | "ARCH-008";
 export type SourceLocation = Readonly<{ file: string; line: number; column: number }>;
 export type ArchitectureNode = Readonly<{ kind: "file" | "package"; path: string }>;
@@ -11,6 +13,8 @@ export type ArchitectureReport = Graph & { errors: string[]; diagnostics: Diagno
 export type DebtReport = ArchitectureReport & { debt: DebtOccurrence[]; policyFingerprint: string };
 export type LayerEvaluator = Readonly<{
   fingerprint: () => string;
+  // Extra requirements from a composed policy; native defaults always remain mandatory.
+  requiredAnalyses?: readonly AnalysisId[];
   isPure: (node: ArchitectureNode) => boolean;
   inspectNode: (node: ArchitectureNode) => Diagnostic | undefined;
   inspectEdge: (edge: DependencyEdge) => Diagnostic | undefined;

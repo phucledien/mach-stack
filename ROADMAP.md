@@ -38,7 +38,7 @@ flowchart TD
 |---|---|---|
 | Foundation | Verified complete for agreed scope | Maintain gates; broader lint/format policy separate |
 | Create | Built-in TS and Go generation, local Create archive verified | General capability composition, module generation, public distribution |
-| Architect | Checkout-local TS checker, declarative policy, baseline and graphs verified; narrow Go proof | Observation v1 verified; observer integration candidate, policy composition, distribution |
+| Architect | Checkout-local TS checker, declarative policy, baseline and graphs verified; narrow Go proof | Observation v1 and observer integration verified; composition candidate, distribution |
 | Verify | Checkout-local runner, profiles, receipts, local scope verified | Trusted automatic gate plans, independent merge protection, unified CLI |
 | Spec | Versioned requirement and mapping validation verified | Coverage/diff, revision invalidation, workflow integration |
 | Harness | Task template/guidance only | Executable task/context/scope/repair contracts |
@@ -49,7 +49,7 @@ Each item is planned unless explicitly marked implemented. The release sections 
 
 | ID | Milestone | Implemented / starting point | Remaining and acceptance criteria | Evidence |
 |---|---|---|---|---|
-| P1 | Shared Policy Protocol — **NEXT** | P1a schema/runtime validation and coverage contract verified; P1b candidate | Validate integrated observer path; deterministic non-weakening policy composition (P1c); required unsupported rules fail closed | [ARCH-011](specs/architect-core.md#versioned-observation-envelope-p1a), [P1a CI](https://github.com/phucledien/mach-stack/actions/runs/48229300487) |
+| P1 | Shared Policy Protocol — **NEXT** | P1a/P1b verified and merged; P1c composition candidate | Verify and review deterministic non-weakening composition and fail-closed required analyses | [ARCH-011](specs/architect-core.md#versioned-observation-envelope-p1a), [P1b CI](https://github.com/phucledien/mach-stack/actions/runs/48238368912) |
 | P2 | Universal Command Registry & doctor | Built-in language manifests and trusted registry | Typed command plans, native toolchain prerequisites, safe argv/cwd, doctor without untrusted execution, TS/Go fixtures | [Language contract](specs/language-adapters.md); execution integration pending |
 | P3 | Required gates & unified CLI | Separate Create/Spec/Architect/Verify entrypoints | Resolve required gates independently of worker config; connect create/setup/doctor/dev/build/test/architect/spec/verify; compatibility and generated-project E2E | [Verify runner](specs/verify-runner.md); unified CLI pending |
 | P4 | Protected Verification & public MVP | Local revision-bound receipt, policy/plan/input evidence | Independently reviewed trusted policy/verifier and required checks; adversarial bypass tests; release packaging and supported toolchain matrix | [Verify evidence](docs/verify-mvp-evidence.md); no configured protection or signed provenance claimed |
@@ -60,16 +60,17 @@ Each item is planned unless explicitly marked implemented. The release sections 
 
 P4 protection design can be specified alongside P1–P3, but do not claim protected unattended merges until independently configured and tested. General capability/preset expansion follows the MVP prerequisites. Broader formatting enforcement, dependency-aware CI and benchmarks remain separate work, not excuses for another foundation rewrite.
 
-### Next implementation slice: P1b — observer integration
+### Next implementation slice: P1c — non-weakening policy composition
 
 **P1a complete:** [PR #43](https://github.com/phucledien/mach-stack/pull/43), verified head `b62488e83389839cbfa6c19483a0c51fcbcec09d`, [CI 48229300487](https://github.com/phucledien/mach-stack/actions/runs/48229300487) passed Node 22/24 and Go; the merged tree is identical to the tested tree on [main `69b9b8e`](https://github.com/phucledien/mach-stack/commit/69b9b8ecda7a64b6b5d05df51f2cdb08c7c5c3da). The v1 schema, runtime parser and fail-closed coverage precondition are in [ARCH-011](specs/architect-core.md#versioned-observation-envelope-p1a).
 
-**P1b status:** integration candidate implemented; full candidate CI and review pending. [ARCH-012](specs/architect-core.md#observer-integration-p1b) documents the actual observation path.
+**P1b complete:** [PR #44](https://github.com/phucledien/mach-stack/pull/44), tested head `8b25ebd55df041751c0250306e3d3d0547b11ba9`, [CI 48238368912](https://github.com/phucledien/mach-stack/actions/runs/48238368912) passed Node 22/24 and Go, 34 Architect tests passed and merged [main `97e507e`](https://github.com/phucledien/mach-stack/commit/97e507efb342ee0739273338176e173340048bea) has the tested tree. [ARCH-012](specs/architect-core.md#observer-integration-p1b) integrates real built-in observers.
 
-- Emit v1 envelopes from the built-in TS source observer and Go package discovery. Validate before policy evaluation; derive the TS graph from validated edges and preserve encounter order for diagnostics and reviewed debt. Use the same path for self-architecture and generated TS checkers.
-- Require the existing TS dependency, import and purity-heuristic analyses; require the active package graph for Go only. Never infer required analyses from adapter claims. Empty TS source remains an ARCH-000 failure; failed Go discovery still fails closed. No additional coverage claims.
-- Acceptance: real native output integration, legacy report and baseline equivalence, rejection of incomplete/malformed/unsupported analysis before any node/edge evaluation, all existing verification gates on Node 22/24 and native Go, frozen lockfile and packed-generator parity. Do not mark P1b complete until verified and reviewed.
-- **Next after P1b:** P1c — deterministic non-weakening policy composition. Explicit base/extension requirements, deny/allow composition semantics and adversarial conformance; no policy changes or generalized plugin loading in P1b.
+**P1c status:** composition candidate implemented; candidate CI and review pending. [ARCH-013](specs/architect-core.md#non-weakening-policy-composition-p1c) specifies an explicit v2 base and extension contract, all-member classification, intersected allow decisions, OR purity, required-analysis union with native defaults and deterministic fingerprints. Legacy v1 policy/fingerprint behavior remains intact.
+
+- Acceptance: malformed/duplicate members fail; base denial cannot be overridden by extension allow; extension denial cannot be overridden by base allow; purity cannot be removed; unsupported required coverage blocks evaluation; extension and semantically equivalent member reordering is deterministic; old baselines cannot be reused with a changed effective composition.
+- Existing TS and Go checkers accept the opt-in composition without new CLI switches. Full Node 22/24 and native Go gates, existing fixtures, generated parity and unchanged lockfile remain required. No policy allowlist, independent CI protection or new language changes.
+- **Next after P1c acceptance:** P2a — typed universal command plans. Start with built-in TS/Go manifests, explicit native toolchain prerequisites and safe argv/cwd validation; doctor execution integration follows in P2b. P3 independently resolves required gate plans; P4 protects the trusted base, selected extensions and verification from unauthorized changes. Do not claim those guarantees from P1 alone.
 
 Handoff rule: inspect live main and open PRs first, follow the first incomplete product slice, update this roadmap and evidence in reviewed changes, and merge only the verified head. No previous chat is required.
 

@@ -65,7 +65,7 @@ function goEnvelope(nodes: readonly ArchitectureNode[], edges: readonly Dependen
 
 /** Only the active local Go package graph is required by the existing Go proof. */
 export function evaluateGoObservation(rules: LayerEvaluator, input: unknown): { language: "go"; packages: string[]; diagnostics: Diagnostic[] } {
-  const envelope = requireObservationAnalyses(input, ["dependency-graph"]);
+  const envelope = requireObservationAnalyses(input, ["dependency-graph", ...(rules.requiredAnalyses ?? [])]);
   if (envelope.language !== "go") throw new Error("Expected a Go observation envelope");
   const diagnostics = [...envelope.diagnostics, ...envelope.nodes.map((node) => rules.inspectNode(node)),
     ...envelope.edges.map((edge) => rules.inspectEdge(edge))]

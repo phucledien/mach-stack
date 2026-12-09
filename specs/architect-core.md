@@ -166,3 +166,37 @@ ARCH-012 (LANG-003/004/005): The built-in TS source observer emits a v1 envelope
 The built-in Go discovery emits an active-go-packages v1 envelope after successful native discovery. The Go evaluation entrypoint requires complete dependency-graph and Go identity, validates references, retains findings, and evaluates the same package policy; failed native discovery still throws. Go explicitly does not support TS import/purity heuristics, all test sources or all build variants.
 
 Required analyses are fixed by each existing evaluation entrypoint, not chosen from the observed capability list. A completed analysis can still contain violations; unresolved/computed imports and purity findings remain failures. Exceptions during scanning/discovery do not yield successful observations. The legacy in-process helpers remain compatible for fixtures; no new public CLI or serialized observation command is introduced. The adapter version strings match the built-in manifest version and do not authenticate execution. Independent trusted policy/gate resolution and provenance remain P1c/P3/P4 work. New tests compare real observer reports with legacy evaluation and reject malformed/incomplete envelopes and omitted order entries before node/edge policy invocation.
+
+## Non-weakening policy composition (P1c)
+
+ARCH-013 (LANG-003/004/005): opt-in composed policy version 2 uses a mandatory base and explicitly named extensions, each containing a complete v1 declarative policy and an explicit list of extra required analysis IDs. There is no last-writer-wins merge, partial patch, replacement base, inline suppression or executable extension.
+
+```json
+{
+  "version": 2,
+  "base": {
+    "requiredAnalyses": [],
+    "policy": {
+      "version": 1,
+      "layers": [{"name":"domain","roots":["domain"],"pure":true},{"name":"infra","roots":["infra"]}],
+      "allow": [{"from":"infra","to":"domain"}]
+    }
+  },
+  "extensions": [{
+    "id": "storage-boundary",
+    "requiredAnalyses": ["typescript-import-checks"],
+    "policy": {
+      "version": 1,
+      "layers": [{"name":"domain","roots":["domain"]},{"name":"infra","roots":["infra"]}],
+      "allow": []
+    }
+  }]
+}
+```
+
+- All members must classify each node, and all must allow each edge; a denial in any member blocks it. The first finding in base-first, then ASCII ID order is reported with existing diagnostic IDs. A classification failure is never baselinable. Each member is a complete policy over the same source inventory (not a partial overlay).
+- Purity is the OR of all member purity flags. Required analyses are the union of explicit member lists, dependency-graph, the purity heuristic if any member declares a pure layer, and the existing native entrypoint defaults. A Go composition that requires TS purity or import analysis fails closed; the legacy standalone Go v1 behavior is unchanged. Unknown, duplicate, missing or unsupported requirements cannot become a passing observation. No coverage is inferred from extension names.
+- Unknown fields, versions, malformed members, reserved/duplicate IDs, recursive composition and malformed v1 member rules are rejected. Member IDs and requirements are canonicalized; a composition fingerprint includes the base, sorted extension identities, effective member fingerprints and effective required analyses. A legacy v1 fingerprint remains unchanged. A baseline is still an explicitly reviewed exception for forbidden edge occurrences only and must match the complete composed fingerprint; old or changed composition baselines are rejected. An unclassified endpoint cannot be suppressed.
+- Use the same explicit `--policy` path in TS check/graph/baseline and Go check. The pure core API uses `createLayerEvaluator` for either version; the raw legacy TS evaluation helper refuses composed policy because it cannot verify observation coverage. The generated TS checker contains the same implementation; no new dependencies or CLI flags.
+
+This guarantee is conditional on the supplied base and selected extensions being trusted. It does not stop a worker from editing or replacing the policy document, selecting legacy v1, falsifying an observer or disabling CI. P3 resolves trusted plans; P4 independently protects selection, policy and verifier. Capability-specific policy discovery and distribution are later work.

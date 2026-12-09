@@ -43,6 +43,12 @@ LANG-007b: Create's deterministic plan, path validation and filesystem orchestra
 
 LANG-007c: Verify's gate scheduling, result construction, profile resolution, local scope selection, evidence path normalization, aggregate artifact budget, tool observation and receipt issuance/validation are TypeScript. Trusted Node adapters retain spawn/stream/timer/signal handling, Git subprocess execution, file opening and byte hashing. Typed ports isolate the decisions from native I/O; unknown receipt and policy data are validated at runtime. A passing gate has exit code zero and no signal; the full report can pass only if every scheduled gate passes. Existing CLI and receipt/report JSON formats are unchanged. Strict dual compiler checks, compile-time negative controls, focused runtime port tests and the existing fail-closed verification suite remain mandatory. This is not a new verification policy, standalone binary or proof of authenticity for receipts.
 
+## Strict TypeScript migration (Architect slice)
+
+LANG-007d: Shared layer policy, typed architecture nodes/edges/diagnostics, graph evaluation and cycle detection, baseline validation/application, graph rendering, TypeScript observation orchestration and Go package graph normalization are strict TypeScript. Native compiler AST traversal and filesystem/Go subprocess discovery remain isolated adapters; Go no longer imports the TypeScript checker. The existing checker API, diagnostic codes, graph and baseline formats, fingerprint and exit semantics are preserved. Generated TypeScript projects carry the same reviewed checker and relative-imported modules as the repository instead of one monolithic script. The packed generator embeds the complete asset allowlist. Full native and generated-project tests, including negative controls, remain required.
+
+The next target is all authored tooling logic and native I/O adapters in strict TypeScript, with minimal compatibility/bootstrap/distribution wrappers. After that, enforce Mạch's own architecture through independently reviewed policy and required CI. Keep native application toolchains independent. No new language support is claimed by this refactor.
+
 ## Proposed requirements
 
 LANG-001: Select exactly one supported language and application preset, with explicit versioned compatibility metadata. Resolve capabilities deterministically; reject unknown/unsupported combinations.

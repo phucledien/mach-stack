@@ -79,4 +79,8 @@ test("backend generated outside the workspace installs frozen, verifies and runs
   ok(demo);
   assert.match(demo.stdout, /OrderCancelled/);
   assert.deepEqual(readFileSync(lockfile), lockBefore);
+  writeFileSync(join(app, "src/kernel/illegal.ts"), 'import "../app/composition.js";\n');
+  const bad = run(app, "bun", ["run", "architecture"]);
+  assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+  assert.match(bad.stderr, /forbidden dependency/);
 });

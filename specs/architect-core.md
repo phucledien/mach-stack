@@ -128,3 +128,8 @@ toolchain. An added forbidden package edge also compiles but fails with
 `ARCH-001`, identical to the TypeScript rule code under the same policy.
 [The Go example](../examples/go/backend/README.md) describes the pinned
 toolchain, CI command and narrow scope. This does not freeze an adapter protocol; Go generation is documented separately in [CREATE-011](backend-generation.md#go-backend-generation-create-011).
+
+
+## Typed architecture core
+
+The shared policy/evaluation modules are independent of compiler APIs. TypeScript observation orchestration consumes native syntax events and import resolutions; Go consumes normalized local package discovery output through its own adapter. Generated TS backends include the same checker modules under scripts with rewritten local imports. Native AST traversal, file operations, subprocess calls, hashing and UTF-8 encoding remain in compatibility adapters until the native TypeScript migration. Existing coverage limitations (including Go purity and test/build-tag coverage) still apply. See [LANG-007d](language-adapters.md#strict-typescript-migration-architect-slice).

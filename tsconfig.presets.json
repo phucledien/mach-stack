@@ -25,6 +25,9 @@
     "packages/create-mach/src/**/*.ts",
     "packages/mach-spec/src/**/*.ts",
     "packages/mach-verify/src/**/*.ts",
-    "verification/core-types/*.ts"
+    "verification/core-types/*.ts",
+    "packages/mach-architect/src/**/*.ts",
+    "languages/typescript/adapter/typescript-observer.ts",
+    "languages/go/adapter/go-observer.ts"
   ]
 }

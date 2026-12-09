@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { cases } from "./cases.mjs";
 
-const checker = fileURLToPath(new URL("../../examples/ecommerce/scripts/check-architecture.mjs", import.meta.url));
+const checker = fileURLToPath(new URL("../../examples/typescript/ecommerce/scripts/check-architecture.mjs", import.meta.url));
 for (const fixture of cases) {
   test(fixture.name, () => {
     const root = mkdtempSync(join(tmpdir(), "mach-architecture-"));

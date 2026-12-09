@@ -5,11 +5,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { goProofEnv } from "../../packages/mach-architect/src/go.mjs";
+import { goProofEnv } from "../../languages/go/adapter/architect.mjs";
 
 const pathInRepo = (file) =>
   fileURLToPath(new URL("../../" + file, import.meta.url));
-const example = pathInRepo("examples/go-backend");
+const example = pathInRepo("examples/go/backend");
 const cli = pathInRepo("packages/mach-architect/src/go-cli.mjs");
 const tsCli = pathInRepo("packages/mach-architect/src/cli.mjs");
 const node = process.execPath;

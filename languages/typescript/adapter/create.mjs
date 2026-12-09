@@ -1,7 +1,6 @@
-import { composePresets } from "../../../preset-sdk/src/compose.mjs";
-import { readTemplate } from "../assets.mjs";
+import { composePresets } from "../../../packages/preset-sdk/src/compose.mjs";
 
-const templateDir = "packages/create-mach/templates";
+const templateDir = "languages/typescript/templates";
 const toolchain = { bun: "1.4.5", nodeMajor: 22 };
 const repoFiles = new Set([".gitignore", "biome.json", "LICENSE"]);
 const templatePath = (artifact) => {
@@ -19,28 +18,28 @@ const templatePath = (artifact) => {
       artifact.path,
     )
   ) {
-    return `examples/ecommerce/${artifact.path}`;
+    return `examples/typescript/ecommerce/${artifact.path}`;
   }
   throw new Error(`Unknown template source for ${artifact.path}`);
 };
 const manifests = ["base", "backend"].map(
-  (id) => `packages/create-mach/presets/${id}.json`,
+  (id) => `languages/typescript/presets/${id}.json`,
 );
-const loadCatalog = () =>
+const loadCatalog = (readTemplate) =>
   manifests.map((file) => JSON.parse(readTemplate(file)));
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
-export function assets() {
+export function assets(readTemplate) {
   return [
     ...manifests,
-    ...loadCatalog().flatMap(({ artifacts }) => artifacts.map(templatePath)),
+    ...loadCatalog(readTemplate).flatMap(({ artifacts }) => artifacts.map(templatePath)),
     `${templateDir}/package.json.txt`,
     `${templateDir}/bun.lock.txt`,
   ];
 }
 
-export function plan(name, preset, validatePaths) {
-  const catalog = loadCatalog();
+export function plan(name, preset, validatePaths, readTemplate) {
+  const catalog = loadCatalog(readTemplate);
   const {
     presets,
     artifacts: templates,

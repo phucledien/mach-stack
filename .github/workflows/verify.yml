@@ -37,7 +37,7 @@ jobs:
           bun-version: '1.4.5'
       - uses: actions/setup-go@v6
         with:
-          go-version-file: examples/go-backend/go.mod
+          go-version-file: examples/go/backend/go.mod
           cache: false
       - run: bun install --frozen-lockfile
       - name: Compile Go fixtures and enforce the shared architecture rule

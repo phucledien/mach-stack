@@ -4,11 +4,11 @@
 >
 > Designed for humans. Built with agents. Verified by machines.
 
-Status: proposed roadmap · December 8, 2026
+Status: proposed roadmap · December 9, 2026
 
 ## Vision
 
-Mạch is a model-agnostic, deterministic-first software engineering toolkit for TypeScript. It helps humans and coding agents start with sound architecture, implement against explicit contracts, mechanically verify changes, and evolve a codebase without weakening its constraints.
+Mạch is a model-agnostic, deterministic-first software engineering toolkit designed across languages, with TypeScript as the primary implementation and Go as a compatibility proof. It helps humans and coding agents start with sound architecture, implement against explicit contracts, mechanically verify changes, and evolve a codebase without weakening its constraints.
 
 Mạch is a source-owned reference architecture and a set of optional development tools, not a mandatory application runtime.
 
@@ -61,13 +61,27 @@ The reference starter exists on main. The technical exit gate was verified on co
 
 **Exit gate:** a fresh clone passes `bun install --frozen-lockfile`, `bun run verify` and `bun run demo` without hidden local prerequisites. Architecture violations are rejected by automated negative controls. Record actual evidence in the verification report.
 
+## Cross-cutting foundation — Polyglot monorepo
+
+See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contract](specs/language-adapters.md). This is a prerequisite for extending Create, Architect and Verify, not a new runtime framework.
+
+- [ ] Verify the physical migration on the full Node 22/24 and Go CI matrix, including packed generator parity and clean lockfile. Existing commands and generated artifacts should remain compatible.
+- [ ] Formalize versioned language/adapter identity and supported preset/capability combinations in manifests; preserve the default TypeScript invocation and fail closed on unsupported combinations.
+- [ ] Separate native dependency observation from shared policy evaluation; retain TypeScript-specific checks and document Go coverage gaps.
+- [ ] Define versioned adapter conformance fixtures, gate discovery, native toolchain constraints and diagnostic normalization.
+- [ ] Define a single command registry for setup/dev/build/fmt/lint/test and generated CI; required verification must derive from trusted policy, not a worker-editable command alone.
+- [ ] Distribute pinned, checksum-verified CLI and adapters without requiring a JS runtime in generated Go/Rust projects; until then checkout-local tooling needs Node.
+- [ ] Add dependency-aware affected CI only after full verification is stable; shared protocol/policy/core changes and releases run all relevant jobs. Unknown paths fall back to full checks.
+
+**Exit gate:** source-owned standalone TypeScript and Go projects can be generated, built and independently verified; language-specific coverage and tool prerequisites are published. No weakening of existing gates.
+
 ## v0.2 — Mach Create
 
 **Goal:** turn the starter into a deterministic project generator.
 
-The workspace candidate moves the reference app to `examples/ecommerce` without changing its behavior or root commands. First resolver slice: [preset resolution contract](specs/preset-resolution.md) and pure resolver under `packages/preset-sdk/src`. The [built-in backend candidate](specs/backend-generation.md) exercises a checkout-local CLI and a generated project smoke test. Built-in manifests are validated against a versioned schema and compose files and required verification checks. A local npm tarball carries the reviewed templates and runs outside the checkout. Public distribution, general capability templates and module generation remain open. Do not mark the milestone complete until the exit gate passes.
+The workspace candidate moves the reference app to `examples/typescript/ecommerce` without changing its behavior or root commands. First resolver slice: [preset resolution contract](specs/preset-resolution.md) and pure resolver under `packages/preset-sdk/src`. The [built-in backend candidate](specs/backend-generation.md) exercises a checkout-local CLI and a generated project smoke test. Built-in manifests are validated against a versioned schema and compose files and required verification checks. A local npm tarball carries the reviewed templates and runs outside the checkout. Public distribution, general capability templates and module generation remain open. Do not mark the milestone complete until the exit gate passes.
 
-- [ ] Migrate to a Bun workspace monorepo; retain the current application in `examples/ecommerce` and preserve its tests.
+- [ ] Migrate to a Bun workspace monorepo; retain the current application in `examples/typescript/ecommerce` and preserve its tests.
 - [ ] Define versioned preset and capability manifests with JSON Schema validation.
 - [ ] Resolve dependency DAGs in stable order; reject cycles, missing dependencies, incompatible versions and conflicts.
 - [ ] Generate files deterministically; protect against path traversal, symlink escapes, unexpected overwrites and untrusted executable templates.
@@ -86,7 +100,7 @@ mach generate module payments --kind stateful
 
 ### Preset model
 
-Project = base architecture + application preset + optional capabilities + verification profile.
+Project = base architecture + language adapter + application preset + optional capabilities + verification profile.
 
 - Base: domain boundaries, strict types, standard commands and architecture checks.
 - Application preset: framework-specific entrypoints, runtime conventions and applicable verification.
@@ -109,7 +123,7 @@ Each preset declares its ID, version, kind, dependencies, compatibility, generat
 
 **Goal:** make architecture enforcement reusable independently of project generation.
 
-The [extraction candidate](specs/architect-core.md) exposes the starter checker and a JSON graph for an explicit source root. Compiler-aware resolution is opt-in through an explicit tsconfig. Declarative rules and debt baselines remain open.
+The [extraction candidate](specs/architect-core.md) exposes the starter checker and a JSON graph for an explicit source root. Compiler-aware resolution is opt-in through an explicit tsconfig. Declarative layer rules, reviewed baselines and a narrow Go package-graph proof exist; a stable adapter protocol remains open.
 
 - [ ] Extract the architecture checker into a standalone package.
 - [ ] Resolve TypeScript imports/exports, aliases, re-exports and applicable type-only/runtime edges using compiler-aware resolution.
@@ -168,7 +182,7 @@ mach evidence export
 
 **Exit gate:** a required gate cannot pass by being skipped, missing, stale or failed. Verification does not itself grant merge permission. CI and repository protection enforce approval policies independently of implementation workers.
 
-**Public MVP:** Create + Architect + Verify. Ship early once these work for both generated and existing TypeScript projects.
+**Public MVP:** Create + Architect + Verify. Ship the TypeScript-first MVP once these work for both generated and existing TypeScript projects. The Go compatibility proof is not a claim of feature parity.
 
 ## v0.5 — Mach Spec
 
@@ -255,6 +269,16 @@ mach task verify ORD-001 --format json
 
 **Exit gate:** an external agent can implement and verify a scoped task through documented CLI contracts; unauthorized changes or invalid evidence block eligibility. High-risk release and security decisions retain appropriate independent human gates.
 
+## Language expansion — after the TypeScript MVP
+
+| Milestone | Scope | Exit gate |
+|---|---|---|
+| Go first-class | Deep module backend/worker, native lint, race and integration gates, package/AST analyzer | Generated Go project runs native CI and full Mach-required gates without Node/Bun in the application environment |
+| Rust candidate | CLI/backend/worker, Cargo, rustfmt, Clippy, module/crate analyzer | Positive and negative adapter conformance; independent generation/build/test and architecture verification |
+| Swift candidate | SwiftPM library/server first; iOS/macOS application presets later | Native target-aware verification and documented macOS runner requirements |
+
+Add one language at a time. Do not claim unsupported combinations or force TypeScript directory conventions onto native projects. Existing Go proof is a starting point, not a production-complete adapter.
+
 ## v1.0 — Stable public release
 
 - [ ] Stabilize manifest, architecture policy and verification protocol formats.
@@ -269,58 +293,49 @@ mach task verify ORD-001 --format json
 
 Proposed packages: `create-mach`, `@mach-stack/core`, `@mach-stack/architect`, `@mach-stack/verify`, `@mach-stack/spec`, `@mach-stack/preset-sdk`. Names and publication are not yet confirmed.
 
-## Target repository layout
+## Repository layout
+
+The language folders are the ownership boundary; existing package names remain stable. The following combines the migrated layout and explicitly planned directories (marked later).
 
 ```text
 mach-stack/
-├── apps/docs/
 ├── packages/
-│   ├── create-mach/
-│   ├── cli/
-│   ├── core/
-│   ├── architect/
-│   ├── verify/
-│   ├── spec/
-│   ├── harness/
-│   └── preset-sdk/
-├── presets/
-│   ├── base/
-│   ├── backend/
-│   ├── nextjs/
-│   ├── worker/
-│   ├── library/              # later
-│   └── cli/                  # later
-├── capabilities/
-│   ├── postgres/
-│   ├── sqlite/
-│   ├── redis/
-│   ├── auth/
-│   ├── outbox/
-│   ├── property-testing/
-│   ├── simulation/
-│   ├── formal-verification/
-│   └── observability/
+│   ├── create-mach/          # shared generation and asset I/O
+│   ├── preset-sdk/           # manifest resolution and composition
+│   ├── mach-architect/       # shared policy/CLI; TS scanner extraction pending
+│   ├── mach-verify/          # shared gate runner and evidence
+│   ├── mach-spec/            # requirements and traceability
+│   ├── cli/                 # later: unified public CLI
+│   └── harness/             # later: task integration
+├── languages/
+│   ├── typescript/
+│   │   ├── adapter/
+│   │   ├── presets/
+│   │   ├── templates/
+│   │   └── capabilities/    # later
+│   ├── go/
+│   │   ├── adapter/
+│   │   ├── presets/         # later: shared manifest format
+│   │   └── capabilities/    # later
+│   ├── rust/                # later
+│   └── swift/               # later
+├── protocols/               # contract index; schema consolidation later
+├── policies/                # policy ownership index; shared policy files later
 ├── examples/
-│   ├── ecommerce/
-│   ├── saas/
-│   └── job-scheduler/
-├── verification/
-│   ├── architecture-fixtures/
-│   ├── preset-contracts/
-│   ├── generated-projects/
-│   ├── compatibility/
-│   ├── security/
-│   └── benchmarks/
+│   ├── typescript/ecommerce/
+│   └── go/backend/
+├── verification/            # cross-language conformance and regression fixtures
 ├── specs/
 ├── docs/
-├── .github/
+├── harness/
+├── .github/workflows/
 ├── AGENTS.md
 ├── ROADMAP.md
-├── CONTRIBUTING.md
-└── README.md
+├── package.json
+└── bun.lock
 ```
 
-Use Bun workspaces by default; add Turborepo only when build caching and task orchestration justify it. Apply Mạch's own architecture to its tooling and avoid premature empty packages. Generated application source remains developer-owned.
+Bun workspaces cover TypeScript packages and examples only. Go modules and future Cargo/SwiftPM workspaces remain native and independently versioned. Do not add empty packages, a universal build system, or a remote adapter registry prematurely. Generated application source remains developer-owned.
 
 ## Benchmark plan
 
@@ -355,7 +370,7 @@ Suggested effort allocation: architecture 30%, verification 30%, presets/develop
 
 ## Deferred beyond the MVP
 
-Multi-agent orchestration, custom LLM runtimes, hosted dashboards, remote plugin marketplaces, custom languages, automatic formal proof generation, full distributed deterministic simulators, additional programming languages and automatic architecture migration. Revisit only when real adoption evidence justifies the cost.
+Multi-agent orchestration, custom LLM runtimes, hosted dashboards, remote plugin marketplaces, custom languages, automatic formal proof generation, full distributed deterministic simulators, unprioritized additional programming languages and automatic architecture migration. Revisit only when real adoption evidence justifies the cost.
 
 ---
 

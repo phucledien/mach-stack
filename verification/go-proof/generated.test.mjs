@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { goProofEnv } from "../../packages/mach-architect/src/go.mjs";
+import { goProofEnv } from "../../languages/go/adapter/architect.mjs";
 
 const inRepo = (file) =>
   fileURLToPath(new URL(`../../${file}`, import.meta.url));

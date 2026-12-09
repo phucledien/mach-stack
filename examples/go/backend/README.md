@@ -2,14 +2,14 @@
 
 A standard-library HTTP quote service and a narrow proof that Mach's TypeScript
 and Go dependency readers can share a declarative layer policy. This is a
-checked-in reference used by the [Go backend generator](../../specs/backend-generation.md#go-backend-generation-create-011).
+checked-in reference used by the [Go backend generator](../../../specs/backend-generation.md#go-backend-generation-create-011).
 
 ## Develop with native Go
 
 Use Go 1.27.4. No Node or Bun is needed to compile, test or run the service.
 
 ```sh
-cd examples/go-backend
+cd examples/go/backend
 go build -buildvcs=false ./...
 go test -buildvcs=false ./...
 go run -buildvcs=false ./cmd/server
@@ -25,7 +25,7 @@ From the Mạch repo root, with the same Go version on PATH and Node 22+:
 ```sh
 bun install --frozen-lockfile
 node packages/mach-architect/src/go-cli.mjs \
-  --root examples/go-backend --policy examples/go-backend/mach.architect.json
+  --root examples/go/backend --policy examples/go/backend/mach.architect.json
 node --test verification/go-proof/*.test.mjs
 ```
 

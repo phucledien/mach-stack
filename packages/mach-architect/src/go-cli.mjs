@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { checkGoArchitecture } from "./go.mjs";
+import { checkGoArchitecture } from "../../../languages/go/adapter/architect.mjs";
 
 try {
   const { values } = parseArgs({

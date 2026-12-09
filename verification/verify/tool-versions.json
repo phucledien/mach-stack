@@ -10,7 +10,7 @@
     {
       "id": "go",
       "argv": ["go", "version"],
-      "cwd": "examples/go-backend",
+      "cwd": "examples/go/backend",
       "timeoutMs": 5000
     }
   ]

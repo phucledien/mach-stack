@@ -10,21 +10,21 @@
     {
       "id": "go-build",
       "argv": ["go", "build", "-buildvcs=false", "./..."],
-      "cwd": "examples/go-backend",
+      "cwd": "examples/go/backend",
       "timeoutMs": 120000
     },
     {
       "id": "go-test",
       "argv": ["go", "test", "-buildvcs=false", "./..."],
-      "cwd": "examples/go-backend",
+      "cwd": "examples/go/backend",
       "timeoutMs": 120000
     },
     {
       "id": "go-architecture",
       "argv": [
         "node", "packages/mach-architect/src/go-cli.mjs",
-        "--root", "examples/go-backend",
-        "--policy", "examples/go-backend/mach.architect.json"
+        "--root", "examples/go/backend",
+        "--policy", "examples/go/backend/mach.architect.json"
       ],
       "cwd": ".",
       "timeoutMs": 120000

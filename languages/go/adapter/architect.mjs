@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { createDeclarativeLayerEvaluator } from "./check.mjs";
+import { createDeclarativeLayerEvaluator } from "../../../packages/mach-architect/src/check.mjs";
 
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const localChild = (root, dir) => {

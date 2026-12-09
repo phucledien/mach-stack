@@ -18,7 +18,7 @@
     "test": "cd examples/typescript/ecommerce && bun run test",
     "test:built": "cd examples/typescript/ecommerce && bun run test:built",
     "test:node": "cd examples/typescript/ecommerce && bun run test:node",
-    "verify": "bun run architecture && bun run test:architecture && bun run lint && bun run test && bun run test:node && bun run test:presets && bun run test:create && bun run test:architect && bun run test:verify && bun run test:spec",
+    "verify": "bun run architecture && bun run test:architecture && bun run lint && bun run test && bun run test:node && bun run test:presets && bun run test:create && bun run test:architect && bun run test:verify && bun run test:spec && bun run test:adapters",
     "demo": "cd examples/typescript/ecommerce && bun run demo",
     "demo:bun": "cd examples/typescript/ecommerce && bun run demo:bun",
     "test:architecture": "node --test verification/architecture-fixtures/checker.test.mjs",
@@ -29,7 +29,8 @@
     "architect": "node packages/mach-architect/src/cli.mjs",
     "test:architect": "node --test verification/architect/*.test.mjs",
     "test:verify": "node --test verification/verify/*.test.mjs",
-    "test:spec": "node --test verification/spec/*.test.mjs"
+    "test:spec": "node --test verification/spec/*.test.mjs",
+    "test:adapters": "node --test verification/language-adapters/*.test.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

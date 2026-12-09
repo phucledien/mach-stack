@@ -27,3 +27,38 @@ import { withDoctorProbe } from "./adapters/node/doctor.ts";
 export function doctorProject(root: string, selection: unknown) {
   return withDoctorProbe(root, (probe) => inspectDoctor(builtInLanguages, selection, probe));
 }
+
+import { resolveRequiredVerificationPlan, validateRequiredVerificationPlan } from "@mach-stack/preset-sdk";
+import type { RequiredGatePolicy } from "@mach-stack/preset-sdk";
+
+// Exact reviewed combinations, independent of the generated project's files.
+// New adapter/preset versions or capability sets require a reviewed recipe.
+const requiredGatePolicies: readonly RequiredGatePolicy[] = [
+  {
+    language: "typescript", adapterVersion: "0.1.0",
+    preset: { id: "backend", version: "1.0.0" }, capabilities: [],
+    gates: [
+      { check: "architecture", id: "architecture", argv: ["bun", "run", "architecture"] },
+      { check: "lint", id: "lint", argv: ["bun", "run", "lint"] },
+      { check: "typecheck:tsc", id: "typecheck-tsc", argv: ["bun", "run", "typecheck:tsc"] },
+      { check: "test", id: "test", argv: ["bun", "run", "test"] },
+      { check: "test:node", id: "test-node", argv: ["bun", "run", "test:node"] },
+    ],
+  },
+  {
+    language: "go", adapterVersion: "0.1.0",
+    preset: { id: "backend", version: "1.0.0" }, capabilities: [],
+    gates: [
+      { check: "go-build", id: "go-build", argv: ["go", "build", "-buildvcs=false", "./..."] },
+      { check: "go-test", id: "go-test", argv: ["go", "test", "-buildvcs=false", "./..."] },
+    ],
+  },
+];
+
+export function requiredVerificationPlan(selection: unknown) {
+  return resolveRequiredVerificationPlan(builtInLanguages, requiredGatePolicies, selection);
+}
+
+export function checkRequiredVerificationPlan(expectedSelection: unknown, input: unknown) {
+  return validateRequiredVerificationPlan(builtInLanguages, requiredGatePolicies, expectedSelection, input);
+}

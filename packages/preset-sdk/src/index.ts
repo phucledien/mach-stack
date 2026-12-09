@@ -11,3 +11,5 @@ export { resolveNativeCommandPlan, validateNativeCommandPlan } from "./domain/co
 export type { NativeCommandPlan } from "./domain/command-plan.ts";
 export { inspectDoctor } from "./domain/doctor.ts";
 export type { DoctorTool, DoctorProbeResult, DoctorProbe, DoctorCheck, DoctorReport } from "./domain/doctor.ts";
+export { resolveRequiredVerificationPlan, validateRequiredVerificationPlan } from "./domain/required-plan.ts";
+export type { RequiredGateRecipe, RequiredGatePolicy, RequiredVerificationGate, RequiredVerificationPlan } from "./domain/required-plan.ts";

@@ -1,4 +1,5 @@
 import ts from "@typescript/typescript6";
+import { isBuiltin } from "node:module";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { observeTypeScriptCore } from "./typescript-observer.ts";
@@ -60,6 +61,7 @@ export function observeTypeScript(sourceRoot: string, tsconfig: string | undefin
     ...(options.allowUnobserved ? { allowUnobserved: options.allowUnobserved } : {}),
     relative: (file) => path.relative(root, file).split(path.sep).join("/"),
     resolveImport(specifier, from) {
+      if (isBuiltin(specifier)) return { kind: "external" };
       if (!resolve && !specifier.startsWith(".")) return { kind: "external" };
       if (!resolve) return { kind: "candidate", file: path.resolve(path.dirname(from), specifier.replace(/\.js$/, ".ts")), external: false };
       const result = resolve(specifier, from).resolvedModule;

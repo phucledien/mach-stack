@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, lstatSync, realpathSync } from "node:fs";
 import path from "node:path";
+import { isBuiltin } from "node:module";
 import { createHash } from "node:crypto";
 import { observeTypeScript } from "../../../languages/typescript/adapter/architect.ts";
 import { finding } from "./architecture-types.ts";
@@ -52,7 +53,7 @@ export function checkSelfArchitecture(rootDirectory: string, config: unknown) {
           resolution.file === expected && relative(expected).startsWith("../") === false &&
           lstatSync(expected, { throwIfNoEntry: false })?.isFile() === true && realpathSync(expected) === expected;
       }
-      return specifier.startsWith("node:") || (resolution.kind === "candidate" && resolution.external);
+      return isBuiltin(specifier) || (resolution.kind === "candidate" && resolution.external);
     },
   });
   return evaluateArchitecture(records, graph, policy, false);

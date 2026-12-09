@@ -22,7 +22,8 @@
       "external": [
         "@typescript/typescript6",
         "node:fs",
-        "node:path"
+        "node:path",
+        "node:module"
       ]
     },
     "languages/typescript/adapter/create.ts": {
@@ -124,7 +125,8 @@
       "external": [
         "node:fs",
         "node:path",
-        "node:crypto"
+        "node:crypto",
+        "node:module"
       ]
     },
     "packages/mach-architect/src/self-cli.ts": {

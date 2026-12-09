@@ -76,3 +76,15 @@ test("reviewed cross-package core edge is explicit; invalid role edge cannot be 
   f.config.files[c].role = "native";
   assert.throws(f.check, /invalid cross import/);
 });
+
+test("builtin classification does not depend on installed Node declarations", (t) => {
+  const f = fixture(t);
+  f.add(b, 'import "node:fs"; export const result = 1;');
+  assert.deepEqual(f.check().errors, []);
+  f.add(a, 'import "node:fs"; import "fs"; import "./missing.ts";');
+  const diagnostics = f.check().diagnostics;
+  assert.deepEqual(diagnostics.map(({ code }) => code), ["ARCH-002", "ARCH-002", "ARCH-003"]);
+  f.config.files[b].external.push("node:imaginary-mach-module");
+  f.add(b, 'import "node:imaginary-mach-module";');
+  assert.ok(f.check().diagnostics.some(({ code }) => code === "ARCH-003"));
+});

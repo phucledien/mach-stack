@@ -25,6 +25,30 @@
     {
       "source": "architect",
       "path": "scripts/architecture-core.mjs"
+    },
+    {
+      "source": "architect",
+      "path": "scripts/architecture-core.ts"
+    },
+    {
+      "source": "architect",
+      "path": "scripts/architecture-types.ts"
+    },
+    {
+      "source": "architect",
+      "path": "scripts/policy.ts"
+    },
+    {
+      "source": "architect",
+      "path": "scripts/policy-adapter.mjs"
+    },
+    {
+      "source": "architect",
+      "path": "scripts/typescript-observer.mjs"
+    },
+    {
+      "source": "architect",
+      "path": "scripts/typescript-observer.ts"
     }
   ],
   "checks": [

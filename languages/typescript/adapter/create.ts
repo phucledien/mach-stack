@@ -5,12 +5,20 @@ import type { Artifact } from "../../../packages/preset-sdk/src/compose.ts";
 const templateDir = "languages/typescript/templates";
 const toolchain = { bun: "1.4.5", nodeMajor: 22 };
 const repoFiles = new Set([".gitignore", "biome.json", "LICENSE"]);
+const checkerAssets = new Map([
+  ["scripts/architecture-core.mjs", "packages/mach-architect/src/check.mjs"],
+  ["scripts/architecture-core.ts", "packages/mach-architect/src/architecture-core.ts"],
+  ["scripts/architecture-types.ts", "packages/mach-architect/src/architecture-types.ts"],
+  ["scripts/policy.ts", "packages/mach-architect/src/policy.ts"],
+  ["scripts/policy-adapter.mjs", "packages/mach-architect/src/policy-adapter.mjs"],
+  ["scripts/typescript-observer.mjs", "languages/typescript/adapter/architect.mjs"],
+  ["scripts/typescript-observer.ts", "languages/typescript/adapter/typescript-observer.ts"],
+]);
 const templatePath = (artifact: Artifact): string => {
-  if (
-    artifact.source === "architect" &&
-    artifact.path === "scripts/architecture-core.mjs"
-  ) {
-    return "packages/mach-architect/src/check.mjs";
+  if (artifact.source === "architect") {
+    const file = checkerAssets.get(artifact.path);
+    if (file) return file;
+    throw new Error(`Unknown checker template source for ${artifact.path}`);
   }
   if (artifact.source === "repository" && repoFiles.has(artifact.path))
     return artifact.path;
@@ -30,6 +38,13 @@ const manifests = ["base", "backend"].map(
 const loadCatalog = (readTemplate: TemplateReader): unknown[] =>
   manifests.map((file): unknown => JSON.parse(readTemplate(file)));
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
+
+function rewriteImport(files: Map<string, string>, path: string, original: string, target: string): void {
+  const source = files.get(path);
+  if (source === undefined || source.split(original).length !== 2)
+    throw new Error(`Checker import missing or ambiguous: ${path}`);
+  files.set(path, source.replace(original, target));
+}
 
 function hasScripts(value: unknown): value is Record<string, unknown> & { scripts: Record<string, string> } {
   if (value === null || typeof value !== "object" || Array.isArray(value) || !("scripts" in value)) return false;
@@ -76,6 +91,8 @@ export function plan(name: string, preset: string, validatePaths: PathValidator,
     "mach.lock.json",
   ]);
   const files = new Map(contributions);
+  rewriteImport(files, "scripts/architecture-core.mjs", "../../../languages/typescript/adapter/architect.mjs", "./typescript-observer.mjs");
+  rewriteImport(files, "scripts/typescript-observer.ts", "../../../packages/mach-architect/src/architecture-types.ts", "./architecture-types.ts");
   const wrapper = files.get("scripts/check-architecture.mjs");
   const importSpecifier = '"@mach-stack/architect"';
   if (wrapper === undefined || wrapper.split(importSpecifier).length !== 2)

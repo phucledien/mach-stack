@@ -10,8 +10,8 @@ export type GateResult = PassedGate | FailedGate;
 export type RunReport = { version: 1; status: "passed"; gates: PassedGate[] } |
   { version: 1; status: "failed"; gates: GateResult[] };
 
-// The Node adapter receives the original AbortSignal. Core only observes cancellation.
-export type Cancellation = Readonly<{ aborted: boolean }>;
+// Use the native cancellation contract at the process port. Core only reads aborted.
+export type Cancellation = Readonly<Pick<AbortSignal, "aborted" | "addEventListener" | "removeEventListener">>;
 export type RunOptions = Readonly<{ signal?: Cancellation | undefined }>;
 export type RunGates = (root: string, manifest: unknown, options?: RunOptions) => Promise<RunReport>;
 export type RunnerIO = Readonly<{

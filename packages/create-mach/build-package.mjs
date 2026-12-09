@@ -2,14 +2,14 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { builtInLanguages } from "../preset-sdk/src/built-in-languages.ts";
-import { readTemplate } from "./src/assets.mjs";
-import { planProject, templateInputs } from "./src/generate.mjs";
+import { readTemplate } from "./src/assets.ts";
+import { planProject, templateInputs } from "./src/generate.ts";
 
 const output = process.argv[2];
 if (!output || process.argv.length !== 3 || existsSync(output))
   throw new Error("Pass a new output directory");
 const dir = resolve(output);
-const entrypoint = fileURLToPath(new URL("./src/cli.mjs", import.meta.url));
+const entrypoint = fileURLToPath(new URL("./src/cli.ts", import.meta.url));
 // Validate the catalog and all file contributions through the real planner first.
 for (const { manifest } of builtInLanguages.list()) {
   for (const { id } of manifest.presets) planProject("build-check", id, manifest.id);
@@ -26,7 +26,7 @@ const bundle = await Bun.build({
     {
       name: "embed-reviewed-create-assets",
       setup(build) {
-        build.onResolve({ filter: /^\.\.?\/assets\.mjs$/ }, () => ({
+        build.onResolve({ filter: /^\.\.?\/assets\.ts$/ }, () => ({
           path: "templates",
           namespace: "mach-assets",
         }));

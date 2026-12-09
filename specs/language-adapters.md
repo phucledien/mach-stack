@@ -49,6 +49,10 @@ LANG-007d: Shared layer policy, typed architecture nodes/edges/diagnostics, grap
 
 The next target is all authored tooling logic and native I/O adapters in strict TypeScript, with minimal compatibility/bootstrap/distribution wrappers. After that, enforce Mạch's own architecture through independently reviewed policy and required CI. Keep native application toolchains independent. No new language support is claimed by this refactor.
 
+## Native TypeScript migration (Create and Verify)
+
+LANG-007e1: Create native asset access, exclusive file writing, hashing and CLI, plus Verify native process/stream/signal/timer handling, file descriptor capture, Git execution, profile hashing, tool probing and CLI, are authored in strict TypeScript. Existing .mjs entrypoints re-export or import the typed implementations; packaged Create still emits standalone JavaScript. The root development-only Node 22 declarations are pinned to @types/node 22.19.7 with undici-types 6.21.0. The existing dual compiler gate uses the platform types (no ambient API stubs, no compiler rule relaxation). Frozen lockfile install and all existing tests remain required. Architect/Spec native adapters and build bootstrap remain separate work; generated project dependencies are unchanged.
+
 ## Proposed requirements
 
 LANG-001: Select exactly one supported language and application preset, with explicit versioned compatibility metadata. Resolve capabilities deterministically; reject unknown/unsupported combinations.

@@ -15,7 +15,9 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": [],
+    "types": [
+      "node"
+    ],
     "resolveJsonModule": true
   },
   "include": [

@@ -2,7 +2,7 @@
 
 A standard-library HTTP quote service and a narrow proof that Mach's TypeScript
 and Go dependency readers can share a declarative layer policy. This is a
-checked-in example, not a generated preset.
+checked-in reference used by the [Go backend generator](../../specs/backend-generation.md#go-backend-generation-create-011).
 
 ## Develop with native Go
 

@@ -37,6 +37,10 @@ bun run demo
 
 `make verify` and `make demo` are optional aliases. Runtime dependencies: none. The example places an order, cancels it and prints the resulting outbox events.
 
+To start a standalone project, see [Mach Create](specs/backend-generation.md).
+TypeScript is the default; `--lang go` generates a backend with native
+`go build` / `go test` CI and no Node or Bun dependency in the Go project.
+
 ## Architecture
 
 ```mermaid

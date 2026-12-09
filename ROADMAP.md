@@ -66,7 +66,7 @@ The reference starter exists on main. The technical exit gate was verified on co
 See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contract](specs/language-adapters.md). This is a prerequisite for extending Create, Architect and Verify, not a new runtime framework.
 
 - [x] Verify physical migration on the full Node 22/24 and Go CI matrix, including packed generator parity and clean lockfile. [PR #27 verification](https://github.com/phucledien/mach-stack/actions/runs/48203431003) passed all three jobs before squash merge.
-- [ ] Formalize versioned language/adapter identity and supported preset/capability combinations in manifests; preserve the default TypeScript invocation and fail closed on unsupported combinations. First slice: [built-in metadata v1](specs/language-adapters.md#built-in-metadata-contract-v1-first-slice) validates both planners and rejects unsupported selections; generalized composition and registry extraction remain open.
+- [ ] Formalize versioned language/adapter identity and supported preset/capability combinations in manifests; preserve the default TypeScript invocation and fail closed on unsupported combinations. First slice: [built-in metadata v1](specs/language-adapters.md#built-in-metadata-contract-v1-first-slice) validates both planners and rejects unsupported selections; [trusted registry](specs/language-adapters.md#trusted-language-registry-second-slice) centralizes deterministic selection in the second slice. Generalized capability composition and integration remain open.
 - [ ] Separate native dependency observation from shared policy evaluation; retain TypeScript-specific checks and document Go coverage gaps.
 - [ ] Define versioned adapter conformance fixtures, gate discovery, native toolchain constraints and diagnostic normalization.
 - [ ] Define a single command registry for setup/dev/build/fmt/lint/test and generated CI; required verification must derive from trusted policy, not a worker-editable command alone.
@@ -75,8 +75,8 @@ See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contrac
 
 ### Implementation order
 
-1. Built-in adapter metadata schema, validation and conformance (candidate in this change; full CI required).
-2. Extract the trusted built-in registry and deterministic selection from Create.
+1. Built-in adapter metadata schema, validation and conformance ([PR #28](https://github.com/phucledien/mach-stack/pull/28), [all three CI jobs passed](https://github.com/phucledien/mach-stack/actions/runs/48204503625)).
+2. Extract the trusted built-in registry and deterministic selection from Create (candidate in this change; full CI required).
 3. Implement the universal native command registry and doctor (without executing untrusted config).
 4. Separate TypeScript dependency observation from shared architecture policy.
 5. Resolve required verification gates from independent policy and selected language/preset/capabilities.

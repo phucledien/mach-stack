@@ -1,8 +1,11 @@
+import { builtInLanguages } from "../../preset-sdk/src/built-in-languages.mjs";
 import { generateProject } from "./generate.mjs";
 
 const args = process.argv.slice(2);
-const usage =
-  "Usage: create-mach <name> --preset backend [--lang typescript|go]";
+const catalog = builtInLanguages.list().map(({ manifest }) => manifest);
+const languageIds = catalog.map(({ id }) => id).join("|");
+const presetIds = [...new Set(catalog.flatMap(({ presets }) => presets.map(({ id }) => id)))].sort().join("|");
+const usage = `Usage: create-mach <name> --preset ${presetIds} [--lang ${languageIds}]`;
 if (args.length === 1 && ["--help", "-h"].includes(args[0])) {
   console.log(usage);
 } else if (

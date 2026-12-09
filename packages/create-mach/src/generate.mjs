@@ -8,18 +8,9 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { segments } from "./paths.mjs";
-import { selectAdapterPreset } from "../../preset-sdk/src/language-adapter.mjs";
-import goManifest from "../../../languages/go/adapter/manifest.json" with { type: "json" };
-import tsManifest from "../../../languages/typescript/adapter/manifest.json" with { type: "json" };
-
+import { builtInLanguages } from "../../preset-sdk/src/built-in-languages.mjs";
 import { readTemplate } from "./assets.mjs";
-import * as go from "../../../languages/go/adapter/create.mjs";
-import * as typescript from "../../../languages/typescript/adapter/create.mjs";
 
-const languages = new Map([
-  ["typescript", { planner: typescript, manifest: tsManifest }],
-  ["go", { planner: go, manifest: goManifest }],
-]);
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const portableName = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const reserved = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;
@@ -48,11 +39,11 @@ export function validatePaths(paths) {
 
 export function templateInputs() {
   return [
-    ...new Set([...languages.values()].flatMap(({ planner }) => planner.assets(readTemplate))),
+    ...new Set(builtInLanguages.list().flatMap(({ planner }) => planner.assets(readTemplate))),
   ].sort();
 }
 
-export function planProject(name, preset, language = "typescript") {
+export function planProject(name, preset, language = builtInLanguages.defaultLanguage) {
   if (
     typeof name !== "string" ||
     name.length > 64 ||
@@ -63,10 +54,7 @@ export function planProject(name, preset, language = "typescript") {
     throw new Error(
       "Use a lowercase kebab-case project name (max 64 characters)",
     );
-  const adapter = languages.get(language);
-  if (!adapter) throw new Error("Unsupported language; use typescript or go");
-  const { planner, manifest } = adapter;
-  selectAdapterPreset(manifest, language, preset);
+  const { planner } = builtInLanguages.resolve({ language, preset });
   const {
     files,
     presets,

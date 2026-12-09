@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { builtInLanguages } from "../preset-sdk/src/built-in-languages.mjs";
 import { readTemplate } from "./src/assets.mjs";
 import { planProject, templateInputs } from "./src/generate.mjs";
 
@@ -10,8 +11,9 @@ if (!output || process.argv.length !== 3 || existsSync(output))
 const dir = resolve(output);
 const entrypoint = fileURLToPath(new URL("./src/cli.mjs", import.meta.url));
 // Validate the catalog and all file contributions through the real planner first.
-planProject("build-check", "backend");
-planProject("build-check", "backend", "go");
+for (const { manifest } of builtInLanguages.list()) {
+  for (const { id } of manifest.presets) planProject("build-check", id, manifest.id);
+}
 const inputs = templateInputs();
 const embedded = Object.fromEntries(
   inputs.map((path) => [path, readTemplate(path)]),

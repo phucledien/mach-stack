@@ -19,7 +19,15 @@ LANG-005a: Conformance checks validate both manifests, reject malformed and inco
 
 Toolchain constraints describe project requirements, not runtime probes. Commands are metadata, not a universal command runner; only commands already available for the preset are listed. TypeScript has no dev server; Go is a standard-library example and has no setup/lint command declared. Go's architecture proof still needs the checkout-local Node CLI and is not a generated CI gate. Empty capability arrays mean no capability is supported yet. Generated checks are descriptive inventory, not independent authorization to weaken required verification.
 
-The registry extraction, common preset composition, command runner, required-gate policy resolution, native observation protocol and standalone distribution remain separate steps. No new packages or dependencies are introduced.
+Common preset composition, command runner, required-gate policy resolution, native observation protocol and standalone distribution remain separate steps. No new packages or dependencies are introduced.
+
+## Trusted language registry (second slice)
+
+LANG-001b: The pure [registry](../packages/preset-sdk/src/language-registry.mjs) validates all 1–32 registrations before exposing a catalog, rejects duplicate language IDs (including different versions), missing planner functions and an unregistered default. It snapshots JSON metadata and planner function references; returned descriptors are frozen. Enumeration is ordered by language ID regardless of registration order. Resolution selects a registered language (default: TypeScript), optionally checks an exact adapter version, and validates preset/capability compatibility. No remote discovery, semver ranges, multi-version selection, command execution or planner invocation occurs during registration or resolution.
+
+The [built-in catalog](../packages/preset-sdk/src/built-in-languages.mjs) is the single statically imported composition root for the two reviewed planners. Create resolves through it before generation; template collection, package preflight and CLI help derive from its inventory. A new reviewed implementation adds a catalog entry without changing the registry or generator algorithms. The public invocation and generated configuration/lockfile formats are unchanged; help enumerates IDs in sorted order. Registry metadata is not a security sandbox or proof of supported behavior. The exact-version selection is internal until a public CLI/lock policy is implemented.
+
+LANG-005b: Registry conformance covers deterministic enumeration, default/exact-version selection, an additional synthetic registration, immutable snapshots, malformed and conflicting catalogs, unsupported selections and actual generated preset parity. It runs under the existing `bun run test:adapters` gate. Full CI also verifies the offline packed CLI, generated projects and native Go proof.
 
 ## Proposed requirements
 

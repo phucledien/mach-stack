@@ -191,6 +191,15 @@
         "ajv",
         "../../../../protocols/language-adapter.schema.json"
       ]
+    },
+    "packages/create-mach/src/adapters/node/doctor.ts": {
+      "role": "native",
+      "external": [
+        "node:child_process",
+        "node:fs",
+        "node:os",
+        "node:path"
+      ]
     }
   },
   "crossImports": [
@@ -249,6 +258,10 @@
     {
       "from": "languages/typescript/adapter/typescript-observer.ts",
       "to": "packages/mach-architect/src/index.ts"
+    },
+    {
+      "from": "packages/create-mach/src/adapters/node/doctor.ts",
+      "to": "packages/preset-sdk/src/index.ts"
     }
   ],
   "structured": [

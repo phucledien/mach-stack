@@ -78,8 +78,8 @@ See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contrac
 1. Built-in adapter metadata schema, validation and conformance ([PR #28](https://github.com/phucledien/mach-stack/pull/28), [all three CI jobs passed](https://github.com/phucledien/mach-stack/actions/runs/48204503625)).
 2. Extract the trusted built-in registry and deterministic selection from Create ([PR #29](https://github.com/phucledien/mach-stack/pull/29), [CI passed](https://github.com/phucledien/mach-stack/actions/runs/48207505373)).
 3. Before expanding the tooling, migrate core JavaScript to strict TypeScript in verified subsystem slices (see below).
-4. Implement the universal native command registry and doctor (without executing untrusted config).
-5. Complete the shared policy protocol (versioned observations, explicit coverage, safe policy composition and conformance; native dependency observation already decoupled in Slice D).
+4. Complete the shared policy protocol (versioned observations, explicit coverage, safe policy composition and conformance; native dependency observation already decoupled in Slice D).
+5. Implement the universal native command registry and doctor (without executing untrusted config).
 6. Resolve required verification gates from independent policy and selected language/preset/capabilities.
 7. Unified CLI and cross-language conformance; standalone distribution is a separate release gate.
 
@@ -90,8 +90,8 @@ See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contrac
 - [x] Slice C: Mach Verify typed runner/result orchestration, profile resolution, receipt issuance/checking, artifact selection and budgets, tool observations and local-scope policy. Node process/filesystem/Git/hash adapters retain native I/O. [PR #32 CI](https://github.com/phucledien/mach-stack/actions/runs/48210558911) passed; merged into main.
 - [x] Slice D: Mach Architect typed shared policy, evaluation/cycle graph, diagnostics, baseline, TypeScript observation orchestration and Go package observation. Split native AST/Go discovery and hash/encoding adapters. Standalone TS checker now ships its reviewed modules together. [PR #33 CI](https://github.com/phucledien/mach-stack/actions/runs/48212206869) passed; merged into main.
 - [ ] Slice E: migrate native Node I/O adapters and CLI authored source to strict TypeScript, including filesystem, process, Git, crypto and compiler adapters. Adopt real platform typings; retain .mjs only for necessary compatibility wrappers, bootstrap or compiled distribution, not untyped core/native logic.
-  - [ ] E1: Create and Verify native implementations and CLI, pinned Node 22 typings, strict compiler gate and existing compatibility entrypoints (candidate; full CI required).
-  - [ ] E2: Architect and Spec native adapters and CLI, typed TS compiler traversal and generated-checker packaging; review remaining bootstrap scripts.
+  - [x] E1: Create and Verify native implementations and CLI, pinned Node 22 typings, strict compiler gate and existing compatibility entrypoints. [PR #34 CI](https://github.com/phucledien/mach-stack/actions/runs/48215113129) passed; merged into main.
+  - [ ] E2: Architect and Spec native adapters and CLI, typed TS compiler traversal and generated-checker packaging (candidate; full CI required). Build/package/benchmark bootstrap scripts remain explicit exceptions; review during Slice G.
 - [ ] Slice F: dogfood Mach architecture on its own tooling; define explicit public APIs and dependency/purity/composition rules, add positive/negative controls and required self-architecture CI. Treat compiler/third-party allowlists and existing debt explicitly; no claim of proof of purity.
 - [ ] Slice G: consolidate strict tooling tsconfigs, package APIs, compatibility and distribution build. Require full authored tooling typecheck in CI. No blanket any, @ts-nocheck or extension-only renames. Keep runtime schemas and existing verification gates; bootstrap scripts and test harnesses may remain .mjs.
 

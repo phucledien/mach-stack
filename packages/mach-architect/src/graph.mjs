@@ -1,4 +1,2 @@
-import { formatGraphCore } from "./graph.ts";
-export function formatGraph(graph, format) {
-  return formatGraphCore(graph, format, (text) => Buffer.from(text));
-}
+// Compatibility entrypoint.
+export { formatGraph } from "./node-graph.ts";

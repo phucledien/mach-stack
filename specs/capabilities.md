@@ -100,3 +100,7 @@ mach verify
 ```
 
 The add/upgrade/remove command must not imply automatic owner approval; the P4 authorization mechanism decides eligibility. Exact flags and transport are deferred to the relevant slice.
+
+## Contract transition integration (P5)
+
+Capability lifecycle uses [CONTRACT-001/002](contract-transitions.md) for semantic diff, independently approved transition identity, old/new obligations and activation. Ordinary project spec/rule changes use the same mechanism. P4c/d reserve fail-closed identity integration; no implemented transition authorization is claimed.

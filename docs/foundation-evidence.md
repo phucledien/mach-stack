@@ -17,17 +17,17 @@ The technical foundation exit gate passed for the cited revision; expanded lint/
 
 ## Polyglot foundation exit
 
-The verified baseline for the consolidated package interfaces is main revision [b7efa19](https://github.com/phucledien/mach-stack/commit/b7efa197682bee1e10a7ef5aa2c02e74d5d89350), squash-merged PR #40. [Verify run 48226125108](https://github.com/phucledien/mach-stack/actions/runs/48226125108) passed Node 22, Node 24 and Go compatibility. The merged source tree matches the tested PR tree. This evidence applies to G1, not the G2 candidate below.
+The verified baseline for the consolidated package interfaces is main revision [b7efa19](https://github.com/phucledien/mach-stack/commit/b7efa197682bee1e10a7ef5aa2c02e74d5d89350), squash-merged PR #40. [Verify run 48226125108](https://github.com/phucledien/mach-stack/actions/runs/48226125108) passed Node 22, Node 24 and Go compatibility. The merged source tree matches the tested PR tree. G1 evidence is superseded for the foundation exit by [PR #41 CI 48227531152](https://github.com/phucledien/mach-stack/actions/runs/48227531152): all three jobs passed; both Node lanes built and checksum-verified Create archives and uploaded artifacts. Squash-merged main [0b73132](https://github.com/phucledien/mach-stack/commit/0b73132a168722803844c887df7171e3719fdae3) has the exact tested source tree. A–G foundation scope is complete.
 
 | Exit criterion | Verification |
 | --- | --- |
 | Strict typed tooling and native boundaries | Dual compiler gate; explicit Node platform declarations |
 | Structural architecture and named APIs | Self-architecture, real graph assertions, export-boundary and negative fixtures |
 | Portable generation | TS and Go generated fixtures, frozen TS install, native Go build/test, packed Create parity |
-| Reviewed JavaScript compatibility | G2 candidate: exact wrapper export/target inventory, reviewed bootstrap and test exceptions |
-| Complete tooling compiler inventory | G2 candidate: compare repository non-application TS files against canonical compiler inventory |
-| Inspectable Create distribution | G2 candidate: build archive, exact packed file inventory, no runtime dependencies, SHA-256, Git revision and tool versions; offline install and generator parity |
-| CI evidence | G2 candidate: checksum-verified Create archive and manifest uploaded on both Node lanes |
+| Reviewed JavaScript compatibility | G2 verified: exact wrapper export/target inventory, reviewed bootstrap and test exceptions |
+| Complete tooling compiler inventory | G2 verified: compare repository non-application TS files against canonical compiler inventory |
+| Inspectable Create distribution | G2 verified: build archive, exact packed file inventory, no runtime dependencies, SHA-256, Git revision and tool versions; offline install and generator parity |
+| CI evidence | G2 verified: checksum-verified Create archive and manifest uploaded on both Node lanes |
 
 ### Reproduce the G2 distribution
 
@@ -45,4 +45,4 @@ Choose a new output directory outside the checkout. The output is an npm-install
 
 ### Explicitly deferred
 
-The full standalone Mach executable (all commands, without Node/Bun on generated non-JS projects), signed release provenance, external package publication, independent verification policy protection and OS/architecture release matrix remain product/release work. The Bun-specific packager, historical benchmark and source-owned example build/launch scripts remain reviewed JavaScript exceptions. Tests remain JavaScript harnesses. G2 adds a typed distribution bootstrap and includes it in the canonical tooling typecheck. No claim is made that Go purity or all possible side effects are checked. No new CI pass is claimed until this candidate is verified.
+The full standalone Mach executable (all commands, without Node/Bun on generated non-JS projects), signed release provenance, external package publication, independent verification policy protection and OS/architecture release matrix remain product/release work. The Bun-specific packager, historical benchmark and source-owned example build/launch scripts remain reviewed JavaScript exceptions. Tests remain JavaScript harnesses. G2 adds a typed distribution bootstrap and includes it in the canonical tooling typecheck. No claim is made that Go purity or all possible side effects are checked. G2 CI is verified on the revision above; later changes require their own verification.

@@ -4,7 +4,7 @@
 >
 > Designed for humans. Built with agents. Verified by machines.
 
-Status: proposed roadmap · December 9, 2026
+Status: foundation complete; product development next · December 9, 2026
 
 ## Vision
 
@@ -27,6 +27,49 @@ flowchart TD
     R --> E[Continuous improvement]
     E --> S
 ```
+
+## Current state and next task
+
+**Verified foundation baseline:** [main `0b73132`](https://github.com/phucledien/mach-stack/commit/0b73132a168722803844c887df7171e3719fdae3), PR #41. [CI 48227531152](https://github.com/phucledien/mach-stack/actions/runs/48227531152) passed all three jobs (Node 22, Node 24, Go); the squash-merged tree matches the tested PR tree. Both Node lanes built, checksum-verified and uploaded Create archives. See [foundation evidence](docs/foundation-evidence.md#polyglot-foundation-exit). This is evidence for that tree, not every subsequent change.
+
+**Foundation A–G is closed.** Keep existing architecture and verification gates. Do not reopen broad refactoring without a concrete product blocker.
+
+| Product area | Status on baseline | Remaining |
+|---|---|---|
+| Foundation | Verified complete for agreed scope | Maintain gates; broader lint/format policy separate |
+| Create | Built-in TS and Go generation, local Create archive verified | General capability composition, module generation, public distribution |
+| Architect | Checkout-local TS checker, declarative policy, baseline and graphs verified; narrow Go proof | Shared versioned protocol, coverage guarantees, distribution |
+| Verify | Checkout-local runner, profiles, receipts, local scope verified | Trusted automatic gate plans, independent merge protection, unified CLI |
+| Spec | Versioned requirement and mapping validation verified | Coverage/diff, revision invalidation, workflow integration |
+| Harness | Task template/guidance only | Executable task/context/scope/repair contracts |
+
+### Product execution order (authoritative next work)
+
+Each item is planned unless explicitly marked implemented. The release sections below retain detailed goals and exit gates; version labels are targets, not published releases.
+
+| ID | Milestone | Implemented / starting point | Remaining and acceptance criteria | Evidence |
+|---|---|---|---|---|
+| P1 | Shared Policy Protocol — **NEXT** | Pure evaluator, normalized TS/Go observations, typed public API | Versioned schema + runtime validation; explicit analysis capabilities/coverage; deterministic non-weakening policy composition; required unsupported rules fail closed; TS/Go conformance and negative fixtures | [Architect](specs/architect-core.md), [language contract](specs/language-adapters.md); new protocol not verified yet |
+| P2 | Universal Command Registry & doctor | Built-in language manifests and trusted registry | Typed command plans, native toolchain prerequisites, safe argv/cwd, doctor without untrusted execution, TS/Go fixtures | [Language contract](specs/language-adapters.md); execution integration pending |
+| P3 | Required gates & unified CLI | Separate Create/Spec/Architect/Verify entrypoints | Resolve required gates independently of worker config; connect create/setup/doctor/dev/build/test/architect/spec/verify; compatibility and generated-project E2E | [Verify runner](specs/verify-runner.md); unified CLI pending |
+| P4 | Protected Verification & public MVP | Local revision-bound receipt, policy/plan/input evidence | Independently reviewed trusted policy/verifier and required checks; adversarial bypass tests; release packaging and supported toolchain matrix | [Verify evidence](docs/verify-mvp-evidence.md); no configured protection or signed provenance claimed |
+| P5 | Composable capabilities & Spec traceability | Preset resolver and explicit requirement-to-check mapping | PostgreSQL/property testing first; safe composition, ownership/dry-run, real infrastructure checks; coverage/diff and revision invalidation | [Preset resolution](specs/preset-resolution.md), [Spec](specs/mach-spec.md); new combinations pending |
+| P6 | Application presets | Backend reference implementations | Mature HTTP backend, Next.js, Worker; independent generated CI and documented compatibility | No claims for untested presets |
+| P7 | Mach Harness | Agent guidance and task template | Model-agnostic task/scope/context/evidence APIs, repair loop and risk approval; external integration E2E | Template only |
+| P8 | Language expansion and stable release | TypeScript primary; narrow Go proof | Go first-class, then Rust/Swift one at a time; pinned standalone distribution without JS runtime for non-JS projects; security review and adoption | No Rust/Swift support claimed |
+
+P4 protection design can be specified alongside P1–P3, but do not claim protected unattended merges until independently configured and tested. General capability/preset expansion follows the MVP prerequisites. Broader formatting enforcement, dependency-aware CI and benchmarks remain separate work, not excuses for another foundation rewrite.
+
+### Next implementation slice: P1a — versioned observation contract
+
+**Status:** planned, not implemented. Start here in a new session. Read [AGENTS](AGENTS.md), [language adapters](specs/language-adapters.md), [Architect](specs/architect-core.md), [self-architecture](specs/self-architecture.md) and inspect `packages/mach-architect/src/domain/architecture-types.ts`, `architecture-core.ts`, `policy.ts`, `languages/typescript/adapter/`, `languages/go/adapter/`, and `protocols/`.
+
+- Design a small versioned, JSON-compatible observation envelope with language/adapter identity, normalized nodes/edges/diagnostics, explicit supported analyses and coverage. Validate unknown input before evaluation; reject unknown versions, malformed identities, dangling references and inconsistent coverage.
+- Define required-analysis semantics: an unsupported, incomplete or failed required analysis cannot produce a passing verification. Preserve TS-specific purity/import checks; Go package graph does not claim purity, all test/build-tag coverage or TS equivalence.
+- Deliver P1a as a reviewable schema/type/validation slice with positive/negative conformance fixtures. Preserve current checker behavior, diagnostic IDs, policy fingerprints, generated TS checker and native Go proof. Do not silently change existing policies or widen allowlists. P1b integrates observers with the contract; P1c composes policies deterministically without weakening base requirements. Do not mark P1 complete after schema alone.
+- Acceptance: new runtime and compile-time negative tests, existing full verification on Node 22/24, native Go CI, packed-generator parity, frozen unchanged lockfile unless a reviewed dependency change is necessary. Report actual CI evidence and limitations. No new language, command registry, generalized plugin loading or CLI rewrite in P1a.
+
+Handoff rule: inspect live main and open PRs first, follow the first incomplete product slice, update this roadmap and evidence in reviewed changes, and merge only the verified head. No previous chat is required.
 
 ## Release plan
 
@@ -77,7 +120,7 @@ See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contrac
 
 1. Built-in adapter metadata schema, validation and conformance ([PR #28](https://github.com/phucledien/mach-stack/pull/28), [all three CI jobs passed](https://github.com/phucledien/mach-stack/actions/runs/48204503625)).
 2. Extract the trusted built-in registry and deterministic selection from Create ([PR #29](https://github.com/phucledien/mach-stack/pull/29), [CI passed](https://github.com/phucledien/mach-stack/actions/runs/48207505373)).
-3. Before expanding the tooling, migrate core JavaScript to strict TypeScript in verified subsystem slices (see below).
+3. Strict TypeScript foundation, structural self-enforcement, exports and distribution audit — complete (Slices A–G below).
 4. Complete the shared policy protocol (versioned observations, explicit coverage, safe policy composition and conformance; native dependency observation already decoupled in Slice D).
 5. Implement the universal native command registry and doctor (without executing untrusted config).
 6. Resolve required verification gates from independent policy and selected language/preset/capabilities.
@@ -93,7 +136,7 @@ See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contrac
   - [x] E1: Create and Verify native implementations and CLI, pinned Node 22 typings, strict compiler gate and existing compatibility entrypoints. [PR #34 CI](https://github.com/phucledien/mach-stack/actions/runs/48215113129) passed; merged into main.
   - [x] E2: Architect and Spec native adapters and CLI, typed TS compiler traversal and generated-checker packaging. [PR #35 CI](https://github.com/phucledien/mach-stack/actions/runs/48218048559) passed; merged into main. Build/package/benchmark bootstrap scripts remain explicit exceptions; review during Slice G.
 - [x] Slice F: dogfood Mach architecture on its own tooling. F1: [self-architecture policy](specs/self-architecture.md), exact source inventory, role/cross-package import checks, native import allowlist, purity heuristics, cycles and compatibility wrapper checks in full CI. [PR #36 CI](https://github.com/phucledien/mach-stack/actions/runs/48222839226) passed; merged. F2a: Verify structural zones, typed ports and pure public source facade. [PR #37 CI](https://github.com/phucledien/mach-stack/actions/runs/48223423423) passed; merged. F2b: Create and Preset SDK structural boundaries, pure SDK API and concrete catalog in Create wiring. [PR #38 CI](https://github.com/phucledien/mach-stack/actions/runs/48224864617) passed; merged. F2c: Architect and Spec structural zones, pure observer contracts, isolated native file readers and generated-checker layout. [PR #39 CI](https://github.com/phucledien/mach-stack/actions/runs/48225475361) passed; merged. Package export maps are Slice G. No baseline suppression or claim of proof of purity.
-- [ ] Slice G: consolidate strict tooling tsconfigs, package APIs, compatibility and distribution build. G1: explicit workspace export maps, named public imports, a canonical tooling tsconfig and export-boundary controls. [PR #40 CI](https://github.com/phucledien/mach-stack/actions/runs/48226125108) passed; merged. G2: [foundation exit audit](docs/foundation-evidence.md#polyglot-foundation-exit), explicit compatibility inventory, full tooling compiler coverage, revision-bound Create archive and CI artifact (candidate; full CI required). Unified standalone Mach distribution remains a separate release gate; no new language support. Require full authored tooling typecheck in CI. No blanket any, @ts-nocheck or extension-only renames. Keep runtime schemas and existing verification gates; bootstrap scripts and test harnesses may remain .mjs.
+- [x] Slice G: consolidate strict tooling tsconfigs, package APIs, compatibility and distribution build. G1: explicit workspace export maps, named public imports, a canonical tooling tsconfig and export-boundary controls. [PR #40 CI](https://github.com/phucledien/mach-stack/actions/runs/48226125108) passed; merged. G2: [foundation exit audit](docs/foundation-evidence.md#polyglot-foundation-exit), explicit compatibility inventory, full tooling compiler coverage, revision-bound Create archive and CI artifact. [PR #41 CI](https://github.com/phucledien/mach-stack/actions/runs/48227531152) passed; squash-merged at `0b73132`. Unified standalone Mach distribution remains a separate release gate; no new language support. Require full authored tooling typecheck in CI. No blanket any, @ts-nocheck or extension-only renames. Keep runtime schemas and existing verification gates; bootstrap scripts and test harnesses may remain .mjs.
 
 **Exit gate:** source-owned standalone TypeScript and Go projects can be generated, built and independently verified; language-specific coverage and tool prerequisites are published. No weakening of existing gates.
 
@@ -101,16 +144,18 @@ See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contrac
 
 **Goal:** turn the starter into a deterministic project generator.
 
-The workspace candidate moves the reference app to `examples/typescript/ecommerce` without changing its behavior or root commands. First resolver slice: [preset resolution contract](specs/preset-resolution.md) and pure resolver under `packages/preset-sdk/src`. The [built-in backend candidate](specs/backend-generation.md) exercises a checkout-local CLI and a generated project smoke test. Built-in manifests are validated against a versioned schema and compose files and required verification checks. A local npm tarball carries the reviewed templates and runs outside the checkout. Public distribution, general capability templates and module generation remain open. Do not mark the milestone complete until the exit gate passes.
+**Status: implemented core, public release pending.** The workspace migration moved the reference app to `examples/typescript/ecommerce` without changing its behavior or root commands. First resolver slice: [preset resolution contract](specs/preset-resolution.md) and pure resolver under `packages/preset-sdk/src`. The [built-in backend implementation](specs/backend-generation.md) exercises a checkout-local CLI and a generated project smoke test. Built-in manifests are validated against a versioned schema and compose files and required verification checks. A checksum-verified local npm tarball carries the reviewed templates and runs outside the checkout (PR #41 evidence above). Public distribution, general capability templates and module generation remain open. Do not mark the milestone complete until the exit gate passes.
 
-- [ ] Migrate to a Bun workspace monorepo; retain the current application in `examples/typescript/ecommerce` and preserve its tests.
-- [ ] Define versioned preset and capability manifests with JSON Schema validation.
-- [ ] Resolve dependency DAGs in stable order; reject cycles, missing dependencies, incompatible versions and conflicts.
-- [ ] Generate files deterministically; protect against path traversal, symlink escapes, unexpected overwrites and untrusted executable templates.
-- [ ] Implement base architecture and backend application preset.
-- [ ] Write `mach.config.json` and `mach.lock.json` with resolved versions and artifact hashes.
-- [ ] Provide non-interactive CLI options; add interactive prompts and module archetypes after the core works.
-- [ ] Test generator repeatability, conflict handling and clean generated-project builds.
+- [x] Migrate to a Bun workspace monorepo; retain the current application in `examples/typescript/ecommerce` and preserve its tests.
+- [x] Define and validate versioned built-in preset manifests.
+- [ ] Generalize capability manifests and supported composition (P5).
+- [x] Resolve dependency DAGs in stable order; reject cycles, missing dependencies, incompatible versions and conflicts.
+- [x] Generate files deterministically; protect against path traversal, symlink escapes, unexpected overwrites and untrusted executable templates.
+- [x] Implement base architecture and backend application preset.
+- [x] Write `mach.config.json` and `mach.lock.json` with resolved versions and artifact hashes.
+- [x] Provide non-interactive Create CLI options for name, language and preset.
+- [ ] Add interactive prompts and module archetypes after the core works.
+- [x] Test generator repeatability, conflict handling and clean generated-project builds.
 
 Proposed commands:
 
@@ -145,16 +190,19 @@ Each preset declares its ID, version, kind, dependencies, compatibility, generat
 
 **Goal:** make architecture enforcement reusable independently of project generation.
 
-The [extraction candidate](specs/architect-core.md) exposes the starter checker and a JSON graph for an explicit source root. Compiler-aware resolution is opt-in through an explicit tsconfig. Declarative layer rules, reviewed baselines and a narrow Go package-graph proof exist; a stable adapter protocol remains open.
+**Status: implemented checkout-local core; stable cross-language protocol and distribution pending.** The [checker](specs/architect-core.md) exposes the starter checker and a JSON graph for an explicit source root. Compiler-aware resolution is opt-in through an explicit tsconfig. Declarative layer rules, reviewed baselines and a narrow Go package-graph proof exist; a stable adapter protocol remains open.
 
-- [ ] Extract the architecture checker into a standalone package.
-- [ ] Resolve TypeScript imports/exports, aliases, re-exports and applicable type-only/runtime edges using compiler-aware resolution.
-- [ ] Implement cycle detection, public module boundaries, composition-only wiring and declarative layer rules.
-- [ ] Add conservative checks for known impurity patterns; explicitly document unsupported dynamic cases.
-- [ ] Emit stable diagnostic IDs, locations, policy references and remediation hints in text and JSON.
-- [ ] Export dependency graphs as JSON, Mermaid and DOT.
-- [ ] Support non-destructive adoption and a reviewed architecture-debt baseline for existing repositories.
-- [ ] Add positive, negative and adversarial fixtures per rule.
+- [x] Extract reusable private workspace checker package with a pure core API and native adapters.
+- [ ] Publish/distribute a supported standalone checker (P4/P8).
+- [x] Resolve TypeScript imports/exports, aliases, re-exports and applicable type-only/runtime edges using compiler-aware resolution.
+- [x] Implement cycle detection, public module boundaries, composition-only wiring and declarative layer rules.
+- [x] Add conservative checks for known impurity patterns; explicitly document unsupported dynamic cases.
+- [x] Emit diagnostic IDs and locations in JSON/text, with policy/remediation explanations via explain.
+- [ ] Normalize diagnostic coverage and contract across adapters (P1).
+- [x] Export dependency graphs as JSON, Mermaid and DOT.
+- [x] Support non-destructive adoption and a reviewed architecture-debt baseline for existing repositories.
+- [x] Add positive/negative fixtures for implemented checker rules and baselines.
+- [ ] Extend adversarial and cross-language conformance coverage (P1/P4).
 
 ```sh
 mach architect check
@@ -170,7 +218,7 @@ mach init --existing
 
 **Goal:** unify deterministic verification tools and produce revision-bound evidence.
 
-The [checkout-local candidate evidence](docs/verify-mvp-evidence.md) covers a generated TypeScript backend outside the source tree, a clean pinned receipt, a compiler-legal architecture violation rejected by Verify, stale-receipt rejection, and the reference Go strict proof. Public distribution and automatic preset integration remain open.
+**Status: implemented checkout-local verification core; public MVP pending.** The [checkout-local evidence](docs/verify-mvp-evidence.md) covers a generated TypeScript backend outside the source tree, a clean pinned receipt, a compiler-legal architecture violation rejected by Verify, stale-receipt rejection, and the reference Go strict proof. Public distribution and automatic preset integration remain open.
 
 - [x] Define a versioned verification protocol and gate configuration.
 - [x] Run configured tools with explicit exit codes, timeouts, cancellation, log capture and bounded output.
@@ -208,11 +256,14 @@ mach evidence export
 
 ## v0.5 — Mach Spec
 
+**Status:** implemented schema and mapping validation; traceability lifecycle pending.
+
 **Goal:** link approved requirements and invariants to executable checks without replacing existing specification authoring tools.
 
 - [x] Define a lightweight, versioned requirement/invariant schema and stable IDs; [validate Orders from a checkout](specs/mach-spec.md).
 - [x] Map requirements to test IDs and verification gates using [explicit catalogs and mappings](specs/mach-spec.md#requirement-to-check-links).
-- [ ] Validate references, duplicate IDs, missing mappings and critical requirement revisions.
+- [x] Validate references, duplicate IDs and missing mappings in complete mode.
+- [ ] Validate critical requirement revisions and stale mapping/evidence (P5).
 - [ ] Generate a traceability coverage report and requirement diff.
 - [ ] Invalidate related evidence when requirements, implementation or verification configuration change; default conservatively if impact cannot be determined.
 - [ ] Document integration with external spec-driven workflows such as Spec Kit and OpenSpec.
@@ -324,7 +375,7 @@ mach-stack/
 ├── packages/
 │   ├── create-mach/          # shared generation and asset I/O
 │   ├── preset-sdk/           # manifest resolution and composition
-│   ├── mach-architect/       # shared policy/CLI; TS scanner extraction pending
+│   ├── mach-architect/       # shared pure policy, native adapters and CLI
 │   ├── mach-verify/          # shared gate runner and evidence
 │   ├── mach-spec/            # requirements and traceability
 │   ├── cli/                 # later: unified public CLI
@@ -341,8 +392,8 @@ mach-stack/
 │   │   └── capabilities/    # later
 │   ├── rust/                # later
 │   └── swift/               # later
-├── protocols/               # contract index; schema consolidation later
-├── policies/                # policy ownership index; shared policy files later
+├── protocols/               # contract schemas; observation protocol next
+├── policies/                # self-architecture and compatibility policy; shared composition next
 ├── examples/
 │   ├── typescript/ecommerce/
 │   └── go/backend/

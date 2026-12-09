@@ -4,7 +4,7 @@
 >
 > Designed for humans. Built with agents. Verified by machines.
 
-Status: foundation complete; product development next · December 9, 2026
+Status: foundation and P1–P3 complete; P4 protection next · December 9, 2026
 
 ## Vision
 
@@ -51,8 +51,8 @@ Each item is planned unless explicitly marked implemented. The release sections 
 |---|---|---|---|---|
 | P1 | Shared Policy Protocol — **COMPLETE** | P1a/P1b/P1c verified and merged | Maintain existing gates; protected policy selection P3/P4 | [ARCH-013](specs/architect-core.md#non-weakening-policy-composition-p1c), [P1c CI](https://github.com/phucledien/mach-stack/actions/runs/48239539082) |
 | P2 | Universal Command Registry & doctor — **COMPLETE** | P2a typed command plans and P2b doctor verified | Unified execution integration P3b | [P2b CI](https://github.com/phucledien/mach-stack/actions/runs/48257016874) |
-| P3 | Required gates & unified CLI — **NEXT** | P3a and P3b1 verified; P3b2 unified CLI candidate | Resolve required gates independently of worker config; connect create/setup/doctor/dev/build/test/architect/spec/verify; compatibility and generated-project E2E | [Verify runner](specs/verify-runner.md); unified CLI pending |
-| P4 | Protected Verification & public MVP | Local revision-bound receipt, policy/plan/input evidence | Independently reviewed trusted policy/verifier and required checks; adversarial bypass tests; release packaging and supported toolchain matrix | [Verify evidence](docs/verify-mvp-evidence.md); no configured protection or signed provenance claimed |
+| P3 | Required gates & unified CLI — **COMPLETE** | P3a/P3b1/P3b2 verified and merged | Resolve required gates independently of worker config; connect create/setup/doctor/dev/build/test/architect/spec/verify; compatibility and generated-project E2E | [Verify runner](specs/verify-runner.md); [P3b2 CI](https://github.com/phucledien/mach-stack/actions/runs/48279038518) |
+| P4 | Protected Verification & public MVP — **NEXT** | Local revision-bound receipt, policy/plan/input evidence | Independently reviewed trusted policy/verifier and required checks; adversarial bypass tests; release packaging and supported toolchain matrix | [Verify evidence](docs/verify-mvp-evidence.md); no configured protection or signed provenance claimed |
 | P5 | Open composable capabilities & Spec traceability | Preset resolver and explicit requirement-to-check mapping | Universal contract, SDK/conformance, local registration, safe composition and lifecycle; PostgreSQL/property testing references; external distribution after local proof; coverage/diff and revision invalidation | [Capability design](specs/capabilities.md), [Preset resolution](specs/preset-resolution.md), [Spec](specs/mach-spec.md); planned |
 | P6 | Application presets | Backend reference implementations | Mature HTTP backend, Next.js, Worker; independent generated CI and documented compatibility | No claims for untested presets |
 | P7 | Mach Harness | Agent guidance and task template | Model-agnostic task/scope/context/evidence APIs, repair loop and risk approval; external integration E2E | Template only |
@@ -60,7 +60,7 @@ Each item is planned unless explicitly marked implemented. The release sections 
 
 P4 protection design can be specified alongside P1–P3, but do not claim protected unattended merges until independently configured and tested. General capability/preset expansion follows the MVP prerequisites. Broader formatting enforcement, dependency-aware CI and benchmarks remain separate work, not excuses for another foundation rewrite.
 
-### Current implementation slice: P3b2 — dev, Architect, Spec and evidence
+### Current implementation slice: P4a — Protected File Ownership & Change Authorization
 
 **P1a complete:** [PR #43](https://github.com/phucledien/mach-stack/pull/43), verified head `b62488e83389839cbfa6c19483a0c51fcbcec09d`, [CI 48229300487](https://github.com/phucledien/mach-stack/actions/runs/48229300487) passed Node 22/24 and Go; the merged tree is identical to the tested tree on [main `69b9b8e`](https://github.com/phucledien/mach-stack/commit/69b9b8ecda7a64b6b5d05df51f2cdb08c7c5c3da). The v1 schema, runtime parser and fail-closed coverage precondition are in [ARCH-011](specs/architect-core.md#versioned-observation-envelope-p1a).
 
@@ -76,8 +76,9 @@ P4 protection design can be specified alongside P1–P3, but do not claim protec
 - **P3a complete:** [PR #48](https://github.com/phucledien/mach-stack/pull/48), tested head `444c77a1065bc3f7de3dba907befc72908cbed31`, [CI 48258218229](https://github.com/phucledien/mach-stack/actions/runs/48258218229) passed Node 22/24 and native Go; squash-merged [main `bf915c2`](https://github.com/phucledien/mach-stack/commit/bf915c2d81fc3bc1cb8696c60c004c85cf44ea6e) has the identical tested tree. [VERIFY-010](specs/verify-runner.md#independently-resolved-required-plans-p3a) resolves mandatory gates from exact independently reviewed language/preset/capability recipes, rejects altered serialized plans against an external expected selection, and preserves existing Verify profiles and evidence. Acceptance: generated check parity for TypeScript and Go, exact plan validation, negative controls for missing/substituted/reordered gates and unsupported combinations, strict type checks and existing full CI. Verified for the agreed resolver scope; no protected execution claim.
 - **P3b1 complete:** [PR #49](https://github.com/phucledien/mach-stack/pull/49), tested head `76ae1935416bc08ec8654ffcd6fe7c5a720bc6aa`, [CI 48261761104](https://github.com/phucledien/mach-stack/actions/runs/48261761104) passed all three jobs; squash-merged [main `7e53fd8`](https://github.com/phucledien/mach-stack/commit/7e53fd823afc7358e953252099b855805d6a2efd) has the identical tested tree. [VERIFY-011](specs/verify-runner.md#unified-checkout-execution-p3b1) connects Create, Doctor, finite native commands and required Verify/receipt execution through the checkout root CLI. Acceptance: real generated TS and Go E2E, invalid/unsupported option controls, mandatory gates despite candidate gate file changes, failing code and receipt rejection, all existing CI. Verified for the agreed finite execution scope.
 - **P5 design baseline:** [PR #50](https://github.com/phucledien/mach-stack/pull/50) documents open capabilities; [post-merge CI 48277739687](https://github.com/phucledien/mach-stack/actions/runs/48277739687) passed all three jobs on combined main `2a1fbdf41aca4c2c33b7f7a5207abaef5ae52b92`.
-- **P3b2 candidate:** [VERIFY-012](specs/verify-runner.md#unified-checkout-command-lifecycle-p3b2) adds native long-running dev, Architect/Spec dispatch and remaining receipt evidence flags. Acceptance: real generated Go HTTP dev/cancellation, existing CLI parity, evidence round-trip and rejection, full CI. CI and review pending.
-- **Next after P3b2 acceptance:** P4: protected file ownership/change authorization, independent verifier and isolation, trusted revision-bound evidence, independent GitHub merge enforcement, adversarial bypass tests and public release. P4 subdivisions are proposed scope, not implemented protection.
+- **P3b2 complete / P3 exit:** [PR #51](https://github.com/phucledien/mach-stack/pull/51), tested head `93284407cece967e05e97d96745d5ab8a8c95cb9`, [CI 48279038518](https://github.com/phucledien/mach-stack/actions/runs/48279038518) completed successfully on Node 22, Node 24 and native Go. Squash-merged [main `2e20ea9`](https://github.com/phucledien/mach-stack/commit/2e20ea91c69f8a1e60b8fbe34fa08be7047a8244) and verified head share tree `ec04c765f704af89a6c5cedf7e44fa63fc091bbf`. [VERIFY-012](specs/verify-runner.md#unified-checkout-command-lifecycle-p3b2) adds Go dev/cancellation, Architect/Spec dispatch and receipt evidence flags; real generated project and compatibility controls passed. No independent protection claim.
+- **P4a candidate:** [VERIFY-013](specs/protected-ownership.md) defines independently supplied ownership rules and exact revision-bound owner authorization, with pure decision logic and a pinned Git committed-diff adapter. Acceptance: protected additions/deletions/mode changes, rename endpoints, overlapping owners, stale or missing approval, unsafe path/type rejection and local capability identities; existing full CI. CI and review pending. No independently enforced merge claim.
+- **Next after P4a acceptance:** independent verifier and isolation, trusted revision-bound evidence, independent GitHub merge enforcement, adversarial bypass tests and public release. P4 subdivisions are scoped work, not configured protection.
 
 Handoff rule: inspect live main and open PRs first, follow the first incomplete product slice, update this roadmap and evidence in reviewed changes, and merge only the verified head. No previous chat is required.
 
@@ -234,7 +235,7 @@ mach init --existing
 - [x] Run configured tools with explicit exit codes, timeouts, cancellation, log capture and bounded output.
 - [x] Distinguish passed, failed, skipped, timed out and infrastructure error results.
 - [x] Implement explicit minimal, standard and strict profiles with independently declared required gate IDs.
-- [ ] Derive the required gate plans automatically from selected presets.
+- [x] Derive the required gate plans automatically from reviewed built-in preset selections (P3a/P3b; open capabilities remain P5).
 - [x] Export structured diagnostics, artifact hashes and evidence reports.
 - [x] Bind local evidence to the pinned Git revision, clean worktree snapshots, effective gate plan and profile; optionally check explicitly declared input digests and tool versions.
 - [x] Support changed-scope checks for local feedback, not as a substitute for full required merge checks.

@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "project": "phucledien/mach-stack",
+  "revision": "2e20ea91c69f8a1e60b8fbe34fa08be7047a8244",
+  "rules": [
+    {
+      "path": ".github",
+      "kind": "tree",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "policies",
+      "kind": "tree",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "protocols",
+      "kind": "tree",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "specs",
+      "kind": "tree",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "verification",
+      "kind": "tree",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "scripts",
+      "kind": "tree",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "packages",
+      "kind": "tree",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "languages",
+      "kind": "tree",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "harness",
+      "kind": "tree",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "examples",
+      "kind": "tree",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "AGENTS.md",
+      "kind": "file",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "ROADMAP.md",
+      "kind": "file",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "package.json",
+      "kind": "file",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "bun.lock",
+      "kind": "file",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "Makefile",
+      "kind": "file",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "biome.json",
+      "kind": "file",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "tsconfig.tooling.json",
+      "kind": "file",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": "tsconfig.presets.json",
+      "kind": "file",
+      "owner": "mach/maintainers"
+    },
+    {
+      "path": ".gitignore",
+      "kind": "file",
+      "owner": "mach/maintainers"
+    }
+  ]
+}

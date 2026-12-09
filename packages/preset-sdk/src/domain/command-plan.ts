@@ -102,7 +102,7 @@ export function resolveNativeCommandPlan(registry: LanguageRegistry, selection: 
 
 // Exact semantic equality for bounded expected JSON; object key order is not
 // meaningful, array order is. Always return the trusted re-derived plan.
-function matches(expected: unknown, actual: unknown): boolean {
+export function matches(expected: unknown, actual: unknown): boolean {
   if (Array.isArray(expected)) {
     if (!Array.isArray(actual) || actual.length !== expected.length || Object.keys(actual).length !== actual.length) return false;
     return expected.every((item: unknown, index) => Object.hasOwn(actual, index) && matches(item, actual[index]));

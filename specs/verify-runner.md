@@ -213,3 +213,40 @@ The Verify core uses typed gate/result states and explicit I/O ports for executi
 ## Internal structure (F2a candidate)
 
 Verify source is grouped into domain (manifest and result/evidence types), ports (process, receipt and scope I/O contracts), operations (gate scheduling, receipt, profiles, tools, artifacts and local scope), adapters/node (native execution), a pure public index and a configured wiring facade for the CLI. Spec consumes the public index, never a private Verify implementation. The old .mjs entrypoints preserve compatibility. No report, receipt or command semantics are changed by this reorganization. See [self-architecture](self-architecture.md).
+
+
+## Independently resolved required plans (P3a)
+
+VERIFY-010: The pure SDK resolves a version-1 required plan using a trusted
+language registry, an explicitly selected language/preset/adapter version and
+capability set, and independently reviewed recipes for that exact combination.
+The checkout-local Create Node facade supplies the built-in recipes
+(`requiredVerificationPlan(selection)` and
+`checkRequiredVerificationPlan(expectedSelection, input)`). No worker
+configuration, project filesystem, command execution or installation participates
+in resolution. Missing/ambiguous recipes, unsupported combinations and incomplete
+or reordered generated check coverage fail closed. Capability sets without an
+exact reviewed recipe fail even if the adapter declares the capability.
+
+The plan records resolved language, adapter and preset versions, canonical
+capabilities and an ordered Verify v1 manifest. TypeScript backend requires
+architecture, lint, tsc typecheck, Bun tests and Node tests; their gate IDs use
+hyphens instead of script-name colons. Go backend requires native build and
+test, matching the current generated Go workflow; the checkout-local Go
+architecture check remains separate and is still required in the existing
+repository CI. Every gate has literal argv, root cwd and a 120-second timeout.
+The plan is deeply immutable. Checking serialized plans requires an independently
+supplied expected selection and exact semantic equality with the re-derived plan
+(object key order is insignificant; gate and argument order is significant).
+Deletion, substitution, profile downgrade, identity changes and additional fields
+are rejected. Consumers must use the returned trusted plan, not the input.
+
+The embedded manifest is compatible with existing Verify v1 normalization;
+existing explicit manifests, additive profiles and receipt formats are unchanged.
+Required plans do not accept a profile override; all derived gates are mandatory.
+P3b will wire resolution to execution and receipt evidence for generated projects.
+P4 must protect the expected selection, recipe definitions, verifier, workflow,
+script definitions and executable inputs independently of the worker. In particular
+a fixed `bun run test` argv does not prove the candidate's package script is safe
+or correct. No protected merge, independent attestation, sandbox or new public
+CLI is claimed by P3a.

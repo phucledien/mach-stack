@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { constants, lstatSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { closeSync, constants, lstatSync, mkdirSync, openSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { collectTemplateInputs, planProject as plan, writeProject, validatePaths } from "./generation-core.ts";
 import { readTemplate } from "./assets.ts";
@@ -14,10 +14,14 @@ const io: GenerationIO = {
     return { directory: stat.isDirectory(), symlink: stat.isSymbolicLink(), dev: stat.dev, ino: stat.ino };
   },
   mkdirExclusive: (path) => mkdirSync(path, { mode: 0o700 }),
-  writeExclusive: (path, contents) => writeFileSync(path, contents, {
-    flag: constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0),
-    mode: 0o600,
-  }),
+  writeExclusive: (path, contents) => {
+    const fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0), 0o600);
+    try {
+      writeFileSync(fd, contents, "utf8");
+    } finally {
+      closeSync(fd);
+    }
+  },
 };
 
 export { validatePaths };

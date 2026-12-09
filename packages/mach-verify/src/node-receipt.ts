@@ -43,5 +43,5 @@ export const issueReceipt = (root: string, manifest: unknown, expectedHead: stri
   issueReceiptCore(root, manifest, expectedHead, selection, options, io);
 export const checkReceipt = (root: string, manifest: unknown, expectedHead: string, receipt: unknown, selection?: ProfileSelection, options?: ReceiptOptions) =>
   checkReceiptCore(root, manifest, expectedHead, receipt, selection, options, io);
-export const checkReceiptWithTools = (root, manifest, expectedHead, receipt, selection, options) =>
+export const checkReceiptWithTools = (root: string, manifest: unknown, expectedHead: string, receipt: unknown, selection?: ProfileSelection, options?: ReceiptOptions) =>
   checkReceiptWithToolsCore(root, manifest, expectedHead, receipt, selection, options, io);

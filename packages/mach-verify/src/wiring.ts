@@ -11,3 +11,5 @@ export type { ScopePlan } from "./operations/local-scope.ts";
 export { checkProtectedChanges } from "./adapters/node/local-scope.ts";
 export { stageProtectedCandidate } from "./adapters/node/protected-snapshot.ts";
 export type { SnapshotRequest, SnapshotResult } from "./adapters/node/protected-snapshot.ts";
+export { runIsolatedRequiredGates } from "./adapters/node/isolated-gates.ts";
+export type { IsolatedRequest, IsolatedResult } from "./adapters/node/isolated-gates.ts";

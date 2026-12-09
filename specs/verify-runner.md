@@ -360,3 +360,8 @@ scope and gate selection; it grants no merge permission or gate exemption.
 See [VERIFY-014a](trusted-candidate-snapshot.md) for data-only committed
 candidate staging before isolated execution. No gate or receipt semantics
 change; no merge permission is granted.
+
+## Isolated gate execution (P4b2)
+
+See [VERIFY-014b](isolated-gate-execution.md) for the separately configured
+Linux offline execution API. Existing local gates and receipts remain unchanged.

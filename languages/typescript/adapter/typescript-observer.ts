@@ -13,6 +13,7 @@ export type ObserverIO = Readonly<{
   relative: (file: string) => string;
   resolveImport: (specifier: string, from: string) => ImportResolution;
   scan: (file: string, relative: string, pure: boolean) => SyntaxEvent[];
+  allowUnobserved?: (owner: ArchitectureNode, specifier: string, resolution: ImportResolution) => boolean;
 }>;
 type Finding = (code: DiagnosticCode, message: string, file: string | null, location?: SourceLocation) => Diagnostic;
 
@@ -36,6 +37,8 @@ export function observeTypeScriptCore(io: ObserverIO, additionallyPure: (node: A
       const spec = event.specifier;
       const resolution = io.resolveImport(spec, absolute);
       const target = resolution.kind === "candidate" && resolution.file ? inventory.get(resolution.file) : undefined;
+      // An explicit host policy can allow known non-source imports, never observed source edges.
+      if (!target && io.allowUnobserved?.(owner, spec, resolution)) continue;
       if (resolution.kind === "external" || (resolution.kind === "candidate" && resolution.external && !target)) {
         records.push({ kind: "diagnostic", diagnostic: finding("ARCH-002", `${from}: external/alias import ${spec} is not in starter allowlist`, from, event.location) });
       } else if (!target) {

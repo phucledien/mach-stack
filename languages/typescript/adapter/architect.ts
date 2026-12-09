@@ -1,8 +1,9 @@
 import ts from "@typescript/typescript6";
+import { isBuiltin } from "node:module";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { observeTypeScriptCore } from "./typescript-observer.ts";
-import type { SyntaxEvent } from "./typescript-observer.ts";
+import type { SyntaxEvent, ObserverIO } from "./typescript-observer.ts";
 import type { ArchitectureNode, DiagnosticCode, SourceLocation, finding as makeFinding } from "../../../packages/mach-architect/src/architecture-types.ts";
 
 function compilerResolver(config: string | undefined) {
@@ -49,16 +50,18 @@ function scan(abs: string, from: string, pure: boolean): SyntaxEvent[] {
   return events;
 }
 
-export function observeTypeScript(sourceRoot: string, tsconfig: string | undefined, additionallyPure: (node: ArchitectureNode) => boolean | undefined, finding: typeof makeFinding) {
+export function observeTypeScript(sourceRoot: string, tsconfig: string | undefined, additionallyPure: (node: ArchitectureNode) => boolean | undefined, finding: typeof makeFinding, options: Pick<ObserverIO, "allowUnobserved"> & { sourceFiles?: readonly string[] } = {}) {
   const root = path.resolve(sourceRoot);
   const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? files(path.join(dir, entry.name)) : entry.isFile() ? [path.join(dir, entry.name)] : []
   ).filter((file) => file.endsWith(".ts"));
   const resolve = compilerResolver(tsconfig);
   return observeTypeScriptCore({
-    sourceFiles: () => files(root),
+    sourceFiles: () => options.sourceFiles ? [...options.sourceFiles] : files(root),
+    ...(options.allowUnobserved ? { allowUnobserved: options.allowUnobserved } : {}),
     relative: (file) => path.relative(root, file).split(path.sep).join("/"),
     resolveImport(specifier, from) {
+      if (isBuiltin(specifier)) return { kind: "external" };
       if (!resolve && !specifier.startsWith(".")) return { kind: "external" };
       if (!resolve) return { kind: "candidate", file: path.resolve(path.dirname(from), specifier.replace(/\.js$/, ".ts")), external: false };
       const result = resolve(specifier, from).resolvedModule;

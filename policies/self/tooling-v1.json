@@ -1,0 +1,356 @@
+{
+  "version": 1,
+  "files": {
+    "languages/go/adapter/architect.ts": {
+      "role": "native",
+      "external": [
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ]
+    },
+    "languages/go/adapter/create.ts": {
+      "role": "core",
+      "external": []
+    },
+    "languages/go/adapter/go-observer.ts": {
+      "role": "core",
+      "external": []
+    },
+    "languages/typescript/adapter/architect.ts": {
+      "role": "native",
+      "external": [
+        "@typescript/typescript6",
+        "node:fs",
+        "node:path",
+        "node:module"
+      ]
+    },
+    "languages/typescript/adapter/create.ts": {
+      "role": "core",
+      "external": []
+    },
+    "languages/typescript/adapter/typescript-observer.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/create-mach/src/assets.ts": {
+      "role": "native",
+      "external": [
+        "node:fs",
+        "node:path",
+        "node:url"
+      ]
+    },
+    "packages/create-mach/src/cli.ts": {
+      "role": "entry",
+      "external": []
+    },
+    "packages/create-mach/src/generate.ts": {
+      "role": "composition",
+      "external": [
+        "node:crypto",
+        "node:fs",
+        "node:path"
+      ]
+    },
+    "packages/create-mach/src/generation-core.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/create-mach/src/paths.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-architect/src/architecture-core.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-architect/src/architecture-types.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-architect/src/baseline.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-architect/src/check.ts": {
+      "role": "composition",
+      "external": [
+        "node:fs"
+      ]
+    },
+    "packages/mach-architect/src/cli.ts": {
+      "role": "entry",
+      "external": [
+        "node:util"
+      ]
+    },
+    "packages/mach-architect/src/diagnostics.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-architect/src/go-cli.ts": {
+      "role": "entry",
+      "external": [
+        "node:util"
+      ]
+    },
+    "packages/mach-architect/src/graph.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-architect/src/node-baseline.ts": {
+      "role": "native",
+      "external": [
+        "node:fs"
+      ]
+    },
+    "packages/mach-architect/src/node-graph.ts": {
+      "role": "native",
+      "external": []
+    },
+    "packages/mach-architect/src/policy-adapter.ts": {
+      "role": "native",
+      "external": [
+        "node:crypto"
+      ]
+    },
+    "packages/mach-architect/src/policy.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-architect/src/self-check.ts": {
+      "role": "composition",
+      "external": [
+        "node:fs",
+        "node:path",
+        "node:crypto",
+        "node:module"
+      ]
+    },
+    "packages/mach-architect/src/self-cli.ts": {
+      "role": "entry",
+      "external": [
+        "node:path",
+        "node:url",
+        "../../../policies/self/tooling-v1.json"
+      ]
+    },
+    "packages/mach-architect/src/self-policy.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-spec/src/cli.ts": {
+      "role": "entry",
+      "external": [
+        "node:fs",
+        "node:util"
+      ]
+    },
+    "packages/mach-spec/src/mapping.ts": {
+      "role": "core",
+      "external": [
+        "ajv",
+        "../schema/mappings-v1.json",
+        "../schema/test-catalog-v1.json"
+      ]
+    },
+    "packages/mach-spec/src/spec-types.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-spec/src/validate.ts": {
+      "role": "core",
+      "external": [
+        "ajv",
+        "../schema/requirements-v1.json"
+      ]
+    },
+    "packages/mach-verify/src/artifacts.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-verify/src/cli.ts": {
+      "role": "entry",
+      "external": [
+        "node:fs",
+        "node:util"
+      ]
+    },
+    "packages/mach-verify/src/gate-manifest.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-verify/src/local-scope.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-verify/src/node-artifacts.ts": {
+      "role": "native",
+      "external": [
+        "node:crypto",
+        "node:fs",
+        "node:path"
+      ]
+    },
+    "packages/mach-verify/src/node-local-scope.ts": {
+      "role": "native",
+      "external": [
+        "node:child_process",
+        "node:fs",
+        "node:path"
+      ]
+    },
+    "packages/mach-verify/src/node-profiles.ts": {
+      "role": "native",
+      "external": [
+        "node:crypto"
+      ]
+    },
+    "packages/mach-verify/src/node-receipt.ts": {
+      "role": "native",
+      "external": [
+        "node:child_process",
+        "node:crypto",
+        "node:fs"
+      ]
+    },
+    "packages/mach-verify/src/node-runner.ts": {
+      "role": "native",
+      "external": [
+        "node:child_process",
+        "node:stream",
+        "node:fs",
+        "node:path"
+      ]
+    },
+    "packages/mach-verify/src/node-tools.ts": {
+      "role": "native",
+      "external": []
+    },
+    "packages/mach-verify/src/profiles.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-verify/src/receipt.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-verify/src/runner-core.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-verify/src/tools.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/mach-verify/src/verify-types.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/preset-sdk/src/built-in-languages.ts": {
+      "role": "composition",
+      "external": [
+        "../../../languages/go/adapter/manifest.json",
+        "../../../languages/typescript/adapter/manifest.json"
+      ]
+    },
+    "packages/preset-sdk/src/compose.ts": {
+      "role": "core",
+      "external": [
+        "../schema/manifest-v1.json",
+        "ajv"
+      ]
+    },
+    "packages/preset-sdk/src/language-adapter.ts": {
+      "role": "core",
+      "external": [
+        "ajv",
+        "../../../protocols/language-adapter.schema.json"
+      ]
+    },
+    "packages/preset-sdk/src/language-registry.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/preset-sdk/src/language-types.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/preset-sdk/src/manifest.ts": {
+      "role": "core",
+      "external": []
+    },
+    "packages/preset-sdk/src/resolve.ts": {
+      "role": "core",
+      "external": []
+    }
+  },
+  "crossImports": [
+    {
+      "from": "packages/create-mach/src/cli.ts",
+      "to": "packages/preset-sdk/src/built-in-languages.ts"
+    },
+    {
+      "from": "packages/create-mach/src/generate.ts",
+      "to": "packages/preset-sdk/src/built-in-languages.ts"
+    },
+    {
+      "from": "packages/create-mach/src/generation-core.ts",
+      "to": "packages/preset-sdk/src/language-types.ts"
+    },
+    {
+      "from": "packages/mach-architect/src/check.ts",
+      "to": "languages/typescript/adapter/architect.ts"
+    },
+    {
+      "from": "packages/mach-architect/src/go-cli.ts",
+      "to": "languages/go/adapter/architect.ts"
+    },
+    {
+      "from": "packages/mach-architect/src/self-check.ts",
+      "to": "languages/typescript/adapter/architect.ts"
+    },
+    {
+      "from": "packages/mach-spec/src/mapping.ts",
+      "to": "packages/mach-verify/src/gate-manifest.ts"
+    },
+    {
+      "from": "packages/preset-sdk/src/built-in-languages.ts",
+      "to": "languages/go/adapter/create.ts"
+    },
+    {
+      "from": "packages/preset-sdk/src/built-in-languages.ts",
+      "to": "languages/typescript/adapter/create.ts"
+    },
+    {
+      "from": "languages/go/adapter/architect.ts",
+      "to": "packages/mach-architect/src/policy-adapter.ts"
+    },
+    {
+      "from": "languages/go/adapter/go-observer.ts",
+      "to": "packages/mach-architect/src/architecture-types.ts"
+    },
+    {
+      "from": "languages/go/adapter/create.ts",
+      "to": "packages/preset-sdk/src/language-types.ts"
+    },
+    {
+      "from": "languages/typescript/adapter/architect.ts",
+      "to": "packages/mach-architect/src/architecture-types.ts"
+    },
+    {
+      "from": "languages/typescript/adapter/typescript-observer.ts",
+      "to": "packages/mach-architect/src/architecture-types.ts"
+    },
+    {
+      "from": "languages/typescript/adapter/create.ts",
+      "to": "packages/preset-sdk/src/language-types.ts"
+    },
+    {
+      "from": "languages/typescript/adapter/create.ts",
+      "to": "packages/preset-sdk/src/compose.ts"
+    }
+  ]
+}

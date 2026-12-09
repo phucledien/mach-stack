@@ -1,6 +1,5 @@
 import { segments } from "./paths.ts";
-import { builtInLanguages } from "../../preset-sdk/src/built-in-languages.ts";
-import type { TemplateReader } from "../../preset-sdk/src/language-types.ts";
+import type { TemplateReader, LanguageRegistry } from "../../preset-sdk/src/language-types.ts";
 
 export type Digest = (contents: string) => string;
 export type DirectoryIdentity = Readonly<{ directory: boolean; symlink: boolean; dev: number; ino: number }>;
@@ -38,13 +37,13 @@ export function validatePaths(paths: readonly string[]): void {
   }
 }
 
-export function collectTemplateInputs(readTemplate: TemplateReader): string[] {
+export function collectTemplateInputs(readTemplate: TemplateReader, registry: LanguageRegistry): string[] {
   return [
-    ...new Set(builtInLanguages.list().flatMap(({ planner }) => planner.assets(readTemplate))),
+    ...new Set(registry.list().flatMap(({ planner }) => planner.assets(readTemplate))),
   ].sort();
 }
 
-export function planProject(name: string, preset: string, language: string | undefined, readTemplate: TemplateReader, digest: Digest): Map<string, string> {
+export function planProject(name: string, preset: string, language: string | undefined, readTemplate: TemplateReader, digest: Digest, registry: LanguageRegistry): Map<string, string> {
   if (
     typeof name !== "string" ||
     name.length > 64 ||
@@ -55,7 +54,7 @@ export function planProject(name: string, preset: string, language: string | und
     throw new Error(
       "Use a lowercase kebab-case project name (max 64 characters)",
     );
-  const { planner } = builtInLanguages.resolve({ language: language === undefined ? builtInLanguages.defaultLanguage : language, preset });
+  const { planner } = registry.resolve({ language: language === undefined ? registry.defaultLanguage : language, preset });
   const {
     files,
     presets,

@@ -57,6 +57,10 @@ LANG-007e1: Create native asset access, exclusive file writing, hashing and CLI,
 
 LANG-007e2: Native TypeScript compiler traversal, import resolution, file inventory, Go subprocess discovery, architecture composition, baseline file reading, hashing, graph encoding and Architect/Spec CLI logic are authored in strict TypeScript using the pinned compiler and Node declarations. The tooling compiler includes all language adapter TS sources. Existing .mjs entrypoints are compatibility wrappers. Generated TypeScript backends retain their public checker command and ship reviewed typed checker modules with local imports; no new generated dependency or application runtime is introduced. Native Go remains independent for build/test. The Create packager and benchmark/example build scripts are bootstrap exceptions; review during consolidation. Tests, runtime schema validation and required CI gates remain unchanged, with added native-boundary compile-time negative controls and generated checker parity checks.
 
+## Self-enforcement (first slice)
+
+LANG-008a: Mach Architect runs on the tooling itself with a reviewed exact-file role policy, cross-package import allowlist, restricted native/data imports, purity heuristics and cycle detection. Inventory discovers packages/*/src and languages/*/adapter, rejects unclassified authored sources and non-wrapper JS, and verifies all declared source paths exist. Existing generated starter rules are unchanged. See [self-architecture spec](self-architecture.md). Public facades, physical layout and independent repository protections remain subsequent work.
+
 ## Proposed requirements
 
 LANG-001: Select exactly one supported language and application preset, with explicit versioned compatibility metadata. Resolve capabilities deterministically; reject unknown/unsupported combinations.

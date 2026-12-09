@@ -2,7 +2,7 @@ import * as go from "../../../languages/go/adapter/create.ts";
 import goManifest from "../../../languages/go/adapter/manifest.json" with { type: "json" };
 import * as typescript from "../../../languages/typescript/adapter/create.ts";
 import tsManifest from "../../../languages/typescript/adapter/manifest.json" with { type: "json" };
-import { createLanguageRegistry } from "@mach-stack/preset-sdk";
+import { createLanguageRegistry, inspectDoctor } from "@mach-stack/preset-sdk";
 
 // The only built-in planner catalog. Adding a reviewed implementation changes
 // this composition root, not the registry or generator algorithms.
@@ -21,4 +21,9 @@ export function planProject(name: string, preset: string, language?: string): Ma
 }
 export function generateProject(cwd: string, name: string, preset: string, language?: string): string {
   return writeProject(cwd, name, planProject(name, preset, language), io);
+}
+
+import { withDoctorProbe } from "./adapters/node/doctor.ts";
+export function doctorProject(root: string, selection: unknown) {
+  return withDoctorProbe(root, (probe) => inspectDoctor(builtInLanguages, selection, probe));
 }

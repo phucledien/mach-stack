@@ -9,3 +9,5 @@ export { createLanguageRegistry } from "./domain/language-registry.ts";
 export type { NativeCommand, CommandArgv, NativeCommands, AdapterPreset, AdapterManifest, TemplateReader, PathValidator, ProjectPlan, LanguagePlanner, AdapterRegistration, RegisteredAdapter, AdapterSelection, ResolvedAdapter, LanguageRegistry } from "./domain/language-types.ts";
 export { resolveNativeCommandPlan, validateNativeCommandPlan } from "./domain/command-plan.ts";
 export type { NativeCommandPlan } from "./domain/command-plan.ts";
+export { inspectDoctor } from "./domain/doctor.ts";
+export type { DoctorTool, DoctorProbeResult, DoctorProbe, DoctorCheck, DoctorReport } from "./domain/doctor.ts";

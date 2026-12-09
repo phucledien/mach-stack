@@ -156,7 +156,12 @@ function compose(input: unknown, digest: Digest): LayerEvaluator {
       // Classification is conjunctive too. This also makes the standalone edge
       // API fail closed when an endpoint is outside any member's layer inventory.
       for (const { evaluator } of members) {
-        const diagnostic = evaluator.inspectNode(edge.from) ?? evaluator.inspectNode(edge.to) ?? evaluator.inspectEdge(edge);
+        const diagnostic = evaluator.inspectNode(edge.from) ?? evaluator.inspectNode(edge.to);
+        if (diagnostic) return diagnostic;
+      }
+      // An unclassified endpoint takes precedence over any baselinable denial.
+      for (const { evaluator } of members) {
+        const diagnostic = evaluator.inspectEdge(edge);
         if (diagnostic) return diagnostic;
       }
       return undefined;
@@ -167,6 +172,7 @@ function compose(input: unknown, digest: Digest): LayerEvaluator {
 /** V1 remains the legacy standalone policy; V2 composes full policies conjunctively. */
 export function createLayerEvaluator(input: unknown, digest: Digest): LayerEvaluator {
   if (input !== null && typeof input === "object" && !Array.isArray(input) &&
-      "version" in input && input.version === 2) return compose(input, digest);
+      "version" in input && input.version === 2 &&
+      !("layers" in input) && !("allow" in input)) return compose(input, digest);
   return createSingleLayerEvaluator(input, digest).evaluator;
 }

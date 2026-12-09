@@ -354,3 +354,9 @@ verified here. No new package exports, dependencies or policy exceptions.
 See [VERIFY-013](protected-ownership.md) for the independent ownership and
 revision-bound change authorization contract. This is separate from local
 scope and gate selection; it grants no merge permission or gate exemption.
+
+## Trusted candidate snapshot (P4b1)
+
+See [VERIFY-014a](trusted-candidate-snapshot.md) for data-only committed
+candidate staging before isolated execution. No gate or receipt semantics
+change; no merge permission is granted.

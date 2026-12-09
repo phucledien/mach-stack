@@ -31,7 +31,7 @@ function id(value: unknown): value is string {
 function oid(value: unknown): value is string {
   return typeof value === "string" && objectId.test(value) && /[1-9a-f]/.test(value);
 }
-function portable(value: unknown): value is string {
+export function portable(value: unknown): value is string {
   return typeof value === "string" && value.length <= 240 && value.split("/").every((part) =>
     /^[A-Za-z0-9_.-]+(?![\s\S])/.test(part) &&
     part !== "." && part !== ".." && !part.endsWith(".") &&

@@ -13,6 +13,7 @@ function zone(file: string): Zone | undefined {
   const parts = file.split("/");
   if (parts[0] !== "packages" || parts[2] !== "src") return undefined;
   if (parts.length === 4) return parts[3] === "index.ts" ? "api" : parts[3] === "wiring.ts" ? "wiring" : parts[3] === "cli.ts" ? "cli" : undefined;
+  if (parts.length === 5 && parts[3] === "entrypoints") return "cli";
   const layer = parts[3];
   return layer === "domain" || layer === "ports" || layer === "operations" || layer === "adapters" ? layer : undefined;
 }

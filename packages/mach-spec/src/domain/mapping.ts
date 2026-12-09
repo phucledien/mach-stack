@@ -1,8 +1,8 @@
 import { Ajv } from "ajv";
 import type { ValidateFunction } from "ajv";
-import mappingSchema from "../schema/mappings-v1.json" with { type: "json" };
-import catalogSchema from "../schema/test-catalog-v1.json" with { type: "json" };
-import { normalizeManifest } from "../../mach-verify/src/index.ts";
+import mappingSchema from "../../schema/mappings-v1.json" with { type: "json" };
+import catalogSchema from "../../schema/test-catalog-v1.json" with { type: "json" };
+import { normalizeManifest } from "../../../mach-verify/src/index.ts";
 import { invalid, isRequirementDocument, validateRequirementDocument } from "./validate.ts";
 import type { CatalogTest, RequirementMapping, TestCatalog, SpecDiagnostic, SpecResult } from "./spec-types.ts";
 

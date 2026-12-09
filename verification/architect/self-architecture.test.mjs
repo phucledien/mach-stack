@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkSelfArchitecture } from "../../packages/mach-architect/src/self-check.ts";
+import { checkSelfArchitecture } from "../../packages/mach-architect/src/adapters/node/self-check.ts";
 import policy from "../../policies/self/tooling-v1.json" with { type: "json" };
 
 test("real authored tooling inventory is completely classified and passes self-architecture", () => {
@@ -20,6 +20,11 @@ test("real authored tooling inventory is completely classified and passes self-a
   assert.ok(report.edges.some(({ from, to }) => from === "languages/typescript/adapter/create.ts" && to === sdk + "index.ts"));
   assert.ok(report.edges.every(({ from, to }) => !from.startsWith(sdk) || to.startsWith(sdk)), "SDK must not depend on concrete planners or another package");
   assert.ok(report.edges.every(({ from, to }) => from.startsWith(sdk) || !to.startsWith(sdk) || to === sdk + "index.ts"), "SDK cross-package imports must target its public API");
+  const arch = "packages/mach-architect/src/";
+  assert.ok(report.files.includes(arch + "index.ts"));
+  assert.ok(report.files.includes("packages/mach-spec/src/index.ts"));
+  assert.ok(report.edges.every(({ from, to }) => from.startsWith(arch) || !to.startsWith(arch) || to === arch + "index.ts"), "Architect cross-package access must use the pure facade");
+  assert.ok(report.edges.every(({ from, to }) => !from.startsWith(arch + "domain/") || to.startsWith(arch + "domain/")), "Architect domain must remain independent of observers");
   assert.ok(report.edges.length > 0);
 });
 
@@ -136,5 +141,23 @@ test("structured roles cannot be overridden and native imports are still explici
   f.config.files[adapter] = { role: "native", external: ["node:fs"] };
   assert.deepEqual(f.check().errors, []);
   f.config.files[domain] = { role: "native", external: ["node:fs"] };
+  assert.throws(f.check, /role conflicts with structured zone/);
+});
+
+test("additional CLI entrypoints cannot be imported by core or wiring", (t) => {
+  const f = fixture(t);
+  f.config.structured = ["packages/gamma"];
+  const domain = "packages/gamma/src/domain/model.ts";
+  const api = "packages/gamma/src/index.ts";
+  const cli = "packages/gamma/src/entrypoints/go.ts";
+  const wiring = "packages/gamma/src/wiring.ts";
+  f.add(domain, "export const model = 1;");
+  f.add(api, 'export { model } from "./domain/model.ts";');
+  f.add(cli, 'import { model } from "../index.ts"; export const output = model;');
+  f.add(wiring, 'export { model } from "./index.ts";');
+  assert.deepEqual(f.check().errors, []);
+  f.add(wiring, 'import "./entrypoints/go.ts";');
+  assert.ok(f.check().diagnostics.some(({ code }) => code === "ARCH-001"));
+  f.config.files[cli] = { role: "core", external: [] };
   assert.throws(f.check, /role conflicts with structured zone/);
 });

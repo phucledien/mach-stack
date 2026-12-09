@@ -1,10 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import policy from "../../../policies/self/tooling-v1.json" with { type: "json" };
-import { checkSelfArchitecture } from "./self-check.ts";
+import policy from "../../../../policies/self/tooling-v1.json" with { type: "json" };
+import { checkSelfArchitecture } from "../wiring.ts";
 
 try {
-  const root = path.resolve(fileURLToPath(new URL("../../../", import.meta.url)));
+  const root = path.resolve(fileURLToPath(new URL("../../../../", import.meta.url)));
   const result = checkSelfArchitecture(root, policy);
   if (result.errors.length) {
     console.error(result.errors.join("\n"));

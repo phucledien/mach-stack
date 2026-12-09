@@ -1,2 +1,2 @@
 // Compatibility entrypoint.
-export { validateMappings } from "./mapping.ts";
+export { validateMappings } from "./domain/mapping.ts";

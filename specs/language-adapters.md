@@ -93,3 +93,5 @@ Formatting verification must fail on unformatted files rather than relying on go
 4. Run full repository CI; retain actual evidence, do not infer success from file moves.
 
 LANG-008b: Verify, Create and Preset SDK opt into structural self-policy. Preset SDK exposes a pure public source API; Create owns concrete planner composition and injects the registry into generation operations. Generated output semantics, command behavior, trusted adapter selection and offline packed-generator parity remain required. See SELF-005 and SELF-006.
+
+LANG-008c: Architect and Spec opt into structural self-policy. Language observers use Architect's pure source index; native hashing and compiler execution stay in adapters. Spec's document reader is isolated from validation. Generated TypeScript backends use the same structured checker assets, with only reviewed local path rewrites. See SELF-007.

@@ -1,2 +1,2 @@
 // Compatibility entrypoint.
-export { createDeclarativeLayerEvaluator } from "./policy-adapter.ts";
+export { createDeclarativeLayerEvaluator } from "./adapters/node/policy-adapter.ts";

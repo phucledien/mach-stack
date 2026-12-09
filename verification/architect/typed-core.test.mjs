@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { createLayerEvaluator } from "../../packages/mach-architect/src/policy.ts";
-import { finding } from "../../packages/mach-architect/src/architecture-types.ts";
-import { evaluateArchitecture } from "../../packages/mach-architect/src/architecture-core.ts";
+import { createLayerEvaluator } from "../../packages/mach-architect/src/domain/policy.ts";
+import { finding } from "../../packages/mach-architect/src/domain/architecture-types.ts";
+import { evaluateArchitecture } from "../../packages/mach-architect/src/domain/architecture-core.ts";
 import { observeTypeScriptCore } from "../../languages/typescript/adapter/typescript-observer.ts";
 import { observeGoOutput, evaluateGoGraph } from "../../languages/go/adapter/go-observer.ts";
-import { previewBaseline, applyBaselineCore } from "../../packages/mach-architect/src/baseline.ts";
+import { previewBaseline, applyBaselineCore } from "../../packages/mach-architect/src/domain/baseline.ts";
 
 const digest = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const config = { version: 1, layers: [{ name: "domain", roots: ["domain"], pure: true }, { name: "infra", roots: ["infra"] }], allow: [{ from: "infra", to: "domain" }] };

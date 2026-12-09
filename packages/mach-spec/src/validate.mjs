@@ -1,2 +1,2 @@
 // Compatibility entrypoint.
-export { validateRequirementDocument } from "./validate.ts";
+export { validateRequirementDocument } from "./domain/validate.ts";

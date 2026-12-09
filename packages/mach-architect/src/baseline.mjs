@@ -1,2 +1,2 @@
 // Compatibility entrypoint.
-export { applyBaseline, previewBaseline } from "./node-baseline.ts";
+export { applyBaseline, previewBaseline } from "./adapters/node/node-baseline.ts";

@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { createDeclarativeLayerEvaluator } from "../../../packages/mach-architect/src/policy-adapter.ts";
+import { createHash } from "node:crypto";
+import { createLayerEvaluator } from "../../../packages/mach-architect/src/index.ts";
 
 import { observeGoOutput, evaluateGoGraph } from "./go-observer.ts";
 const localChild = (root: string, dir: string): string => {
@@ -58,8 +59,9 @@ export function checkGoArchitecture(moduleRoot: string, policyFile: string) {
   ) {
     throw new Error("Expected an explicit Go module root containing go.mod");
   }
-  const rules = createDeclarativeLayerEvaluator(
+  const rules = createLayerEvaluator(
     JSON.parse(readFileSync(policyFile, "utf8")),
+    (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex"),
   );
   const { nodes, observations } = observeGo(root);
   return evaluateGoGraph(rules, nodes, observations);

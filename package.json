@@ -32,7 +32,7 @@
     "test:spec": "node --test verification/spec/*.test.mjs",
     "test:adapters": "node --test verification/language-adapters/*.test.mjs",
     "typecheck:tooling": "bun check -p tsconfig.presets.json && tsc --noEmit -p tsconfig.presets.json",
-    "architecture:self": "node packages/mach-architect/src/self-cli.ts"
+    "architecture:self": "node packages/mach-architect/src/entrypoints/self.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

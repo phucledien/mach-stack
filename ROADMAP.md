@@ -32,7 +32,7 @@ flowchart TD
 
 **Verified foundation baseline:** [main `0b73132`](https://github.com/phucledien/mach-stack/commit/0b73132a168722803844c887df7171e3719fdae3), PR #41. [CI 48227531152](https://github.com/phucledien/mach-stack/actions/runs/48227531152) passed all three jobs (Node 22, Node 24, Go); the squash-merged tree matches the tested PR tree. Both Node lanes built, checksum-verified and uploaded Create archives. See [foundation evidence](docs/foundation-evidence.md#polyglot-foundation-exit). This is evidence for that tree, not every subsequent change.
 
-**Foundation A–G is closed.** Keep existing architecture and verification gates. Do not reopen broad refactoring without a concrete product blocker.
+**Foundation A–G is closed.** PR #42 documentation handoff passed [CI 48228471930](https://github.com/phucledien/mach-stack/actions/runs/48228471930) (Node 22/24 and native Go) and squash-merged as `0a00b825`. Keep existing architecture and verification gates. Do not reopen broad refactoring without a concrete product blocker.
 
 | Product area | Status on baseline | Remaining |
 |---|---|---|
@@ -62,11 +62,12 @@ P4 protection design can be specified alongside P1–P3, but do not claim protec
 
 ### Next implementation slice: P1a — versioned observation contract
 
-**Status:** planned, not implemented. Start here in a new session. Read [AGENTS](AGENTS.md), [language adapters](specs/language-adapters.md), [Architect](specs/architect-core.md), [self-architecture](specs/self-architecture.md) and inspect `packages/mach-architect/src/domain/architecture-types.ts`, `architecture-core.ts`, `policy.ts`, `languages/typescript/adapter/`, `languages/go/adapter/`, and `protocols/`.
+**Status:** P1a contract candidate implemented; verification and review pending. Do not mark complete until candidate CI evidence is recorded. P1b (observer integration) remains next after P1a acceptance. Read [AGENTS](AGENTS.md), [language adapters](specs/language-adapters.md), [Architect](specs/architect-core.md), [self-architecture](specs/self-architecture.md) and inspect `packages/mach-architect/src/domain/architecture-types.ts`, `architecture-core.ts`, `policy.ts`, `languages/typescript/adapter/`, `languages/go/adapter/`, and `protocols/`.
 
 - Design a small versioned, JSON-compatible observation envelope with language/adapter identity, normalized nodes/edges/diagnostics, explicit supported analyses and coverage. Validate unknown input before evaluation; reject unknown versions, malformed identities, dangling references and inconsistent coverage.
 - Define required-analysis semantics: an unsupported, incomplete or failed required analysis cannot produce a passing verification. Preserve TS-specific purity/import checks; Go package graph does not claim purity, all test/build-tag coverage or TS equivalence.
 - Deliver P1a as a reviewable schema/type/validation slice with positive/negative conformance fixtures. Preserve current checker behavior, diagnostic IDs, policy fingerprints, generated TS checker and native Go proof. Do not silently change existing policies or widen allowlists. P1b integrates observers with the contract; P1c composes policies deterministically without weakening base requirements. Do not mark P1 complete after schema alone.
+- Candidate: [ARCH-011](specs/architect-core.md#versioned-observation-envelope-p1a), [schema](protocols/architecture-observation-v1.schema.json), pure parser and required-analysis precondition, TS/Go JSON fixtures, runtime and compile-time negative controls. No existing gate, policy or dependency changes. The existing generated checker includes the additive pure asset to maintain public-index parity. CI evidence pending; do not infer success from foundation evidence.
 - Acceptance: new runtime and compile-time negative tests, existing full verification on Node 22/24, native Go CI, packed-generator parity, frozen unchanged lockfile unless a reviewed dependency change is necessary. Report actual CI evidence and limitations. No new language, command registry, generalized plugin loading or CLI rewrite in P1a.
 
 Handoff rule: inspect live main and open PRs first, follow the first incomplete product slice, update this roadmap and evidence in reviewed changes, and merge only the verified head. No previous chat is required.

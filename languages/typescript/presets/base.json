@@ -36,6 +36,10 @@
     },
     {
       "source": "architect",
+      "path": "scripts/domain/observation-contract.ts"
+    },
+    {
+      "source": "architect",
       "path": "scripts/domain/policy.ts"
     },
     {

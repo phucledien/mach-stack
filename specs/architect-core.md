@@ -140,3 +140,21 @@ The native TypeScript and Go observer implementations, checker composition, base
 ## Internal structure (F2c candidate)
 
 The shared evaluator, observation contracts, diagnostics, graph, baseline and self-policy live in `src/domain/`. The pure `src/index.ts` exposes the observer-facing contract and evaluator. Native file reading, hashing, graph encoding and TS observation composition live in `src/adapters/node/`; CLI composition lives in `src/wiring.ts` and the entrypoints. Go supplies its own digest and consumes the pure index. Generated TypeScript projects retain `scripts/check-architecture.mjs` and embed only the reviewed TS checker closure, not the repository self-check or Go observer. Existing architecture diagnostic and policy semantics are unchanged.
+
+## Versioned observation envelope (P1a)
+
+ARCH-011 (LANG-003, LANG-004, LANG-005): The [v1 JSON schema](../protocols/architecture-observation-v1.schema.json) and pure `@mach-stack/architect/core` API define an additive observation contract. `parseObservationEnvelope(unknown)` validates decoded JSON, rejects unknown fields/versions/identities, and returns a fresh normalized envelope. `requireObservationAnalyses(unknown, required)` first validates the envelope, then rejects every required analysis whose coverage is not complete. The caller supplies a nonempty required list independently; coverage is a prerequisite, never a passing policy result. Existing diagnostic findings still require evaluation.
+
+Identity is a closed language/observer/scope tuple for v1. The adapter version uses numeric major.minor.patch; accepting its syntax does not authenticate or pin an implementation. Nodes are file paths for TypeScript and package directories for Go (including "." for the module root). Paths are normalized, root-relative slash-separated strings; duplicate nodes and dangling endpoints fail validation. Edge occurrences are retained, including repeated imports. An optional edge location must belong to the source node. Diagnostic codes and one-based nullable positions retain the existing vocabulary; diagnostic file paths can refer to a failed discovery rather than a discovered node.
+
+| Analysis | TypeScript | Go |
+| --- | --- | --- |
+| dependency-graph | Selected TS source inventory | Local packages in active Go discovery configuration |
+| typescript-import-checks | Existing TS import rules | Unsupported |
+| typescript-purity-heuristics | Existing conservative TS syntax checks | Unsupported |
+| all-test-sources | Unsupported | Unsupported |
+| all-build-variants | Unsupported | Unsupported |
+
+Every analysis has an explicit coverage state: complete (ran to completion within declared scope, may contain findings), partial, failed, or unsupported. Supported IDs must be unique and consistent with coverage; unsupported means not declared by the adapter. Complete graph coverage requires nonempty inventory, and complete specialized analysis requires complete dependency inventory. The runtime parser enforces these cross-field constraints beyond structural JSON Schema. A Go graph cannot claim TS checks, all test sources or all build configurations. Complete TS coverage is not sound purity proof.
+
+P1a is contract and conformance only: the existing native observers, evaluator, policy fingerprints, diagnostic IDs, baseline and CI remain unchanged. The new pure module is included in the existing reviewed generated TypeScript checker assets to preserve the local public index; it does not execute in existing checks. P1b must integrate real observations and fail-closed required-analysis selection before evaluation. P1c must enforce non-weakening composition. Untrusted observers can still fabricate claims; trusted adapter identity, revision/inputs and independent gate policy are separate concerns.

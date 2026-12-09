@@ -81,7 +81,7 @@ test("denied ownership creates no workspace; exact approval permits staging", (t
     owner: "acme/security", paths: ["package.json"] };
   assert.equal(f.stage(base, head, [approval]).status, "staged");
 });
-test("unchanged symlink and oversized blob fail without leftover workspace", (t) => {
+test("unchanged symlink fails without leftover workspace", (t) => {
   const f = fixture(t);
   writeFileSync(join(f.work, "a"), "ok");
   symlinkSync("a", join(f.work, "link"));
@@ -98,5 +98,16 @@ test("oversized regular blob cleans partially staged data", (t) => {
   writeFileSync(join(f.work, "z"), Buffer.alloc(MAX_SNAPSHOT_BLOB + 1));
   const head = f.commit("oversized"); f.clone();
   assert.throws(() => f.stage(base, head), /byte limit/);
+  assert.deepEqual(readdirSync(f.parent), []);
+});
+
+test("shallow bare object stores are rejected", (t) => {
+  const f = fixture(t);
+  writeFileSync(join(f.work, "a"), "base");
+  f.commit("base");
+  writeFileSync(join(f.work, "a"), "head");
+  const head = f.commit("head");
+  f.git("clone", "-q", "--bare", "--depth=1", "file://" + f.work, f.repo);
+  assert.throws(() => f.stage(head, head), /non-shallow bare/);
   assert.deepEqual(readdirSync(f.parent), []);
 });

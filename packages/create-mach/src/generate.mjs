@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { segments } from "./paths.mjs";
-import { builtInLanguages } from "../../preset-sdk/src/built-in-languages.mjs";
+import { builtInLanguages } from "../../preset-sdk/src/built-in-languages.ts";
 import { readTemplate } from "./assets.mjs";
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;

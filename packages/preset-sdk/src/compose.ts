@@ -1,18 +1,30 @@
 import schema from "../schema/manifest-v1.json" with { type: "json" };
-import Ajv from "ajv";
+import { Ajv } from "ajv";
+import type { Manifest, PresetRef } from "./manifest.ts";
+
+export type Artifact = Readonly<{ source: "repository" | "ecommerce" | "architect"; path: string }>;
+export type PresetCheck = "architecture" | "lint" | "typecheck:tsc" | "test" | "test:node";
+export type Toolchain = Readonly<{ bun: string; nodeMajor: number }>;
+export type PresetContribution = Readonly<{
+  compatibility: Readonly<{ bun: string; nodeMin: number }>;
+  artifacts: readonly Artifact[];
+  checks: readonly PresetCheck[];
+}>;
+export type ComposedPreset = { presets: PresetRef[]; artifacts: Artifact[]; checks: PresetCheck[] };
 import { compare, ManifestError, refKey } from "./manifest.ts";
 import { resolvePresets } from "./resolve.ts";
 
-const validate = new Ajv({strict: true}).compile(schema);
-const fail = (code, detail) => { throw new ManifestError(code, detail); };
-const order = ["architecture", "lint", "typecheck:tsc", "test", "test:node"];
+const validate = new Ajv({strict: true}).compile<Manifest & PresetContribution>(schema);
+function fail(code: string, detail: string): never { throw new ManifestError(code, detail); }
+const order: readonly PresetCheck[] = ["architecture", "lint", "typecheck:tsc", "test", "test:node"];
 
-export function composePresets(manifests, roots, toolchain) {
+export function composePresets(manifests: readonly unknown[], roots: readonly unknown[], toolchain: Toolchain): ComposedPreset {
   if (!Array.isArray(manifests) || manifests.length > 64 || !Array.isArray(roots) || roots.length > 64) {
     fail("CATALOG_LIMIT", "expected no more than 64 manifests or roots");
   }
-  const contributions = new Map();
-  const cores = manifests.map((entry) => {
+  const contributions = new Map<string, PresetContribution>();
+  const catalog: readonly unknown[] = manifests;
+  const cores = catalog.map((entry) => {
     if (!validate(entry)) fail("MANIFEST_INVALID", "does not conform to manifest-v1 schema");
     const {compatibility, artifacts, checks, ...core} = entry;
     contributions.set(refKey(core), {compatibility, artifacts, checks});
@@ -25,9 +37,11 @@ export function composePresets(manifests, roots, toolchain) {
     }
   }
 
-  const claimed = new Set(), checks = new Set(), entries = [];
+  const claimed = new Set<string>(), checks = new Set<PresetCheck>(), entries: Artifact[] = [];
   for (const ref of resolved) {
-    const {compatibility, artifacts, checks: required} = contributions.get(refKey(ref));
+    const contribution = contributions.get(refKey(ref));
+    if (!contribution) fail("MISSING_DEPENDENCY", refKey(ref));
+    const {compatibility, artifacts, checks: required} = contribution;
     if (toolchain.bun !== compatibility.bun || toolchain.nodeMajor < compatibility.nodeMin) {
       fail("TOOLCHAIN_MISMATCH", refKey(ref));
     }

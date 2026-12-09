@@ -1,3 +1,4 @@
+import type { PathValidator, ProjectPlan, TemplateReader } from "../../../packages/preset-sdk/src/language-types.ts";
 
 const source = "examples/go/backend";
 const referenceModule = "example.com/mach/go-backend";
@@ -17,16 +18,16 @@ const gates = ["build", "test"].map((command) => ({
   cwd: ".",
   timeoutMs: 120000,
 }));
-const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
-export function assets(readTemplate) {
+export function assets(_readTemplate: TemplateReader): string[] {
   return ["LICENSE", ...paths.map((file) => `${source}/${file}`)];
 }
 
-export function plan(name, preset, validatePaths, readTemplate) {
+export function plan(name: string, preset: string, validatePaths: PathValidator, readTemplate: TemplateReader): ProjectPlan {
   const module = `example.com/${name}`;
   const presets = [{ id: "go-backend", version: "1.0.0" }];
-  const entries = paths.map((file) => [
+  const entries = paths.map((file): [string, string] => [
     file,
     readTemplate(`${source}/${file}`).replaceAll(referenceModule, module),
   ]);

@@ -22,7 +22,7 @@
     "demo": "cd examples/typescript/ecommerce && bun run demo",
     "demo:bun": "cd examples/typescript/ecommerce && bun run demo:bun",
     "test:architecture": "node --test verification/architecture-fixtures/checker.test.mjs",
-    "test:presets": "bun check -p tsconfig.presets.json && node --experimental-strip-types --test verification/preset-contracts/resolve.test.mjs",
+    "test:presets": "bun run typecheck:tooling && node --experimental-strip-types --test verification/preset-contracts/resolve.test.mjs",
     "create:project": "node --experimental-strip-types packages/create-mach/src/cli.mjs",
     "test:create": "node --experimental-strip-types --test verification/create/*.test.mjs",
     "build:create": "bun packages/create-mach/build-package.mjs",
@@ -30,7 +30,8 @@
     "test:architect": "node --test verification/architect/*.test.mjs",
     "test:verify": "node --test verification/verify/*.test.mjs",
     "test:spec": "node --test verification/spec/*.test.mjs",
-    "test:adapters": "node --test verification/language-adapters/*.test.mjs"
+    "test:adapters": "node --test verification/language-adapters/*.test.mjs",
+    "typecheck:tooling": "bun check -p tsconfig.presets.json && tsc --noEmit -p tsconfig.presets.json"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

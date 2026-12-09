@@ -3,7 +3,9 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "lib": ["ES2022"],
+    "lib": [
+      "ES2022"
+    ],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
@@ -13,7 +15,12 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": []
+    "types": [],
+    "resolveJsonModule": true
   },
-  "include": ["packages/preset-sdk/src/**/*.ts"]
+  "include": [
+    "packages/preset-sdk/src/**/*.ts",
+    "languages/*/adapter/create.ts",
+    "verification/language-adapters/types.fixture.ts"
+  ]
 }

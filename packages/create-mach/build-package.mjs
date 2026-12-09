@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { builtInLanguages } from "../preset-sdk/src/built-in-languages.mjs";
+import { builtInLanguages } from "../preset-sdk/src/built-in-languages.ts";
 import { readTemplate } from "./src/assets.mjs";
 import { planProject, templateInputs } from "./src/generate.mjs";
 

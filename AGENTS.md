@@ -2,6 +2,7 @@
 
 Read [polyglot ADR](docs/adr/0003-polyglot-monorepo.md), [language contract](specs/language-adapters.md), [README](README.md), [architecture](docs/architecture.md) and the relevant [spec](specs/orders.md). For an implementation task, identify requirement IDs and affected module before editing.
 
+- Write new core/tooling logic in strict TypeScript; use explicit types at contracts and unknown at JSON boundaries. No blanket any or @ts-nocheck. Preserve native Node type stripping and generated-project compatibility; run bun run typecheck:tooling. Migrate remaining JS core in reviewed subsystem slices, keeping thin bootstrap scripts where needed.
 - Keep language-specific changes in `languages/<language>/` and `examples/<language>/`; shared packages own orchestration, policy and evidence. Read the closest `AGENTS.md`. Do not force Bun or TypeScript dependencies into generated Go applications.
 - Install: `bun install --frozen-lockfile`. Verify: `bun run verify`. Demo: `bun run demo`.
 - Use Bun 1.4.5 and exact dependency versions. Use `bun install --frozen-lockfile` in CI and clean environments. Preserve Node 22 compatibility; do not introduce Bun-specific APIs in portable application code.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { composePresets } from "../../packages/preset-sdk/src/compose.mjs";
+import { composePresets } from "../../packages/preset-sdk/src/compose.ts";
 
 const load = (id) => JSON.parse(readFileSync(new URL(`../../languages/typescript/presets/${id}.json`, import.meta.url)));
 const base = load("base");

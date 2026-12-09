@@ -3,6 +3,7 @@ import { applyBaseline, previewBaseline } from "./node-baseline.ts";
 import { checkArchitecture } from "./check.ts";
 import { explainDiagnostic } from "./diagnostics.ts";
 import { formatGraph } from "./node-graph.ts";
+import type { ArchitectureReport, Diagnostic } from "./architecture-types.ts";
 
 const usage = [
   "Usage: mach architect check --root <source-directory> [--tsconfig <path>] [--policy <path>] [--baseline <path>] [--format json|text]",
@@ -64,7 +65,7 @@ try {
       collectDebt,
     });
     if (collectDebt && !("debt" in scan)) throw new Error("Missing reviewed debt observations");
-    const result = values.baseline === undefined ? scan : ("debt" in scan ? applyBaseline(scan, values.baseline) : (() => { throw new Error("Missing reviewed debt observations"); })());
+    const result: ArchitectureReport & { baselined?: Diagnostic[] } = values.baseline === undefined ? scan : ("debt" in scan ? applyBaseline(scan, values.baseline) : (() => { throw new Error("Missing reviewed debt observations"); })());
     if (command === "baseline") {
       if (!("debt" in scan)) throw new Error("Missing reviewed debt observations");
       console.log(JSON.stringify(previewBaseline(scan), null, 2));
@@ -79,7 +80,7 @@ try {
       if (result.errors.length) console.error(result.errors.join("\n"));
     } else if (format === "json") console.log(JSON.stringify(result, null, 2));
     else if (result.errors.length) console.error(result.errors.join("\n"));
-    else if ("baselined" in result && result.baselined.length)
+    else if (result.baselined?.length)
       console.log(
         `Architecture: ${result.files.length} TypeScript files checked; ${result.baselined.length} reviewed occurrence(s), no new violations.`,
       );

@@ -10,6 +10,7 @@ const checkerAssets = new Map([
   ["scripts/adapters/node/check.ts", "packages/mach-architect/src/adapters/node/check.ts"],
   ["scripts/domain/architecture-core.ts", "packages/mach-architect/src/domain/architecture-core.ts"],
   ["scripts/domain/architecture-types.ts", "packages/mach-architect/src/domain/architecture-types.ts"],
+  ["scripts/domain/observation-contract.ts", "packages/mach-architect/src/domain/observation-contract.ts"],
   ["scripts/domain/policy.ts", "packages/mach-architect/src/domain/policy.ts"],
   ["scripts/adapters/node/policy-adapter.ts", "packages/mach-architect/src/adapters/node/policy-adapter.ts"],
   ["scripts/index.ts", "packages/mach-architect/src/index.ts"],

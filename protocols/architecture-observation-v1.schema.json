@@ -1,0 +1,357 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Mach architecture observation envelope v1",
+  "description": "Structural contract; runtime validation additionally checks graph references, source ownership, coverage consistency and nonempty complete inventory.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "language",
+    "adapter",
+    "scope",
+    "supportedAnalyses",
+    "coverage",
+    "nodes",
+    "edges",
+    "diagnostics"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "language": {
+      "enum": [
+        "typescript",
+        "go"
+      ]
+    },
+    "adapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "source-ast",
+            "local-package-graph"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?![\\s\\S])"
+        }
+      }
+    },
+    "scope": {
+      "enum": [
+        "selected-typescript-sources",
+        "active-go-packages"
+      ]
+    },
+    "supportedAnalyses": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "dependency-graph",
+          "typescript-import-checks",
+          "typescript-purity-heuristics",
+          "all-test-sources",
+          "all-build-variants"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dependency-graph",
+        "typescript-import-checks",
+        "typescript-purity-heuristics",
+        "all-test-sources",
+        "all-build-variants"
+      ],
+      "properties": {
+        "dependency-graph": {
+          "enum": [
+            "complete",
+            "partial",
+            "failed",
+            "unsupported"
+          ]
+        },
+        "typescript-import-checks": {
+          "enum": [
+            "complete",
+            "partial",
+            "failed",
+            "unsupported"
+          ]
+        },
+        "typescript-purity-heuristics": {
+          "enum": [
+            "complete",
+            "partial",
+            "failed",
+            "unsupported"
+          ]
+        },
+        "all-test-sources": {
+          "enum": [
+            "complete",
+            "partial",
+            "failed",
+            "unsupported"
+          ]
+        },
+        "all-build-variants": {
+          "enum": [
+            "complete",
+            "partial",
+            "failed",
+            "unsupported"
+          ]
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/node"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/edge"
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/diagnostic"
+      }
+    }
+  },
+  "definitions": {
+    "path": {
+      "type": "string",
+      "pattern": "^(?![A-Za-z]:)(?!.*[\\u0000-\\u001f\\u007f\\\\])(?=.*\\S)(?!\\.{1,2}(?:/|$))[^/]+(?:/(?!\\.{1,2}(?:/|$))[^/]+)*(?![\\s\\S])"
+    },
+    "node": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "path"
+          ],
+          "properties": {
+            "kind": {
+              "const": "file"
+            },
+            "path": {
+              "$ref": "#/definitions/path"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "path"
+          ],
+          "properties": {
+            "kind": {
+              "const": "package"
+            },
+            "path": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/path"
+                },
+                {
+                  "const": "."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "line",
+        "column"
+      ],
+      "properties": {
+        "file": {
+          "$ref": "#/definitions/path"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to",
+        "specifier"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/node"
+        },
+        "to": {
+          "$ref": "#/definitions/node"
+        },
+        "specifier": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "file",
+        "line",
+        "column"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "ARCH-000",
+            "ARCH-001",
+            "ARCH-002",
+            "ARCH-003",
+            "ARCH-004",
+            "ARCH-005",
+            "ARCH-006",
+            "ARCH-007",
+            "ARCH-008"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/path"
+            },
+            {
+              "const": "."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "column": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "language": {
+            "const": "typescript"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "adapter": {
+            "properties": {
+              "id": {
+                "const": "source-ast"
+              }
+            }
+          },
+          "scope": {
+            "const": "selected-typescript-sources"
+          },
+          "supportedAnalyses": {
+            "items": {
+              "enum": [
+                "dependency-graph",
+                "typescript-import-checks",
+                "typescript-purity-heuristics"
+              ]
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "adapter": {
+            "properties": {
+              "id": {
+                "const": "local-package-graph"
+              }
+            }
+          },
+          "scope": {
+            "const": "active-go-packages"
+          },
+          "supportedAnalyses": {
+            "items": {
+              "const": "dependency-graph"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

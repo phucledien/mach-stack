@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "language": "typescript",
+  "adapter": {
+    "id": "source-ast",
+    "version": "0.1.0"
+  },
+  "scope": "selected-typescript-sources",
+  "supportedAnalyses": [
+    "dependency-graph",
+    "typescript-import-checks",
+    "typescript-purity-heuristics"
+  ],
+  "coverage": {
+    "dependency-graph": "complete",
+    "typescript-import-checks": "complete",
+    "typescript-purity-heuristics": "complete",
+    "all-test-sources": "unsupported",
+    "all-build-variants": "unsupported"
+  },
+  "nodes": [
+    {
+      "kind": "file",
+      "path": "domain/order.ts"
+    },
+    {
+      "kind": "file",
+      "path": "infra/store.ts"
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "kind": "file",
+        "path": "domain/order.ts"
+      },
+      "to": {
+        "kind": "file",
+        "path": "infra/store.ts"
+      },
+      "specifier": "../infra/store.js",
+      "location": {
+        "file": "domain/order.ts",
+        "line": 1,
+        "column": 1
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "ARCH-002",
+      "message": "external import",
+      "file": "domain/order.ts",
+      "line": 2,
+      "column": 1
+    }
+  ]
+}

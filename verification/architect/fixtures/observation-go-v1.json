@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "language": "go",
+  "adapter": {
+    "id": "local-package-graph",
+    "version": "0.1.0"
+  },
+  "scope": "active-go-packages",
+  "supportedAnalyses": [
+    "dependency-graph"
+  ],
+  "coverage": {
+    "dependency-graph": "complete",
+    "typescript-import-checks": "unsupported",
+    "typescript-purity-heuristics": "unsupported",
+    "all-test-sources": "unsupported",
+    "all-build-variants": "unsupported"
+  },
+  "nodes": [
+    {
+      "kind": "package",
+      "path": "."
+    },
+    {
+      "kind": "package",
+      "path": "domain"
+    },
+    {
+      "kind": "package",
+      "path": "infra"
+    }
+  ],
+  "edges": [
+    {
+      "from": {
+        "kind": "package",
+        "path": "domain"
+      },
+      "to": {
+        "kind": "package",
+        "path": "infra"
+      },
+      "specifier": "example.test/project/infra"
+    }
+  ],
+  "diagnostics": []
+}

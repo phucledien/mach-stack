@@ -64,8 +64,9 @@ function probeTool(root: string, scratch: string, directories: readonly string[]
       GOPROXY: "off", GOSUMDB: "off", GOTELEMETRY: "off", GOVCS: "*:off",
     },
   });
-  if (result.error?.code === "ETIMEDOUT") return { status: "timed-out" };
-  if (result.error?.code === "ENOBUFS") return { status: "invalid-output" };
+  const errorCode = result.error && "code" in result.error ? result.error.code : undefined;
+  if (errorCode === "ETIMEDOUT") return { status: "timed-out" };
+  if (errorCode === "ENOBUFS") return { status: "invalid-output" };
   if (result.error || result.status !== 0 || result.signal !== null) return { status: "probe-error" };
   if (result.stderr !== "" || result.stdout.length > OUTPUT_LIMIT) return { status: "invalid-output" };
   return { status: "observed", stdout: result.stdout };

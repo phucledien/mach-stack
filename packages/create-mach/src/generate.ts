@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { closeSync, constants, lstatSync, mkdirSync, openSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { collectTemplateInputs, planProject as plan, writeProject, validatePaths } from "./generation-core.ts";
+import { builtInLanguages } from "../../preset-sdk/src/built-in-languages.ts";
 import { readTemplate } from "./assets.ts";
 import type { GenerationIO } from "./generation-core.ts";
 
@@ -25,9 +26,9 @@ const io: GenerationIO = {
 };
 
 export { validatePaths };
-export const templateInputs = () => collectTemplateInputs(readTemplate);
+export const templateInputs = () => collectTemplateInputs(readTemplate, builtInLanguages);
 export function planProject(name: string, preset: string, language?: string): Map<string, string> {
-  return plan(name, preset, language, readTemplate, digest);
+  return plan(name, preset, language, readTemplate, digest, builtInLanguages);
 }
 export function generateProject(cwd: string, name: string, preset: string, language?: string): string {
   return writeProject(cwd, name, planProject(name, preset, language), io);

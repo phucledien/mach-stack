@@ -1,5 +1,7 @@
 # Agent entrypoint
 
+**Start here:** [ROADMAP.md — current state and next task](ROADMAP.md#current-state-and-next-task). Foundation A–G is complete. Next: P1a, versioned observation contract; inspect current main/open PRs before editing. Avoid broad foundation refactors unless a product blocker is demonstrated. The roadmap records verified evidence, remaining work and acceptance criteria.
+
 Read [polyglot ADR](docs/adr/0003-polyglot-monorepo.md), [language contract](specs/language-adapters.md), [README](README.md), [architecture](docs/architecture.md) and the relevant [spec](specs/orders.md). For an implementation task, identify requirement IDs and affected module before editing.
 
 - Write new core/tooling logic in strict TypeScript; use explicit types at contracts and unknown at JSON boundaries. No blanket any or @ts-nocheck. Preserve native Node type stripping and generated-project compatibility; run bun run typecheck:tooling. Migrate remaining JS core in reviewed subsystem slices, keeping thin bootstrap scripts where needed.

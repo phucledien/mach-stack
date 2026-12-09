@@ -124,3 +124,15 @@ test("each built-in diagnostic has standalone remediation and unknown IDs fail c
     assert.equal(bad.stdout, "");
   }
 });
+
+test("P3b2: unified TypeScript Architect preserves the legacy CLI output and exit codes", () => {
+  const mach = fileURLToPath(new URL("../../scripts/mach.ts",import.meta.url));
+  const invoke = (...args) => spawnSync(process.execPath,[mach,"architect","--lang","typescript",...args],{encoding:"utf8",timeout:30000});
+  for(const args of [["explain","ARCH-001","--format","json"],["explain","ARCH-999"],["graph","--root","/definitely-missing-mach-root"]]){
+    const original=run(...args), unified=invoke(...args);
+    assert.equal(unified.status,original.status,unified.stderr);
+    assert.equal(unified.stdout,original.stdout);
+    assert.equal(unified.stderr,original.stderr);
+  }
+  assert.equal(spawnSync(process.execPath,[mach,"architect","--lang","go","graph"],{encoding:"utf8"}).status,2);
+});

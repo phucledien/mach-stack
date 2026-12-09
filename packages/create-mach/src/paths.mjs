@@ -1,2 +1,2 @@
-// Compatibility entrypoint for Node bootstrap scripts.
-export { segments } from "./paths.ts";
+// Compatibility entrypoint.
+export { segments } from "./domain/paths.ts";

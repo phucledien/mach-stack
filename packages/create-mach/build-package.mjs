@@ -1,9 +1,8 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { builtInLanguages } from "../preset-sdk/src/built-in-languages.ts";
-import { readTemplate } from "./src/assets.ts";
-import { planProject, templateInputs } from "./src/generate.ts";
+import { builtInLanguages, planProject, templateInputs } from "./src/wiring.ts";
+import { readTemplate } from "./src/adapters/node/assets.ts";
 
 const output = process.argv[2];
 if (!output || process.argv.length !== 3 || existsSync(output))
@@ -26,7 +25,7 @@ const bundle = await Bun.build({
     {
       name: "embed-reviewed-create-assets",
       setup(build) {
-        build.onResolve({ filter: /^\.\.?\/assets\.ts$/ }, () => ({
+        build.onResolve({ filter: /^\.\/adapters\/node\/assets\.ts$/ }, () => ({
           path: "templates",
           namespace: "mach-assets",
         }));

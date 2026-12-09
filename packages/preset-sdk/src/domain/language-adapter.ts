@@ -1,6 +1,6 @@
 import { Ajv } from "ajv";
 import type { AdapterManifest, AdapterPreset, NativeCommand } from "./language-types.ts";
-import schema from "../../../protocols/language-adapter.schema.json" with { type: "json" };
+import schema from "../../../../protocols/language-adapter.schema.json" with { type: "json" };
 
 const validate = new Ajv({ strict: true, ownProperties: true }).compile<AdapterManifest>(schema);
 

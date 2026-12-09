@@ -1,6 +1,6 @@
-# Mach self-architecture — F1
+# Mach self-architecture
 
-Status: F1 merged after [full CI](https://github.com/phucledien/mach-stack/actions/runs/48222839226). F2a candidate requires full CI.
+Status: F1 merged after [full CI](https://github.com/phucledien/mach-stack/actions/runs/48222839226). F2a merged after [full CI](https://github.com/phucledien/mach-stack/actions/runs/48223423423). F2b candidate requires full CI.
 
 SELF-001: Discover all authored .ts sources recursively under packages/*/src and languages/*/adapter. Each must be classified by the independently reviewed version 1 policy, using exact file roles for unstructured packages or structural roles for opted-in packages. Stale policy entries, missing source roots, symlinks within the inventory, unsupported JS/TS variants and non-wrapper .mjs fail closed. Compatibility wrappers may only import or re-export a single inventoried .ts file in the same directory or a descendant (no parent traversal). Test, example and build/benchmark bootstrap scripts outside this scope are not checked here.
 
@@ -29,3 +29,7 @@ SELF-005: A package explicitly listed in `structured` classifies files by the fo
 | cli.ts | index.ts, wiring.ts |
 
 The first structured package is Mach Verify. `index.ts` exposes the pure gate-manifest contract and domain types, `wiring.ts` exposes configured Node operations to the CLI; legacy .mjs entrypoints remain thin re-exports. Package-name aliases and publication/export maps remain consolidation work; current internal source imports use explicit relative entrypoints. Other packages retain exact-file rules until migrated. The checker still uses heuristics rather than proving purity or preventing malicious changes to trusted policy.
+
+## F2b — Create and Preset SDK
+
+SELF-006: Preset SDK is a small pure package: domain contains manifest validation, resolution, preset composition, registry algorithms and their shared types. Its public source API is `src/index.ts`; it does not import concrete planners or perform native I/O. Create owns the single reviewed built-in catalog in `src/wiring.ts`. Both Go and TypeScript planners consume the SDK index. Create splits pure path rules, injected generation contracts, operations and native asset/filesystem adapters; its CLI depends on wiring only. Compatibility .mjs entrypoints and the packaged generator remain supported. All three structured packages use SELF-005 without expanding the allowed zone matrix. External imports remain exact, and cross-package access into SDK is through its index only. Package-name exports are not introduced in this slice.

@@ -1,4 +1,4 @@
-import type { GenerationIO } from "../../packages/create-mach/src/generation-core.ts";
+import type { GenerationIO } from "../../packages/create-mach/src/index.ts";
 import type { Gate, GateManifest } from "../../packages/mach-verify/src/index.ts";
 import type { SpecResult } from "../../packages/mach-spec/src/spec-types.ts";
 

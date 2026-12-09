@@ -1,4 +1,4 @@
-import schema from "../schema/manifest-v1.json" with { type: "json" };
+import schema from "../../schema/manifest-v1.json" with { type: "json" };
 import { Ajv } from "ajv";
 import type { Manifest, PresetRef } from "./manifest.ts";
 

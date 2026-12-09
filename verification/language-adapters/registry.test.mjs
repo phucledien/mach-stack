@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import go from "../../languages/go/adapter/manifest.json" with { type: "json" };
 import ts from "../../languages/typescript/adapter/manifest.json" with { type: "json" };
-import { builtInLanguages } from "../../packages/preset-sdk/src/built-in-languages.ts";
-import { createLanguageRegistry } from "../../packages/preset-sdk/src/language-registry.ts";
+import { builtInLanguages } from "../../packages/create-mach/src/wiring.ts";
+import { createLanguageRegistry } from "../../packages/preset-sdk/src/index.ts";
 import { planProject, templateInputs } from "../../packages/create-mach/src/generate.mjs";
 
 const code = (expected) => ({ code: expected });

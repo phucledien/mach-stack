@@ -1,5 +1,5 @@
 import { Ajv } from "ajv";
-import schema from "../schema/requirements-v1.json" with { type: "json" };
+import schema from "../../schema/requirements-v1.json" with { type: "json" };
 import type { RequirementDocument, SpecDiagnostic, InvalidSpec, SpecResult } from "./spec-types.ts";
 
 const validateSchema = new Ajv({ strict: true, ownProperties: true }).compile<RequirementDocument>(

@@ -1,2 +1,2 @@
 // Compatibility entrypoint.
-import "./go-cli.ts";
+import "./entrypoints/go.ts";

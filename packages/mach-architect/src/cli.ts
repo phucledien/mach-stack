@@ -1,9 +1,6 @@
 import { parseArgs } from "node:util";
-import { applyBaseline, previewBaseline } from "./node-baseline.ts";
-import { checkArchitecture } from "./check.ts";
-import { explainDiagnostic } from "./diagnostics.ts";
-import { formatGraph } from "./node-graph.ts";
-import type { ArchitectureReport, Diagnostic } from "./architecture-types.ts";
+import { applyBaseline, previewBaseline, checkArchitecture, explainDiagnostic, formatGraph } from "./wiring.ts";
+import type { ArchitectureReport, Diagnostic } from "./index.ts";
 
 const usage = [
   "Usage: mach architect check --root <source-directory> [--tsconfig <path>] [--policy <path>] [--baseline <path>] [--format json|text]",

@@ -1,6 +1,6 @@
 import type { GenerationIO } from "../../packages/create-mach/src/index.ts";
 import type { Gate, GateManifest } from "../../packages/mach-verify/src/index.ts";
-import type { SpecResult } from "../../packages/mach-spec/src/spec-types.ts";
+import type { SpecResult } from "../../packages/mach-spec/src/index.ts";
 
 export function typeFixture(result: SpecResult, fs: GenerationIO): void {
   // @ts-expect-error gate argv cannot be empty
@@ -40,7 +40,7 @@ export function verifyTypeFixture(report: RunReport, receipt: Receipt, checked: 
   void [bad, checked, invalid, invalidPlan];
 }
 
-import type { ArchitectureNode, Diagnostic, Observation, LayerEvaluator } from "../../packages/mach-architect/src/architecture-types.ts";
+import type { ArchitectureNode, Diagnostic, Observation, LayerEvaluator } from "../../packages/mach-architect/src/index.ts";
 import type { SyntaxEvent } from "../../languages/typescript/adapter/typescript-observer.ts";
 
 export function architectureTypeFixture(policy: LayerEvaluator, observation: Observation): void {

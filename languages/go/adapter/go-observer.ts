@@ -1,4 +1,4 @@
-import type { ArchitectureNode, DependencyEdge, LayerEvaluator, Diagnostic } from "../../../packages/mach-architect/src/architecture-types.ts";
+import type { ArchitectureNode, DependencyEdge, LayerEvaluator, Diagnostic } from "../../../packages/mach-architect/src/index.ts";
 
 type GoIO = Readonly<{ realpath: (path: string) => string; localChild: (root: string, dir: string) => string }>;
 const compare = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;

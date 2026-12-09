@@ -1,4 +1,4 @@
-import type { ArchitectureNode, DiagnosticCode, Diagnostic, Observation, SourceLocation } from "../../../packages/mach-architect/src/architecture-types.ts";
+import type { ArchitectureNode, DiagnosticCode, Diagnostic, Observation, SourceLocation } from "../../../packages/mach-architect/src/index.ts";
 
 export type SyntaxEvent =
   | { kind: "import"; specifier: string; location: SourceLocation }

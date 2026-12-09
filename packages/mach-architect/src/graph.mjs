@@ -1,2 +1,2 @@
 // Compatibility entrypoint.
-export { formatGraph } from "./node-graph.ts";
+export { formatGraph } from "./adapters/node/node-graph.ts";

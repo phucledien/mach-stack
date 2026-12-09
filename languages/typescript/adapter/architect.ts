@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { observeTypeScriptCore } from "./typescript-observer.ts";
 import type { SyntaxEvent, ObserverIO } from "./typescript-observer.ts";
-import type { ArchitectureNode, DiagnosticCode, SourceLocation, finding as makeFinding } from "../../../packages/mach-architect/src/architecture-types.ts";
+import type { ArchitectureNode, DiagnosticCode, SourceLocation, finding as makeFinding } from "../../../packages/mach-architect/src/index.ts";
 
 function compilerResolver(config: string | undefined) {
   if (!config) return null;

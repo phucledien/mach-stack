@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { createDeclarativeLayerEvaluator } from "./policy-adapter.ts";
-import { finding } from "./architecture-types.ts";
-import { evaluateArchitecture } from "./architecture-core.ts";
-import { observeTypeScript } from "../../../languages/typescript/adapter/architect.ts";
+import { finding } from "../../domain/architecture-types.ts";
+import { evaluateArchitecture } from "../../domain/architecture-core.ts";
+import { observeTypeScript } from "../../../../../languages/typescript/adapter/architect.ts";
 export { createDeclarativeLayerEvaluator };
-import type { ArchitectureReport, DebtReport } from "./architecture-types.ts";
+import type { ArchitectureReport, DebtReport } from "../../domain/architecture-types.ts";
 export type CheckOptions = { tsconfig?: string | undefined; policy?: string | undefined; collectDebt?: boolean };
 
 function loadLayerPolicy(file: string) {

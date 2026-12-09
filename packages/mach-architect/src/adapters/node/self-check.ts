@@ -2,10 +2,10 @@ import { readdirSync, readFileSync, lstatSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { isBuiltin } from "node:module";
 import { createHash } from "node:crypto";
-import { observeTypeScript } from "../../../languages/typescript/adapter/architect.ts";
-import { finding } from "./architecture-types.ts";
-import { evaluateArchitecture } from "./architecture-core.ts";
-import { createSelfPolicy } from "./self-policy.ts";
+import { observeTypeScript } from "../../../../../languages/typescript/adapter/architect.ts";
+import { finding } from "../../domain/architecture-types.ts";
+import { evaluateArchitecture } from "../../domain/architecture-core.ts";
+import { createSelfPolicy } from "../../domain/self-policy.ts";
 
 export function checkSelfArchitecture(rootDirectory: string, config: unknown) {
   const root = realpathSync(rootDirectory);

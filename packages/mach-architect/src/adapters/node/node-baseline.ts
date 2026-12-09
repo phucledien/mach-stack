@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import type { DebtReport } from "./architecture-types.ts";
-import { applyBaselineCore } from "./baseline.ts";
-export { previewBaseline } from "./baseline.ts";
+import type { DebtReport } from "../../domain/architecture-types.ts";
+import { applyBaselineCore } from "../../domain/baseline.ts";
+export { previewBaseline } from "../../domain/baseline.ts";
 
 export function applyBaseline(report: DebtReport, file: string) {
   let config;

@@ -136,3 +136,7 @@ The shared policy/evaluation modules are independent of compiler APIs. TypeScrip
 
 
 The native TypeScript and Go observer implementations, checker composition, baseline/file and graph/hash adapters are now authored in TypeScript in the E2 candidate. The public .mjs entrypoints remain wrappers. Generated backends ship the typed native checker and existing wrapper, without a new dependency. The underlying scan scope and rule coverage are unchanged.
+
+## Internal structure (F2c candidate)
+
+The shared evaluator, observation contracts, diagnostics, graph, baseline and self-policy live in `src/domain/`. The pure `src/index.ts` exposes the observer-facing contract and evaluator. Native file reading, hashing, graph encoding and TS observation composition live in `src/adapters/node/`; CLI composition lives in `src/wiring.ts` and the entrypoints. Go supplies its own digest and consumes the pure index. Generated TypeScript projects retain `scripts/check-architecture.mjs` and embed only the reviewed TS checker closure, not the repository self-check or Go observer. Existing architecture diagnostic and policy semantics are unchanged.

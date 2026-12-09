@@ -28,19 +28,19 @@
     },
     {
       "source": "architect",
-      "path": "scripts/architecture-core.ts"
+      "path": "scripts/domain/architecture-core.ts"
     },
     {
       "source": "architect",
-      "path": "scripts/architecture-types.ts"
+      "path": "scripts/domain/architecture-types.ts"
     },
     {
       "source": "architect",
-      "path": "scripts/policy.ts"
+      "path": "scripts/domain/policy.ts"
     },
     {
       "source": "architect",
-      "path": "scripts/policy-adapter.ts"
+      "path": "scripts/adapters/node/policy-adapter.ts"
     },
     {
       "source": "architect",
@@ -52,7 +52,11 @@
     },
     {
       "source": "architect",
-      "path": "scripts/check.ts"
+      "path": "scripts/adapters/node/check.ts"
+    },
+    {
+      "source": "architect",
+      "path": "scripts/index.ts"
     }
   ],
   "checks": [

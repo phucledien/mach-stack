@@ -77,7 +77,7 @@ test("backend generated outside the workspace installs frozen, verifies and runs
   ok(run(app, "bun", ["run", "verify"]));
   const checker = join(app, "scripts/check-architecture.mjs");
   ok(run(app, process.execPath, [checker]));
-  for (const path of ["scripts/check.ts", "scripts/typescript-native.ts", "scripts/policy-adapter.ts"]) {
+  for (const path of ["scripts/adapters/node/check.ts", "scripts/typescript-native.ts", "scripts/typescript-observer.ts", "scripts/adapters/node/policy-adapter.ts", "scripts/index.ts"]) {
     const source = readFileSync(join(app, path), "utf8");
     assert.doesNotMatch(source, /\.\.\/\.\.\/\.\.\/(?:packages|languages)\//);
   }

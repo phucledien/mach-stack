@@ -1,2 +1,2 @@
 // Compatibility entrypoint.
-export { checkArchitecture, createDeclarativeLayerEvaluator } from "./check.ts";
+export { checkArchitecture, createDeclarativeLayerEvaluator } from "./adapters/node/check.ts";

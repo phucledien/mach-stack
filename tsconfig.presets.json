@@ -21,6 +21,10 @@
   "include": [
     "packages/preset-sdk/src/**/*.ts",
     "languages/*/adapter/create.ts",
-    "verification/language-adapters/types.fixture.ts"
+    "verification/language-adapters/types.fixture.ts",
+    "packages/create-mach/src/**/*.ts",
+    "packages/mach-spec/src/**/*.ts",
+    "packages/mach-verify/src/gate-manifest.ts",
+    "verification/core-types/*.ts"
   ]
 }

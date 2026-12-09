@@ -1,116 +1,29 @@
 import { createHash } from "node:crypto";
-import {
-  constants,
-  lstatSync,
-  mkdirSync,
-  realpathSync,
-  writeFileSync,
-} from "node:fs";
+import { constants, lstatSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { segments } from "./paths.mjs";
-import { builtInLanguages } from "../../preset-sdk/src/built-in-languages.ts";
+import { collectTemplateInputs, planProject as plan, writeProject, validatePaths } from "./generation-core.ts";
 import { readTemplate } from "./assets.mjs";
 
-const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
-const portableName = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-const reserved = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;
+const digest = (contents) => createHash("sha256").update(contents, "utf8").digest("hex");
+const io = {
+  join,
+  realpath: realpathSync,
+  stat(path) {
+    const stat = lstatSync(path);
+    return { directory: stat.isDirectory(), symlink: stat.isSymbolicLink(), dev: stat.dev, ino: stat.ino };
+  },
+  mkdirExclusive: (path) => mkdirSync(path, { mode: 0o700 }),
+  writeExclusive: (path, contents) => writeFileSync(path, contents, {
+    flag: constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0),
+    mode: 0o600,
+  }),
+};
 
-export function validatePaths(paths) {
-  const names = new Map();
-  for (const path of paths) {
-    const parts = segments(path);
-    for (let i = 1; i <= parts.length; i++) {
-      const current = parts.slice(0, i).join("/");
-      const key = current.toLowerCase();
-      const isFile = i === parts.length;
-      const previous = names.get(key);
-      if (
-        previous &&
-        (previous.current !== current || previous.isFile || isFile)
-      ) {
-        throw new Error(
-          `Conflicting artifact paths: ${previous.current}, ${path}`,
-        );
-      }
-      names.set(key, { current, isFile });
-    }
-  }
+export { validatePaths };
+export const templateInputs = () => collectTemplateInputs(readTemplate);
+export function planProject(name, preset, language) {
+  return plan(name, preset, language, readTemplate, digest);
 }
-
-export function templateInputs() {
-  return [
-    ...new Set(builtInLanguages.list().flatMap(({ planner }) => planner.assets(readTemplate))),
-  ].sort();
-}
-
-export function planProject(name, preset, language = builtInLanguages.defaultLanguage) {
-  if (
-    typeof name !== "string" ||
-    name.length > 64 ||
-    !portableName.test(name) ||
-    name.trim() !== name ||
-    reserved.test(name)
-  )
-    throw new Error(
-      "Use a lowercase kebab-case project name (max 64 characters)",
-    );
-  const { planner } = builtInLanguages.resolve({ language, preset });
-  const {
-    files,
-    presets,
-    lockFields = {},
-  } = planner.plan(name, preset, validatePaths, readTemplate);
-  validatePaths([...files.keys(), "mach.lock.json"]);
-  const artifacts = [...files.keys()].sort().map((path) => ({
-    path,
-    sha256: createHash("sha256").update(files.get(path), "utf8").digest("hex"),
-  }));
-  files.set(
-    "mach.lock.json",
-    json({ schemaVersion: 1, ...lockFields, presets, artifacts }),
-  );
-  return new Map(
-    [...files.keys()].sort().map((path) => [path, files.get(path)]),
-  );
-}
-
 export function generateProject(cwd, name, preset, language) {
-  const files = planProject(name, preset, language);
-  const destination = join(realpathSync(cwd), name);
-  // Refuse every existing destination, including empty directories and symlinks.
-  mkdirSync(destination, { mode: 0o700 });
-  const identity = lstatSync(destination);
-  const createdDirs = new Set([destination]);
-  for (const [relative, contents] of files) {
-    const parts = segments(relative);
-    const file = parts.pop();
-    const current = lstatSync(destination);
-    if (
-      !current.isDirectory() ||
-      current.dev !== identity.dev ||
-      current.ino !== identity.ino
-    ) {
-      throw new Error("Output directory changed during generation");
-    }
-    let dir = destination;
-    for (const part of parts) {
-      dir = join(dir, part);
-      if (!createdDirs.has(dir)) {
-        mkdirSync(dir, { mode: 0o700 });
-        createdDirs.add(dir);
-      }
-      const stat = lstatSync(dir);
-      if (!stat.isDirectory() || stat.isSymbolicLink())
-        throw new Error("Output directory changed during generation");
-    }
-    writeFileSync(join(dir, file), contents, {
-      flag:
-        constants.O_WRONLY |
-        constants.O_CREAT |
-        constants.O_EXCL |
-        (constants.O_NOFOLLOW ?? 0),
-      mode: 0o600,
-    });
-  }
-  return destination;
+  return writeProject(cwd, name, planProject(name, preset, language), io);
 }

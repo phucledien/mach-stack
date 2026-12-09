@@ -85,8 +85,8 @@ See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contrac
 
 ### Core TypeScript migration
 
-- [ ] Slice A: preset SDK, registry, built-in catalog and language planners, typed input/output contracts, dual compiler gate and negative type fixtures (candidate; full CI required).
-- [ ] Slice B: Create filesystem/generation core and Mach Spec validation/mapping; retain thin compatibility entrypoints.
+- [x] Slice A: preset SDK, registry, built-in catalog and language planners, typed input/output contracts, dual compiler gate and negative type fixtures. [PR #30 CI](https://github.com/phucledien/mach-stack/actions/runs/48208368219) passed; merged into main.
+- [ ] Slice B: Create filesystem/generation orchestration through typed I/O ports and Mach Spec validation/mapping, with shared Verify gate manifest normalization; retain thin compatibility entrypoints (candidate; full CI required).
 - [ ] Slice C: Mach Verify runner, profiles, receipts, artifacts, tools and local scope with typed gate/result states.
 - [ ] Slice D: Mach Architect shared policy, graph, diagnostics, scanner and Go observer; preserve standalone generated checker compatibility and negative fixtures.
 - [ ] Consolidate strict tooling tsconfigs and require full typecheck in CI. No blanket any, @ts-nocheck or extension-only renames. Keep runtime schemas and existing verification gates; bootstrap scripts and test harnesses may remain .mjs.

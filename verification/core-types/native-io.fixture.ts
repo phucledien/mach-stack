@@ -1,6 +1,6 @@
 import type { RunOptions } from "../../packages/mach-verify/src/wiring.ts";
 import { runGates } from "../../packages/mach-verify/src/wiring.ts";
-import { generateProject } from "../../packages/create-mach/src/generate.ts";
+import { generateProject } from "../../packages/create-mach/src/wiring.ts";
 import { checkReceipt } from "../../packages/mach-verify/src/wiring.ts";
 
 export function nativeTypeFixture(): void {

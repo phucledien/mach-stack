@@ -207,3 +207,14 @@ test("validation never executes commands from the supplied Verify manifest", (t)
   assert.equal(result.status, 0, result.stderr);
   assert.equal(existsSync(marker), false);
 });
+
+test("P3b2: unified Spec preserves complete mapping validation and errors", () => {
+  const mach = fileURLToPath(new URL("../../scripts/mach.ts",import.meta.url));
+  const invoke = (...args) => spawnSync(process.execPath,[mach,"spec","validate","--spec",fileURLToPath(source),...args],{encoding:"utf8",timeout:30000});
+  for(const args of [[],[...fixtureArgs,"--complete"],["--complete"]]){
+    const legacy=run(...args), unified=invoke(...args);
+    assert.equal(unified.status,legacy.status,unified.stderr);
+    assert.equal(unified.stdout,legacy.stdout);
+    assert.equal(unified.stderr,legacy.stderr);
+  }
+});

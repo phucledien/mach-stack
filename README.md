@@ -60,7 +60,7 @@ go test -buildvcs=false ./...
 go run -buildvcs=false ./cmd/server
 ```
 
-Shared tooling lives in `packages/`; planners and language assets live in `languages/`; standalone reference applications live in `examples/<language>/`. See [Go reference](examples/go/backend/README.md) and [adapter contract](specs/language-adapters.md). The generated Go CI currently runs native build/test; the separate checkout-local Architect/Verify commands still require Node. Checkout-local unified finite commands are available via `node scripts/mach.ts --help` (or `bun run mach --help`); long-running dev, Architect/Spec dispatch and standalone distribution remain roadmap items. See [VERIFY-011](specs/verify-runner.md#unified-checkout-execution-p3b1).
+Shared tooling lives in `packages/`; planners and language assets live in `languages/`; standalone reference applications live in `examples/<language>/`. See [Go reference](examples/go/backend/README.md) and [adapter contract](specs/language-adapters.md). The generated Go CI currently runs native build/test; the separate checkout-local Architect/Verify commands still require Node. Checkout-local unified commands are available via `node scripts/mach.ts --help` (or `bun run mach --help`), including Go dev, Architect and Spec dispatch. Standalone distribution remains a roadmap item. See [VERIFY-011](specs/verify-runner.md#unified-checkout-execution-p3b1) and [VERIFY-012](specs/verify-runner.md#unified-checkout-command-lifecycle-p3b2).
 
 ## Architecture
 

@@ -10,7 +10,7 @@
         "typescript": "7.0.2",
       },
     },
-    "examples/ecommerce": {
+    "examples/typescript/ecommerce": {
       "name": "@mach-stack/ecommerce",
       "version": "0.1.0",
       "devDependencies": {
@@ -70,7 +70,7 @@
 
     "@mach-stack/create-mach": ["@mach-stack/create-mach@workspace:packages/create-mach"],
 
-    "@mach-stack/ecommerce": ["@mach-stack/ecommerce@workspace:examples/ecommerce"],
+    "@mach-stack/ecommerce": ["@mach-stack/ecommerce@workspace:examples/typescript/ecommerce"],
 
     "@mach-stack/preset-sdk": ["@mach-stack/preset-sdk@workspace:packages/preset-sdk"],
 

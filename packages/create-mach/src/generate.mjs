@@ -9,8 +9,9 @@ import {
 import { join } from "node:path";
 import { segments } from "./paths.mjs";
 
-import * as go from "./languages/go.mjs";
-import * as typescript from "./languages/typescript.mjs";
+import { readTemplate } from "./assets.mjs";
+import * as go from "../../../languages/go/adapter/create.mjs";
+import * as typescript from "../../../languages/typescript/adapter/create.mjs";
 
 const languages = new Map([
   ["typescript", typescript],
@@ -44,7 +45,7 @@ export function validatePaths(paths) {
 
 export function templateInputs() {
   return [
-    ...new Set([...languages.values()].flatMap((planner) => planner.assets())),
+    ...new Set([...languages.values()].flatMap((planner) => planner.assets(readTemplate))),
   ].sort();
 }
 
@@ -67,7 +68,7 @@ export function planProject(name, preset, language = "typescript") {
     files,
     presets,
     lockFields = {},
-  } = planner.plan(name, preset, validatePaths);
+  } = planner.plan(name, preset, validatePaths, readTemplate);
   validatePaths([...files.keys(), "mach.lock.json"]);
   const artifacts = [...files.keys()].sort().map((path) => ({
     path,

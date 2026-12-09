@@ -9,18 +9,18 @@
     "bun": "1.4.5"
   },
   "scripts": {
-    "build": "cd examples/ecommerce && bun run build",
-    "typecheck": "cd examples/ecommerce && bun run typecheck",
-    "typecheck:tsc": "cd examples/ecommerce && bun run typecheck:tsc",
-    "architecture": "cd examples/ecommerce && bun run architecture",
-    "lint": "biome lint examples/ecommerce/src examples/ecommerce/scripts examples/ecommerce/verification scripts verification packages",
-    "format": "biome format --write examples/ecommerce/src examples/ecommerce/scripts examples/ecommerce/verification scripts verification packages",
-    "test": "cd examples/ecommerce && bun run test",
-    "test:built": "cd examples/ecommerce && bun run test:built",
-    "test:node": "cd examples/ecommerce && bun run test:node",
+    "build": "cd examples/typescript/ecommerce && bun run build",
+    "typecheck": "cd examples/typescript/ecommerce && bun run typecheck",
+    "typecheck:tsc": "cd examples/typescript/ecommerce && bun run typecheck:tsc",
+    "architecture": "cd examples/typescript/ecommerce && bun run architecture",
+    "lint": "biome lint examples/typescript/ecommerce/src examples/typescript/ecommerce/scripts examples/typescript/ecommerce/verification scripts verification packages languages",
+    "format": "biome format --write examples/typescript/ecommerce/src examples/typescript/ecommerce/scripts examples/typescript/ecommerce/verification scripts verification packages languages",
+    "test": "cd examples/typescript/ecommerce && bun run test",
+    "test:built": "cd examples/typescript/ecommerce && bun run test:built",
+    "test:node": "cd examples/typescript/ecommerce && bun run test:node",
     "verify": "bun run architecture && bun run test:architecture && bun run lint && bun run test && bun run test:node && bun run test:presets && bun run test:create && bun run test:architect && bun run test:verify && bun run test:spec",
-    "demo": "cd examples/ecommerce && bun run demo",
-    "demo:bun": "cd examples/ecommerce && bun run demo:bun",
+    "demo": "cd examples/typescript/ecommerce && bun run demo",
+    "demo:bun": "cd examples/typescript/ecommerce && bun run demo:bun",
     "test:architecture": "node --test verification/architecture-fixtures/checker.test.mjs",
     "test:presets": "bun check -p tsconfig.presets.json && node --experimental-strip-types --test verification/preset-contracts/resolve.test.mjs",
     "create:project": "node --experimental-strip-types packages/create-mach/src/cli.mjs",
@@ -37,7 +37,7 @@
     "typescript": "7.0.2"
   },
   "workspaces": [
-    "examples/*",
+    "examples/typescript/*",
     "packages/*"
   ]
 }

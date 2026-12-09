@@ -1,6 +1,5 @@
-import { readTemplate } from "../assets.mjs";
 
-const source = "examples/go-backend";
+const source = "examples/go/backend";
 const referenceModule = "example.com/mach/go-backend";
 const paths = [
   "cmd/server/main.go",
@@ -20,11 +19,11 @@ const gates = ["build", "test"].map((command) => ({
 }));
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
-export function assets() {
+export function assets(readTemplate) {
   return ["LICENSE", ...paths.map((file) => `${source}/${file}`)];
 }
 
-export function plan(name, preset, validatePaths) {
+export function plan(name, preset, validatePaths, readTemplate) {
   const module = `example.com/${name}`;
   const presets = [{ id: "go-backend", version: "1.0.0" }];
   const entries = paths.map((file) => [

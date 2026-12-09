@@ -18,8 +18,8 @@ The current scanner considers `.ts` files under the explicit source root. It con
 - ARCH-006: Explain each built-in diagnostic code with a policy reference and remediation hint, independent of a project checkout. Keep existing `check` output compatible.
 
 ```sh
-bun run architect -- graph --root examples/ecommerce/src --format mermaid
-bun run architect -- graph --root examples/ecommerce/src --format dot
+bun run architect -- graph --root examples/typescript/ecommerce/src --format mermaid
+bun run architect -- graph --root examples/typescript/ecommerce/src --format dot
 bun run architect -- explain ARCH-001
 ```
 
@@ -126,6 +126,5 @@ protocol. The generated backend still uses the same single-file checker.
 ARCH-010: A real standard-library Go module builds and tests with the native
 toolchain. An added forbidden package edge also compiles but fails with
 `ARCH-001`, identical to the TypeScript rule code under the same policy.
-[The Go example](../examples/go-backend/README.md) describes the pinned
-toolchain, CI command and narrow scope. This does not freeze an adapter protocol
-or make Go a generated preset.
+[The Go example](../examples/go/backend/README.md) describes the pinned
+toolchain, CI command and narrow scope. This does not freeze an adapter protocol; Go generation is documented separately in [CREATE-011](backend-generation.md#go-backend-generation-create-011).

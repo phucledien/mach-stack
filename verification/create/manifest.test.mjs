@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { composePresets } from "../../packages/preset-sdk/src/compose.mjs";
 
-const load = (id) => JSON.parse(readFileSync(new URL(`../../packages/create-mach/presets/${id}.json`, import.meta.url)));
+const load = (id) => JSON.parse(readFileSync(new URL(`../../languages/typescript/presets/${id}.json`, import.meta.url)));
 const base = load("base");
 const backend = load("backend");
 const root = [{id:"backend",version:"1.0.0"}];

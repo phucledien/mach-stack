@@ -54,8 +54,8 @@ build and tests can pass while the same architecture rule rejects an import.
   observations and [local-only changed-scope feedback](../specs/verify-local-scope.md).
 - Not automatic: the generated TypeScript sample needed an external Verify
   manifest and the source checkout's Verify entrypoint. The currently reviewed
-  example profiles are not generated from preset manifests. Go is a checked-in
-  reference module, not a Create preset.
+  example profiles are not generated from preset manifests. At the recorded verification revision, Go was a checked-in
+  reference module; Go generation was added subsequently (CREATE-011).
 - Not shipped: a public unified `mach` CLI, release distribution, signed
   attestations, integrated property/security/mutation/formal gates, or a stable
   public verifier protocol. The receipt does not grant approval or replace

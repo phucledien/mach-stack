@@ -4,13 +4,13 @@
     {
       "id": "orders-build",
       "argv": ["bun", "run", "build"],
-      "cwd": "examples/ecommerce",
+      "cwd": "examples/typescript/ecommerce",
       "timeoutMs": 120000
     },
     {
       "id": "orders-node-tests",
       "argv": ["bun", "run", "test:node"],
-      "cwd": "examples/ecommerce",
+      "cwd": "examples/typescript/ecommerce",
       "timeoutMs": 120000
     }
   ]

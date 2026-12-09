@@ -9,7 +9,9 @@
 
 # Mạch / Mach
 
-**An agent-native TypeScript reference architecture.**
+**An agent-native engineering stack designed for correctness across languages.**
+
+TypeScript is the primary reference implementation. Go has a native backend generator and a limited architecture/verification proof; Rust and Swift are planned, not supported. See [roadmap](ROADMAP.md) and [polyglot ADR](docs/adr/0003-polyglot-monorepo.md).
 
 Mạch means a circuit or flow in Vietnamese. The idea is simple: make correct code easy to write and incorrect code mechanically detectable. It is a starter repository, not a runtime framework. You own the code.
 
@@ -41,6 +43,25 @@ To start a standalone project, see [Mach Create](specs/backend-generation.md).
 TypeScript is the default; `--lang go` generates a backend with native
 `go build` / `go test` CI and no Node or Bun dependency in the Go project.
 
+## Languages and repository layout
+
+| Language | Current support | Native project toolchain |
+|---|---|---|
+| TypeScript | Reference app, backend generation, architecture and verification | Bun / Node |
+| Go | Backend generation, package dependency proof, native build/test gates | Go |
+| Rust / Swift | Planned | Cargo / SwiftPM |
+
+```sh
+# From a Mạch checkout, generate a Go service in a new directory.
+node packages/create-mach/src/cli.mjs quote-api --preset backend --lang go
+cd quote-api
+go build -buildvcs=false ./...
+go test -buildvcs=false ./...
+go run -buildvcs=false ./cmd/server
+```
+
+Shared tooling lives in `packages/`; planners and language assets live in `languages/`; standalone reference applications live in `examples/<language>/`. See [Go reference](examples/go/backend/README.md) and [adapter contract](specs/language-adapters.md). The generated Go CI currently runs native build/test; the separate checkout-local Architect/Verify commands still require Node. The unified `mach dev` / `mach verify` commands and standalone distribution are roadmap items.
+
 ## Architecture
 
 ```mermaid
@@ -62,7 +83,7 @@ flowchart TD
 Solid arrows show selected dependencies; the dotted arrow connects the public contract to its implementation conceptually. See the [full dependency rules](docs/architecture.md).
 
 ```text
-examples/ecommerce/src/           # reference application
+examples/typescript/ecommerce/src/           # reference application
 ├── app/                         # composition + entrypoints
 │   ├── composition.ts
 │   └── entrypoints/cli.ts
@@ -83,8 +104,8 @@ examples/ecommerce/src/           # reference application
 └── kernel/                      # money and Result primitives
 
 specs/                           # requirement IDs and acceptance contracts
-examples/ecommerce/verification/acceptance/  # system-level example checks
-examples/ecommerce/scripts/                  # example build and architecture check
+examples/typescript/ecommerce/verification/acceptance/  # system-level example checks
+examples/typescript/ecommerce/scripts/                  # example build and architecture check
 harness/                         # task contract template
 .github/workflows/               # CI
 ```
@@ -102,10 +123,10 @@ Inside a deep module, the public API hides state transitions, persistence and co
 ## Example
 
 ```ts
-import { compose } from './examples/ecommerce/dist/app/composition.js';
-import { orderId } from './examples/ecommerce/dist/modules/orders/index.js';
-import { cents } from './examples/ecommerce/dist/kernel/money.js';
-import { checkout } from './examples/ecommerce/dist/workflows/checkout/index.js';
+import { compose } from './examples/typescript/ecommerce/dist/app/composition.js';
+import { orderId } from './examples/typescript/ecommerce/dist/modules/orders/index.js';
+import { cents } from './examples/typescript/ecommerce/dist/kernel/money.js';
+import { checkout } from './examples/typescript/ecommerce/dist/workflows/checkout/index.js';
 
 const { orders } = compose();
 const id = orderId('example-001');

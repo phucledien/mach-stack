@@ -1,12 +1,15 @@
 # Agent entrypoint
 
-Read [README](README.md), [architecture](docs/architecture.md) and the relevant [spec](specs/orders.md). For an implementation task, identify requirement IDs and affected module before editing.
+Read [polyglot ADR](docs/adr/0003-polyglot-monorepo.md), [language contract](specs/language-adapters.md), [README](README.md), [architecture](docs/architecture.md) and the relevant [spec](specs/orders.md). For an implementation task, identify requirement IDs and affected module before editing.
 
+- Keep language-specific changes in `languages/<language>/` and `examples/<language>/`; shared packages own orchestration, policy and evidence. Read the closest `AGENTS.md`. Do not force Bun or TypeScript dependencies into generated Go applications.
 - Install: `bun install --frozen-lockfile`. Verify: `bun run verify`. Demo: `bun run demo`.
 - Use Bun 1.4.5 and exact dependency versions. Use `bun install --frozen-lockfile` in CI and clean environments. Preserve Node 22 compatibility; do not introduce Bun-specific APIs in portable application code.
 - Use public module entrypoints; `wiring.ts` is composition-only. Keep domain code pure, preserve typed transitions and storage contracts.
 - Do not weaken requirements, acceptance tests, architecture checker or CI policy to make a task pass. A legitimate spec change requires explicit approval and a separate reviewed change.
 - Report changed files, requirement IDs, command output and unresolved risks. Do not claim checks passed without execution.
 - Prefer existing patterns; grow module structure only when needed. See `harness/task-template.yml`.
+
+For Go proof changes also run `node --test verification/go-proof/*.test.mjs` with the Go version pinned in `examples/go/backend/go.mod`, and the mixed native and strict profile commands in `.github/workflows/verify.yml`. Shared changes require both CI paths; native Go tests alone do not establish Mach conformance.
 
 These instructions are guidance, not a security boundary. Configure independent CI and repository protection before unattended agent use.

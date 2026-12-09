@@ -28,7 +28,7 @@ bun install --frozen-lockfile
 node packages/mach-verify/src/cli.mjs --root . --gates verification/verify/native-gates.json
 ```
 
-Use the pinned [Go example toolchain](../examples/go-backend/README.md), Bun and
+Use the pinned [Go example toolchain](../examples/go/backend/README.md), Bun and
 Node from the main README. This adds a proof gate in CI without replacing
 existing checks. Run only manifests and executables you trust; commands inherit
 the invoking process environment and OS permissions and may write files. Keep
@@ -139,7 +139,7 @@ root `dist/` folder. This does not publish the binary:
 ```sh
 mkdir -p dist
 root="$(pwd)"
-(cd examples/go-backend && go build -buildvcs=false -o "$root/dist/quote-server" ./cmd/server)
+(cd examples/go/backend && go build -buildvcs=false -o "$root/dist/quote-server" ./cmd/server)
 head="$(git rev-parse HEAD)"
 receipt="$(mktemp)"
 trap 'rm -f "$receipt"' EXIT

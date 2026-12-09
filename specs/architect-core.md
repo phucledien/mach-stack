@@ -133,3 +133,6 @@ toolchain, CI command and narrow scope. This does not freeze an adapter protocol
 ## Typed architecture core
 
 The shared policy/evaluation modules are independent of compiler APIs. TypeScript observation orchestration consumes native syntax events and import resolutions; Go consumes normalized local package discovery output through its own adapter. Generated TS backends include the same checker modules under scripts with rewritten local imports. Native AST traversal, file operations, subprocess calls, hashing and UTF-8 encoding remain in compatibility adapters until the native TypeScript migration. Existing coverage limitations (including Go purity and test/build-tag coverage) still apply. See [LANG-007d](language-adapters.md#strict-typescript-migration-architect-slice).
+
+
+The native TypeScript and Go observer implementations, checker composition, baseline/file and graph/hash adapters are now authored in TypeScript in the E2 candidate. The public .mjs entrypoints remain wrappers. Generated backends ship the typed native checker and existing wrapper, without a new dependency. The underlying scan scope and rule coverage are unchanged.

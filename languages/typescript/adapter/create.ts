@@ -7,11 +7,12 @@ const toolchain = { bun: "1.4.5", nodeMajor: 22 };
 const repoFiles = new Set([".gitignore", "biome.json", "LICENSE"]);
 const checkerAssets = new Map([
   ["scripts/architecture-core.mjs", "packages/mach-architect/src/check.mjs"],
+  ["scripts/check.ts", "packages/mach-architect/src/check.ts"],
   ["scripts/architecture-core.ts", "packages/mach-architect/src/architecture-core.ts"],
   ["scripts/architecture-types.ts", "packages/mach-architect/src/architecture-types.ts"],
   ["scripts/policy.ts", "packages/mach-architect/src/policy.ts"],
-  ["scripts/policy-adapter.mjs", "packages/mach-architect/src/policy-adapter.mjs"],
-  ["scripts/typescript-observer.mjs", "languages/typescript/adapter/architect.mjs"],
+  ["scripts/policy-adapter.ts", "packages/mach-architect/src/policy-adapter.ts"],
+  ["scripts/typescript-native.ts", "languages/typescript/adapter/architect.ts"],
   ["scripts/typescript-observer.ts", "languages/typescript/adapter/typescript-observer.ts"],
 ]);
 const templatePath = (artifact: Artifact): string => {
@@ -91,7 +92,8 @@ export function plan(name: string, preset: string, validatePaths: PathValidator,
     "mach.lock.json",
   ]);
   const files = new Map(contributions);
-  rewriteImport(files, "scripts/architecture-core.mjs", "../../../languages/typescript/adapter/architect.mjs", "./typescript-observer.mjs");
+  rewriteImport(files, "scripts/check.ts", "../../../languages/typescript/adapter/architect.ts", "./typescript-native.ts");
+  rewriteImport(files, "scripts/typescript-native.ts", "../../../packages/mach-architect/src/architecture-types.ts", "./architecture-types.ts");
   rewriteImport(files, "scripts/typescript-observer.ts", "../../../packages/mach-architect/src/architecture-types.ts", "./architecture-types.ts");
   const wrapper = files.get("scripts/check-architecture.mjs");
   const importSpecifier = '"@mach-stack/architect"';

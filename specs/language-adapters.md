@@ -53,6 +53,10 @@ The next target is all authored tooling logic and native I/O adapters in strict 
 
 LANG-007e1: Create native asset access, exclusive file writing, hashing and CLI, plus Verify native process/stream/signal/timer handling, file descriptor capture, Git execution, profile hashing, tool probing and CLI, are authored in strict TypeScript. Existing .mjs entrypoints re-export or import the typed implementations; packaged Create still emits standalone JavaScript. The root development-only Node 22 declarations are pinned to @types/node 22.19.7 with undici-types 6.21.0. The existing dual compiler gate uses the platform types (no ambient API stubs, no compiler rule relaxation). Frozen lockfile install and all existing tests remain required. Architect/Spec native adapters and build bootstrap remain separate work; generated project dependencies are unchanged.
 
+## Native TypeScript migration (Architect and Spec)
+
+LANG-007e2: Native TypeScript compiler traversal, import resolution, file inventory, Go subprocess discovery, architecture composition, baseline file reading, hashing, graph encoding and Architect/Spec CLI logic are authored in strict TypeScript using the pinned compiler and Node declarations. The tooling compiler includes all language adapter TS sources. Existing .mjs entrypoints are compatibility wrappers. Generated TypeScript backends retain their public checker command and ship reviewed typed checker modules with local imports; no new generated dependency or application runtime is introduced. Native Go remains independent for build/test. The Create packager and benchmark/example build scripts are bootstrap exceptions; review during consolidation. Tests, runtime schema validation and required CI gates remain unchanged, with added native-boundary compile-time negative controls and generated checker parity checks.
+
 ## Proposed requirements
 
 LANG-001: Select exactly one supported language and application preset, with explicit versioned compatibility metadata. Resolve capabilities deterministically; reject unknown/unsupported combinations.

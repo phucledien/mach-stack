@@ -40,15 +40,19 @@
     },
     {
       "source": "architect",
-      "path": "scripts/policy-adapter.mjs"
+      "path": "scripts/policy-adapter.ts"
     },
     {
       "source": "architect",
-      "path": "scripts/typescript-observer.mjs"
+      "path": "scripts/typescript-native.ts"
     },
     {
       "source": "architect",
       "path": "scripts/typescript-observer.ts"
+    },
+    {
+      "source": "architect",
+      "path": "scripts/check.ts"
     }
   ],
   "checks": [

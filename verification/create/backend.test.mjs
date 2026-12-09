@@ -75,6 +75,12 @@ test("backend generated outside the workspace installs frozen, verifies and runs
   ok(run(app, "bun", ["install", "--frozen-lockfile"]));
   ok(run(app, "bun", ["run", "typecheck:tsc"]));
   ok(run(app, "bun", ["run", "verify"]));
+  const checker = join(app, "scripts/check-architecture.mjs");
+  ok(run(app, process.execPath, [checker]));
+  for (const path of ["scripts/check.ts", "scripts/typescript-native.ts", "scripts/policy-adapter.ts"]) {
+    const source = readFileSync(join(app, path), "utf8");
+    assert.doesNotMatch(source, /\.\.\/\.\.\/\.\.\/(?:packages|languages)\//);
+  }
   const demo = run(app, "bun", ["run", "demo"]);
   ok(demo);
   assert.match(demo.stdout, /OrderCancelled/);

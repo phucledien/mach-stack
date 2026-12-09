@@ -1,8 +1,15 @@
 # Agent entrypoint
 
-**Start here:** [ROADMAP.md — current state and next task](ROADMAP.md#current-state-and-next-task). Foundation A–G is complete. P1a contract is verified and merged. Next: P1b observer integration, then P1c policy composition; inspect current main/open PRs before editing. Avoid broad foundation refactors unless a product blocker is demonstrated. The roadmap records verified evidence, remaining work and acceptance criteria.
+## Getting started
 
-Read [polyglot ADR](docs/adr/0003-polyglot-monorepo.md), [language contract](specs/language-adapters.md), [README](README.md), [architecture](docs/architecture.md) and the relevant [spec](specs/orders.md). For an implementation task, identify requirement IDs and affected module before editing.
+1. Read [ROADMAP.md](ROADMAP.md#current-state-and-next-task), the single source of truth for milestone status, verification evidence and the next task. Inspect current main and open pull requests before editing.
+2. Read the [polyglot ADR](docs/adr/0003-polyglot-monorepo.md), [language contract](specs/language-adapters.md), [README](README.md), [architecture handbook](docs/architecture.md), relevant specifications in [specs/](specs/) and applicable ADRs. Identify requirement IDs and affected modules before implementation.
+3. Implement the requested task or first incomplete roadmap milestone within its acceptance criteria. Avoid broad foundation refactors unless a concrete product blocker is demonstrated.
+4. Run all required verification gates; report actual evidence and unresolved risks. Update ROADMAP.md and relevant evidence records when project status changes. Merge only the verified head.
+
+Keep milestone names, completion status and next-task details in ROADMAP.md, not in AGENTS.md.
+
+## Engineering constraints
 
 - Write new core/tooling logic in strict TypeScript; use explicit types at contracts and unknown at JSON boundaries. No blanket any or @ts-nocheck. Preserve native Node type stripping and generated-project compatibility; run bun run typecheck:tooling. Migrate remaining JS core in reviewed subsystem slices, keeping thin bootstrap scripts where needed.
 - Keep language-specific changes in `languages/<language>/` and `examples/<language>/`; shared packages own orchestration, policy and evidence. Read the closest `AGENTS.md`. Do not force Bun or TypeScript dependencies into generated Go applications.

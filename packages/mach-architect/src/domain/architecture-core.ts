@@ -40,7 +40,7 @@ export function cycleDiagnostics(graph: ReadonlyMap<string, readonly string[]>):
   return diagnostics;
 }
 
-export function evaluateArchitecture(records: readonly Observation[], graph: ReadonlyMap<string, readonly string[]>,
+function evaluateArchitectureCore(records: readonly Observation[], graph: ReadonlyMap<string, readonly string[]>,
   layerPolicy: LayerEvaluator | null, collectDebt: boolean): ArchitectureReport | DebtReport {
   if (collectDebt && !layerPolicy) throw new Error("Baseline requires an explicit --policy");
   const diagnostics: Diagnostic[] = [], debt: DebtOccurrence[] = [];
@@ -53,7 +53,7 @@ export function evaluateArchitecture(records: readonly Observation[], graph: Rea
       if (layerPolicy) diagnostic = layerPolicy.inspectEdge(record.edge);
       else if (!allowedByStarter(from.path, to.path))
         diagnostic = finding("ARCH-001", `${from.path} -> ${to.path}: forbidden dependency`, from.path, location);
-      if (diagnostic && collectDebt) debt.push({ from: from.path, to: to.path, specifier, index: diagnostics.length });
+      if (diagnostic?.code === "ARCH-001" && collectDebt) debt.push({ from: from.path, to: to.path, specifier, index: diagnostics.length });
     }
     if (diagnostic) diagnostics.push(diagnostic);
   }
@@ -65,6 +65,13 @@ export function evaluateArchitecture(records: readonly Observation[], graph: Rea
     diagnostics,
   };
   return collectDebt && layerPolicy ? { ...report, debt, policyFingerprint: layerPolicy.fingerprint() } : report;
+}
+
+// Legacy fixture helper has no envelope, so cannot certify composed policy requirements.
+export function evaluateArchitecture(records: readonly Observation[], graph: ReadonlyMap<string, readonly string[]>,
+  layerPolicy: LayerEvaluator | null, collectDebt: boolean): ArchitectureReport | DebtReport {
+  if (layerPolicy?.requiredAnalyses !== undefined) throw new Error("Composed policy requires a validated observation envelope");
+  return evaluateArchitectureCore(records, graph, layerPolicy, collectDebt);
 }
 
 // Required analyses are fixed by this trusted TypeScript evaluation entrypoint,
@@ -83,10 +90,10 @@ export function evaluateTypeScriptObservation(input: unknown, order: readonly Ob
       requiredTypeScriptAnalyses.every((id) => parsed.coverage[id] === "failed") &&
       parsed.diagnostics.length === 1 && parsed.diagnostics[0]?.code === "ARCH-000" &&
       order.length === 1 && order[0] === "diagnostic") {
-    return evaluateArchitecture([{ kind: "diagnostic", diagnostic: parsed.diagnostics[0] }], new Map(), layerPolicy, collectDebt);
+    return evaluateArchitectureCore([{ kind: "diagnostic", diagnostic: parsed.diagnostics[0] }], new Map(), layerPolicy, collectDebt);
   }
 
-  const envelope = requireObservationAnalyses(parsed, requiredTypeScriptAnalyses);
+  const envelope = requireObservationAnalyses(parsed, [...requiredTypeScriptAnalyses, ...(layerPolicy?.requiredAnalyses ?? [])]);
   const records: Observation[] = [];
   let units = 0, dependencies = 0, diagnostics = 0;
   for (const kind of order) {
@@ -117,5 +124,5 @@ export function evaluateTypeScriptObservation(input: unknown, order: readonly Ob
     if (!targets) throw new Error("Missing validated dependency source");
     targets.push(edge.to.path);
   }
-  return evaluateArchitecture(records, graph, layerPolicy, collectDebt);
+  return evaluateArchitectureCore(records, graph, layerPolicy, collectDebt);
 }

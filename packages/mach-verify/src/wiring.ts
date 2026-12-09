@@ -8,3 +8,4 @@ export { observeTools } from "./adapters/node/tools.ts";
 export type { RunOptions } from "./ports/verification.ts";
 export type { Receipt, VerifiedReceipt, ReceiptOptions } from "./operations/receipt.ts";
 export type { ScopePlan } from "./operations/local-scope.ts";
+export { checkProtectedChanges } from "./adapters/node/local-scope.ts";

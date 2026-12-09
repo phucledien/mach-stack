@@ -348,3 +348,9 @@ runtime. CI acceptance includes real generated Go HTTP dev and cancellation,
 legacy/new CLI parity for Architect and Spec, evidence round-trip and failure
 controls, and all existing gates. Linux CI only; macOS intended but not
 verified here. No new package exports, dependencies or policy exceptions.
+
+## Protected ownership (P4a)
+
+See [VERIFY-013](protected-ownership.md) for the independent ownership and
+revision-bound change authorization contract. This is separate from local
+scope and gate selection; it grants no merge permission or gate exemption.

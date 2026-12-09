@@ -1,19 +1,13 @@
 import { normalizeEvidencePaths } from "./artifacts.ts";
 import { planForCore } from "./profiles.ts";
 import { isVersionLine, normalizeTools, observeToolsCore } from "./tools.ts";
-import type { GateManifest } from "./gate-manifest.ts";
-import type { Digest, EvidenceKind, FileEvidence, ProfileEvidence, ProfileSelection, RunGates, RunOptions, RunReport, ToolVersion } from "./verify-types.ts";
+import type { GateManifest } from "../domain/gate-manifest.ts";
+import type { EvidenceKind, FileEvidence, ProfileEvidence, ProfileSelection, RunOptions, RunReport, ToolVersion } from "../ports/verification.ts";
 
 const RECEIPT_KIND = "mach-verify-receipt";
 const FULL_COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 export type ReceiptOptions = RunOptions & Readonly<{ artifacts?: unknown; inputs?: unknown; tools?: unknown }>;
-export type ReceiptIO = Readonly<{
-  git: (root: string, ...args: string[]) => string;
-  realpath: (root: string) => string;
-  digest: Digest;
-  capture: (root: string, paths: string[], kind: EvidenceKind) => FileEvidence[];
-  runGates: RunGates;
-}>;
+import type { ReceiptIO } from "../ports/receipt.ts";
 export type Receipt = {
   kind: typeof RECEIPT_KIND; version: 1; head: string; profile?: ProfileEvidence;
   manifestDigest: string; reportDigest: string; report: RunReport;

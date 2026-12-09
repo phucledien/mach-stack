@@ -1,5 +1,5 @@
-import { normalizeManifest } from "./gate-manifest.ts";
-import type { Digest, ProfileName, ProfileSelection, VerificationPlan } from "./verify-types.ts";
+import { normalizeManifest } from "../domain/gate-manifest.ts";
+import type { Digest, ProfileName, ProfileSelection, VerificationPlan } from "../ports/verification.ts";
 
 const PROFILES: readonly ProfileName[] = ["minimal", "standard", "strict"];
 const ID = /^[a-z][a-z0-9-]{0,63}$/;

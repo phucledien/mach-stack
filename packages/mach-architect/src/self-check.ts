@@ -37,9 +37,9 @@ export function checkSelfArchitecture(rootDirectory: string, config: unknown) {
   const sourceSet = new Set(sourceFiles.map(relative));
   for (const file of policy.files) if (!sourceSet.has(file)) throw new Error(`Stale tooling policy file: ${file}`);
   for (const file of wrappers) {
-    // Compatibility entrypoints must only re-export/import one reviewed sibling TS file.
+    // Compatibility entrypoints must only re-export/import one reviewed TS file in its own directory or descendant.
     const body = readFileSync(file, "utf8").replace(/^\/\/[^\n]*\n/gm, "").trim();
-    const match = /^(?:import\s+|export\s*\{[A-Za-z0-9_,\s]+\}\s*from\s+)["'](\.\/[A-Za-z0-9_-]+\.ts)["'];?$/.exec(body);
+    const match = /^(?:import\s+|export\s*\{[A-Za-z0-9_,\s]+\}\s*from\s+)["'](\.\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.ts)["'];?$/.exec(body);
     if (!match?.[1] || !sourceSet.has(relative(path.resolve(path.dirname(file), match[1]))))
       throw new Error(`Non-wrapper JavaScript in tooling: ${relative(file)}`);
   }

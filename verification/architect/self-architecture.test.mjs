@@ -11,7 +11,10 @@ test("real authored tooling inventory is completely classified and passes self-a
   const root = fileURLToPath(new URL("../../", import.meta.url));
   const report = checkSelfArchitecture(root, policy);
   assert.deepEqual(report.errors, []);
-  assert.deepEqual(report.files, Object.keys(policy.files).sort());
+  for (const file of Object.keys(policy.files)) assert.ok(report.files.includes(file), file);
+  assert.ok(report.files.includes("packages/mach-verify/src/domain/gate-manifest.ts"));
+  assert.ok(report.files.includes("packages/mach-verify/src/index.ts"));
+  assert.ok(report.files.includes("packages/mach-verify/src/wiring.ts"));
   assert.ok(report.edges.length > 0);
 });
 
@@ -87,4 +90,46 @@ test("builtin classification does not depend on installed Node declarations", (t
   f.config.files[b].external.push("node:imaginary-mach-module");
   f.add(b, 'import "node:imaginary-mach-module";');
   assert.ok(f.check().diagnostics.some(({ code }) => code === "ARCH-003"));
+});
+
+test("structured packages classify new files automatically but enforce inward dependencies and public facades", (t) => {
+  const f = fixture(t);
+  delete f.config.files[a];
+  delete f.config.files[b];
+  // Start with the old fixture package intact; add a separate structured package.
+  f.config.files[a] = { role: "core", external: [] };
+  f.config.files[b] = { role: "native", external: ["node:fs"] };
+  f.config.structured = ["packages/gamma"];
+  const domain = "packages/gamma/src/domain/model.ts";
+  const operation = "packages/gamma/src/operations/run.ts";
+  const adapter = "packages/gamma/src/adapters/node/store.ts";
+  const api = "packages/gamma/src/index.ts";
+  f.add(domain, "export const model = 1;");
+  f.add(operation, 'import { model } from "../domain/model.ts"; export const run = model;');
+  f.add(adapter, 'import { run } from "../../operations/run.ts"; export const store = run;');
+  f.add(api, 'export { model } from "./domain/model.ts";');
+  f.add(c, 'import { model } from "../../gamma/src/index.ts"; export const other = model;');
+  f.config.crossImports.push({ from: c, to: api });
+  assert.deepEqual(f.check().errors, []);
+  f.add(domain, 'import "../operations/run.ts"; export const model = 1;');
+  assert.ok(f.check().diagnostics.some(({ code }) => code === "ARCH-001"));
+  f.add(domain, "export const model = 1;");
+  f.add(c, 'import "../../gamma/src/domain/model.ts";');
+  assert.ok(f.check().diagnostics.some(({ code }) => code === "ARCH-001"));
+  f.config.crossImports.push({ from: c, to: domain });
+  assert.throws(f.check, /invalid cross import/);
+});
+
+test("structured roles cannot be overridden and native imports are still explicitly reviewed", (t) => {
+  const f = fixture(t);
+  f.config.structured = ["packages/gamma"];
+  const domain = "packages/gamma/src/domain/model.ts";
+  const adapter = "packages/gamma/src/adapters/node/store.ts";
+  f.add(domain, "export const model = 1;");
+  f.add(adapter, 'import "node:fs";');
+  assert.ok(f.check().diagnostics.some(({ code }) => code === "ARCH-002"));
+  f.config.files[adapter] = { role: "native", external: ["node:fs"] };
+  assert.deepEqual(f.check().errors, []);
+  f.config.files[domain] = { role: "native", external: ["node:fs"] };
+  assert.throws(f.check, /role conflicts with structured zone/);
 });

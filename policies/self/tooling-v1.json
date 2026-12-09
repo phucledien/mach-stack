@@ -167,26 +167,7 @@
         "../schema/requirements-v1.json"
       ]
     },
-    "packages/mach-verify/src/artifacts.ts": {
-      "role": "core",
-      "external": []
-    },
-    "packages/mach-verify/src/cli.ts": {
-      "role": "entry",
-      "external": [
-        "node:fs",
-        "node:util"
-      ]
-    },
-    "packages/mach-verify/src/gate-manifest.ts": {
-      "role": "core",
-      "external": []
-    },
-    "packages/mach-verify/src/local-scope.ts": {
-      "role": "core",
-      "external": []
-    },
-    "packages/mach-verify/src/node-artifacts.ts": {
+    "packages/mach-verify/src/adapters/node/artifacts.ts": {
       "role": "native",
       "external": [
         "node:crypto",
@@ -194,7 +175,7 @@
         "node:path"
       ]
     },
-    "packages/mach-verify/src/node-local-scope.ts": {
+    "packages/mach-verify/src/adapters/node/local-scope.ts": {
       "role": "native",
       "external": [
         "node:child_process",
@@ -202,13 +183,13 @@
         "node:path"
       ]
     },
-    "packages/mach-verify/src/node-profiles.ts": {
+    "packages/mach-verify/src/adapters/node/profiles.ts": {
       "role": "native",
       "external": [
         "node:crypto"
       ]
     },
-    "packages/mach-verify/src/node-receipt.ts": {
+    "packages/mach-verify/src/adapters/node/receipt.ts": {
       "role": "native",
       "external": [
         "node:child_process",
@@ -216,7 +197,7 @@
         "node:fs"
       ]
     },
-    "packages/mach-verify/src/node-runner.ts": {
+    "packages/mach-verify/src/adapters/node/runner.ts": {
       "role": "native",
       "external": [
         "node:child_process",
@@ -225,29 +206,12 @@
         "node:path"
       ]
     },
-    "packages/mach-verify/src/node-tools.ts": {
-      "role": "native",
-      "external": []
-    },
-    "packages/mach-verify/src/profiles.ts": {
-      "role": "core",
-      "external": []
-    },
-    "packages/mach-verify/src/receipt.ts": {
-      "role": "core",
-      "external": []
-    },
-    "packages/mach-verify/src/runner-core.ts": {
-      "role": "core",
-      "external": []
-    },
-    "packages/mach-verify/src/tools.ts": {
-      "role": "core",
-      "external": []
-    },
-    "packages/mach-verify/src/verify-types.ts": {
-      "role": "core",
-      "external": []
+    "packages/mach-verify/src/cli.ts": {
+      "role": "entry",
+      "external": [
+        "node:fs",
+        "node:util"
+      ]
     },
     "packages/preset-sdk/src/built-in-languages.ts": {
       "role": "composition",
@@ -314,7 +278,7 @@
     },
     {
       "from": "packages/mach-spec/src/mapping.ts",
-      "to": "packages/mach-verify/src/gate-manifest.ts"
+      "to": "packages/mach-verify/src/index.ts"
     },
     {
       "from": "packages/preset-sdk/src/built-in-languages.ts",
@@ -352,5 +316,8 @@
       "from": "languages/typescript/adapter/create.ts",
       "to": "packages/preset-sdk/src/compose.ts"
     }
+  ],
+  "structured": [
+    "packages/mach-verify"
   ]
 }

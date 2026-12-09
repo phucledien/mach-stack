@@ -1,4 +1,4 @@
-import type { EvidenceKind, FileEvidence } from "./verify-types.ts";
+import type { EvidenceKind, FileEvidence } from "../ports/verification.ts";
 
 const MAX_FILES = 16;
 const MAX_TOTAL_BYTES = 128 * 1024 * 1024;

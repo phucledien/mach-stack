@@ -1,10 +1,10 @@
 # Mach self-architecture — F1
 
-Status: implementation candidate; full CI required.
+Status: F1 merged after [full CI](https://github.com/phucledien/mach-stack/actions/runs/48222839226). F2a candidate requires full CI.
 
-SELF-001: Discover all authored .ts sources recursively under packages/*/src and languages/*/adapter. Each must be classified in the independently reviewed version 1 policy. Stale policy entries, missing source roots, symlinks within the inventory, unsupported JS/TS variants and non-wrapper .mjs fail closed. Compatibility wrappers may only import or re-export a single inventoried sibling .ts file. Test, example and build/benchmark bootstrap scripts outside this scope are not checked here.
+SELF-001: Discover all authored .ts sources recursively under packages/*/src and languages/*/adapter. Each must be classified by the independently reviewed version 1 policy, using exact file roles for unstructured packages or structural roles for opted-in packages. Stale policy entries, missing source roots, symlinks within the inventory, unsupported JS/TS variants and non-wrapper .mjs fail closed. Compatibility wrappers may only import or re-export a single inventoried .ts file in the same directory or a descendant (no parent traversal). Test, example and build/benchmark bootstrap scripts outside this scope are not checked here.
 
-SELF-002: Classify each source as core, native, composition or entry. Core may depend only on core; native on core/native; composition on core/native/composition; entry on core/native/composition. No other source imports entrypoints. Each cross-package or cross-language dependency must also match an exact reviewed source/target pair. The initial policy records existing shared interfaces and composition seams, not published package exports. Public API facades and physical layout are F2.
+SELF-002: Classify each source as core, native, composition or entry. Core may depend only on core; native on core/native; composition on core/native/composition; entry on core/native/composition. No other source imports entrypoints. Each cross-package or cross-language dependency must also match an exact reviewed source/target pair. The initial policy records existing shared interfaces and composition seams, not published package exports. Public API facades and physical layout are introduced incrementally in F2.
 
 SELF-003: Reuse the existing TS observer and evaluation engine. Require literal import resolution, reject unreviewed external imports, unresolved source and computed imports, detect dependency cycles, and apply existing purity heuristics to all core files. Known JSON imports must resolve to the expected regular local file; Node and third-party imports are individually reviewed. Core can import reviewed JSON and Ajv for schema validation, not native Node APIs. No external allowance suppresses a resolved inventoried source dependency.
 
@@ -13,3 +13,19 @@ SELF-004: Run `bun run architecture:self` in root verification on the Node matri
 ## Trust and limits
 
 This is static dependency checking, not semantic purity proof, a sandbox, or tamper-proof authorization. A contributor able to change the checker, policy, tests or CI can attempt to weaken it. Independently reviewed policy and repository protection are required before treating it as an unattended merge guard. Exact file roles and cross-import pairs deliberately make adding/moving files a reviewed architecture change. F2 should simplify the policy with cohesive boundaries and explicit public APIs without weakening its guarantees.
+
+## F2a — Verify structural boundaries
+
+SELF-005: A package explicitly listed in `structured` classifies files by the following directory or entrypoint rules. Unknown layouts fail closed; explicit file rules cannot override structural roles. New files in recognized zones require no individual role registration. External imports still need exact reviewed allowances, and cross-package edges still need exact source/target approval. A cross-package edge into a structured package can only target its pure `index.ts`.
+
+| Zone | Same-package allowed targets |
+| --- | --- |
+| domain | domain |
+| ports | domain, ports |
+| operations | domain, ports, operations |
+| adapters | domain, ports, operations, adapters |
+| index.ts | domain, ports |
+| wiring.ts | domain, ports, operations, adapters, index.ts |
+| cli.ts | index.ts, wiring.ts |
+
+The first structured package is Mach Verify. `index.ts` exposes the pure gate-manifest contract and domain types, `wiring.ts` exposes configured Node operations to the CLI; legacy .mjs entrypoints remain thin re-exports. Package-name aliases and publication/export maps remain consolidation work; current internal source imports use explicit relative entrypoints. Other packages retain exact-file rules until migrated. The checker still uses heuristics rather than proving purity or preventing malicious changes to trusted policy.

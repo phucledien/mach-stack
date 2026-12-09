@@ -1,5 +1,5 @@
-import { normalizeManifest } from "./gate-manifest.ts";
-import type { CapturedStream, GateResult, GateStatus, PassedGate, RunOptions, RunnerIO, RunReport } from "./verify-types.ts";
+import { normalizeManifest } from "../domain/gate-manifest.ts";
+import type { CapturedStream, GateResult, GateStatus, PassedGate, RunOptions, RunnerIO, RunReport } from "../ports/verification.ts";
 
 const empty = (): CapturedStream => ({ text: "", truncated: false });
 

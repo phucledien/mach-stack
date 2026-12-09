@@ -1,17 +1,9 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { localScopePlan } from "./node-local-scope.ts";
-import { planFor } from "./node-profiles.ts";
-import {
-  checkReceipt,
-  checkReceiptWithTools,
-  issueReceipt,
-} from "./node-receipt.ts";
-import { runGates } from "./node-runner.ts";
+import { localScopePlan, planFor, checkReceipt, checkReceiptWithTools, issueReceipt, runGates } from "./wiring.ts";
 
-import type { ProfileEvidence, RunOptions, RunReport } from "./verify-types.ts";
-import type { Receipt, VerifiedReceipt } from "./receipt.ts";
-import type { ScopePlan } from "./local-scope.ts";
+import type { ProfileEvidence, RunReport } from "./index.ts";
+import type { RunOptions, Receipt, VerifiedReceipt, ScopePlan } from "./wiring.ts";
 
 const readJson = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
 

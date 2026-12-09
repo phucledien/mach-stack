@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
-import { captureFileEvidence } from "./node-artifacts.ts";
-import { runGates } from "./node-runner.ts";
-import { issueReceiptCore, checkReceiptCore, checkReceiptWithToolsCore } from "./receipt.ts";
-import type { ReceiptIO, ReceiptOptions } from "./receipt.ts";
-import type { ProfileSelection } from "./verify-types.ts";
+import { captureFileEvidence } from "./artifacts.ts";
+import { runGates } from "./runner.ts";
+import { issueReceiptCore, checkReceiptCore, checkReceiptWithToolsCore } from "../../operations/receipt.ts";
+import type { ReceiptOptions } from "../../operations/receipt.ts";
+import type { ReceiptIO } from "../../ports/receipt.ts";
+import type { ProfileSelection } from "../../ports/verification.ts";
 
 function git(root: string, ...args: string[]): string {
   // Ignore caller Git overrides that could select a different index or worktree.

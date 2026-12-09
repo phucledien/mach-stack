@@ -1,2 +1,2 @@
 // Compatibility entrypoint; authored implementation is TypeScript.
-export { planFor } from "./node-profiles.ts";
+export { planFor } from "./adapters/node/profiles.ts";

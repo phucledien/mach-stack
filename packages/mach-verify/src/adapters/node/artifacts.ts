@@ -9,10 +9,10 @@ import {
 } from "node:fs";
 import path from "node:path";
 import type { Stats } from "node:fs";
-import type { EvidenceKind, FileEvidence } from "./verify-types.ts";
+import type { EvidenceKind, FileEvidence } from "../../ports/verification.ts";
 
-import { captureFileEvidenceCore } from "./artifacts.ts";
-export { normalizeEvidencePaths } from "./artifacts.ts";
+import { captureFileEvidenceCore } from "../../operations/artifacts.ts";
+export { normalizeEvidencePaths } from "../../operations/artifacts.ts";
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
 
 function locate(root: string, file: string): string {

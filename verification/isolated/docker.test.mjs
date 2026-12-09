@@ -39,11 +39,11 @@ test("real Docker: gate isolation, authority denial, status and cleanup", (t) =>
     snapshot, dockerExecutable, image, requiredManifest: { version: 1, gates }, ...extra,
   });
   const baselineContainers = execFileSync(dockerExecutable, ["ps", "-a", "--filter", "name=mach-gate-", "--format", "{{.Names}}"], { encoding: "utf8" }).trim().split("\n").sort();
-  const denied = run([gate("never", "exit 1")], { snapshot: { ...snapshot, head: deniedHead } });
+  const denied = run([gate("never", "exit 1")], { snapshot: { ...snapshot, head: deniedHead }, image: "sha256:" + "0".repeat(64) });
   assert.equal(denied.status, "denied");
   assert.deepEqual(readdirSync(parent), []);
   const result = run([
-    gate("boundary", 'test "$(id -u)" -ne 0; test -z "\${MACH_FIXTURE_SECRET+x}"; test ! -e "$1"; test ! -e /var/run/docker.sock; test "$(cat ordinary.txt)" = original; ! (echo bad > /snapshot/ordinary.txt); ! (echo bad > /root/probe); test ! -e /sys/class/net/eth0; echo changed > ordinary.txt; echo temp > /tmp/probe; test "$2" = "literal; arg"', 30_000, [sentinel, "literal; arg"]),
+    gate("boundary", 'test "$(id -u)" -ne 0; test -z "${MACH_FIXTURE_SECRET+x}"; test ! -e "$1"; test ! -e /var/run/docker.sock; test "$(cat ordinary.txt)" = original; ! (echo bad > /snapshot/ordinary.txt); ! (echo bad > /root/probe); grep -q " / .* ro[, ]" /proc/mounts; test ! -e /sys/class/net/eth0; echo changed > ordinary.txt; echo temp > /tmp/probe; test "$2" = "literal; arg"', 30_000, [sentinel, "literal; arg"]),
     gate("fresh", 'test "$(cat ordinary.txt)" = original; test ! -e /tmp/probe; test -f mach.gates.json'),
     gate("fail", "exit 7"),
     gate("timeout", "sleep 30", 1500),

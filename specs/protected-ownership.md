@@ -1,6 +1,6 @@
 # Protected file ownership and change authorization (P4a)
 
-Status: candidate; full CI and review pending. VERIFY-013.
+Status: verified and merged; see P4a evidence in ROADMAP.md. VERIFY-013.
 
 ## Trust boundary
 

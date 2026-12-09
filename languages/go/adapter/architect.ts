@@ -4,7 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { createLayerEvaluator } from "@mach-stack/architect/core";
 
-import { observeGoOutput, evaluateGoGraph } from "./go-observer.ts";
+import { observeGoOutput, evaluateGoObservation } from "./go-observer.ts";
 const localChild = (root: string, dir: string): string => {
   const relative = path.relative(root, realpathSync(dir));
   if (
@@ -63,6 +63,6 @@ export function checkGoArchitecture(moduleRoot: string, policyFile: string) {
     JSON.parse(readFileSync(policyFile, "utf8")),
     (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex"),
   );
-  const { nodes, observations } = observeGo(root);
-  return evaluateGoGraph(rules, nodes, observations);
+  const { envelope } = observeGo(root);
+  return evaluateGoObservation(rules, envelope);
 }

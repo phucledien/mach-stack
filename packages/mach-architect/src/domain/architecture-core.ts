@@ -1,4 +1,5 @@
 import { finding } from "./architecture-types.ts";
+import { parseObservationEnvelope, requireObservationAnalyses } from "./observation-contract.ts";
 import type { ArchitectureReport, DebtReport, DebtOccurrence, Diagnostic, LayerEvaluator, Observation } from "./architecture-types.ts";
 
 function allowedByStarter(from: string, to: string): boolean {
@@ -64,4 +65,57 @@ export function evaluateArchitecture(records: readonly Observation[], graph: Rea
     diagnostics,
   };
   return collectDebt && layerPolicy ? { ...report, debt, policyFingerprint: layerPolicy.fingerprint() } : report;
+}
+
+// Required analyses are fixed by this trusted TypeScript evaluation entrypoint,
+// never selected by the observer's supportedAnalyses or by project configuration.
+const requiredTypeScriptAnalyses = ["dependency-graph", "typescript-import-checks", "typescript-purity-heuristics"] as const;
+
+/** Validate actual observer output before using any node/edge in policy evaluation. */
+export function evaluateTypeScriptObservation(input: unknown, order: readonly Observation["kind"][],
+  layerPolicy: LayerEvaluator | null, collectDebt: boolean): ArchitectureReport | DebtReport {
+  const parsed = parseObservationEnvelope(input);
+  if (parsed.language !== "typescript") throw new Error("Expected a TypeScript observation envelope");
+
+  // Preserve the existing empty-source failure report/exit code (ARCH-000).
+  // This exception cannot return a successful report or inspect a policy node/edge.
+  if (parsed.nodes.length === 0 && parsed.edges.length === 0 &&
+      requiredTypeScriptAnalyses.every((id) => parsed.coverage[id] === "failed") &&
+      parsed.diagnostics.length === 1 && parsed.diagnostics[0]?.code === "ARCH-000" &&
+      order.length === 1 && order[0] === "diagnostic") {
+    return evaluateArchitecture([{ kind: "diagnostic", diagnostic: parsed.diagnostics[0] }], new Map(), layerPolicy, collectDebt);
+  }
+
+  const envelope = requireObservationAnalyses(parsed, requiredTypeScriptAnalyses);
+  const records: Observation[] = [];
+  let units = 0, dependencies = 0, diagnostics = 0;
+  for (const kind of order) {
+    // Ordering is an in-process sidecar, not an independent graph or diagnostic source.
+    // Each validated entry must be consumed exactly once.
+    if (kind === "unit") {
+      const unit = envelope.nodes[units++];
+      if (!unit) throw new Error("Invalid observation order: excess unit");
+      records.push({ kind, unit });
+    } else if (kind === "dependency") {
+      const edge = envelope.edges[dependencies++];
+      if (!edge) throw new Error("Invalid observation order: excess dependency");
+      records.push({ kind, edge });
+    } else if (kind === "diagnostic") {
+      const diagnostic = envelope.diagnostics[diagnostics++];
+      if (!diagnostic) throw new Error("Invalid observation order: excess diagnostic");
+      records.push({ kind, diagnostic });
+    } else throw new Error("Invalid observation order: unknown kind");
+  }
+  if (units !== envelope.nodes.length || dependencies !== envelope.edges.length || diagnostics !== envelope.diagnostics.length)
+    throw new Error("Invalid observation order: omitted entries");
+
+  // Derive the graph from the same validated edge occurrences used for policy.
+  // Keep inventory and traversal order so graph, cycle and baseline output stay stable.
+  const graph = new Map<string, string[]>(envelope.nodes.map((node) => [node.path, []]));
+  for (const edge of envelope.edges) {
+    const targets = graph.get(edge.from.path);
+    if (!targets) throw new Error("Missing validated dependency source");
+    targets.push(edge.to.path);
+  }
+  return evaluateArchitecture(records, graph, layerPolicy, collectDebt);
 }

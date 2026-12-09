@@ -4,7 +4,7 @@ import { isBuiltin } from "node:module";
 import { createHash } from "node:crypto";
 import { observeTypeScript } from "../../../../../languages/typescript/adapter/architect.ts";
 import { finding } from "../../domain/architecture-types.ts";
-import { evaluateArchitecture } from "../../domain/architecture-core.ts";
+import { evaluateTypeScriptObservation } from "../../domain/architecture-core.ts";
 import { createSelfPolicy } from "../../domain/self-policy.ts";
 
 export function checkSelfArchitecture(rootDirectory: string, config: unknown) {
@@ -43,7 +43,7 @@ export function checkSelfArchitecture(rootDirectory: string, config: unknown) {
     if (!match?.[1] || !sourceSet.has(relative(path.resolve(path.dirname(file), match[1]))))
       throw new Error(`Non-wrapper JavaScript in tooling: ${relative(file)}`);
   }
-  const { records, graph } = observeTypeScript(root, path.join(root, "tsconfig.presets.json"), policy.isPure, finding, {
+  const { envelope, order } = observeTypeScript(root, path.join(root, "tsconfig.presets.json"), policy.isPure, finding, {
     sourceFiles,
     allowUnobserved(owner, specifier, resolution) {
       if (!policy.permitsExternal(owner, specifier)) return false;
@@ -56,5 +56,5 @@ export function checkSelfArchitecture(rootDirectory: string, config: unknown) {
       return isBuiltin(specifier) || (resolution.kind === "candidate" && resolution.external);
     },
   });
-  return evaluateArchitecture(records, graph, policy, false);
+  return evaluateTypeScriptObservation(envelope, order, policy, false);
 }

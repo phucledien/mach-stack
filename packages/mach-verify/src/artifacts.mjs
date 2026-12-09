@@ -9,37 +9,9 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-const MAX_FILES = 16;
+import { captureFileEvidenceCore } from "./artifacts.ts";
+export { normalizeEvidencePaths } from "./artifacts.ts";
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 128 * 1024 * 1024;
-const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}(?![\s\S])/;
-const DEVICE = /^(?:aux|con|nul|prn|com[0-9]|lpt[0-9])(?:\.|$)/i;
-
-export function normalizeEvidencePaths(paths, kind) {
-  if (paths === undefined) return undefined;
-  if (!Array.isArray(paths) || paths.length === 0 || paths.length > MAX_FILES) {
-    throw new Error(`Expected 1–${MAX_FILES} explicit ${kind} paths`);
-  }
-  const known = new Set();
-  for (const file of paths) {
-    if (
-      typeof file !== "string" ||
-      file.length > 240 ||
-      !file
-        .split("/")
-        .every(
-          (part) =>
-            SEGMENT.test(part) && !part.endsWith(".") && !DEVICE.test(part),
-        )
-    ) {
-      throw new Error(`Expected a portable project-relative ${kind} file path`);
-    }
-    const key = file.toLowerCase();
-    if (known.has(key)) throw new Error(`Duplicate ${kind} path: ${file}`);
-    known.add(key);
-  }
-  return [...paths].sort();
-}
 
 function locate(root, file) {
   let target = root;
@@ -69,9 +41,8 @@ function unchanged(before, after) {
 }
 
 export function captureFileEvidence(root, paths, kind) {
-  let remaining = MAX_TOTAL_BYTES;
   const buffer = Buffer.allocUnsafe(64 * 1024);
-  return normalizeEvidencePaths(paths ?? [], kind).map((file) => {
+  return captureFileEvidenceCore(root, paths, kind, (root, file, remaining, kind) => {
     try {
       const target = locate(root, file);
       const flags =
@@ -107,7 +78,6 @@ export function captureFileEvidence(root, paths, kind) {
         ) {
           throw new Error("file changed while hashing");
         }
-        remaining -= bytes;
         return { path: file, bytes, sha256: hash.digest("hex") };
       } finally {
         closeSync(fd);

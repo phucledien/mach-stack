@@ -203,3 +203,8 @@ A version string is not proof that a gate used the same binary, and it
 is neither a signed attestation nor a full environment inventory.
 
 For optional local-only changed-scope feedback, see [VERIFY-009](verify-local-scope.md).
+
+
+## TypeScript core and native I/O boundary
+
+The Verify core uses typed gate/result states and explicit I/O ports for execution, Git observations, hashing and file evidence. JSON is validated before use. The existing Node CLI and .mjs module entrypoints delegate to the typed core. Native process cancellation, bounded stream capture and file descriptor safety remain in the Node adapters. See [LANG-007c](language-adapters.md#strict-typescript-migration-verify-slice). This refactor does not add new receipt trust guarantees or alter the wire format.

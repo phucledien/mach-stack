@@ -3,6 +3,7 @@ import { realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { normalizeManifest } from "./gate-manifest.ts";
 export { normalizeManifest };
+import { gateResult, runGatesCore, unstarted } from "./runner-core.ts";
 
 const OUTPUT_LIMIT = 64 * 1024;
 
@@ -40,19 +41,6 @@ function gateCwd(root, selector) {
   return cwd;
 }
 
-const empty = () => ({ text: "", truncated: false });
-function unstarted(id, status, message) {
-  return {
-    id,
-    status,
-    exitCode: null,
-    signal: null,
-    stdout: empty(),
-    stderr: empty(),
-    message,
-  };
-}
-
 async function executeGate(root, gate, cancellation) {
   const processGroup = process.platform !== "win32";
   let child;
@@ -75,15 +63,7 @@ async function executeGate(root, gate, cancellation) {
       done = true;
       clearTimeout(timer);
       cancellation?.removeEventListener("abort", cancel);
-      resolve({
-        id: gate.id,
-        status,
-        exitCode,
-        signal,
-        stdout: stdout(),
-        stderr: stderr(),
-        ...(message ? { message } : {}),
-      });
+      resolve(gateResult(gate.id, status, exitCode, signal, stdout(), stderr(), message));
     }
     function stop(status, message) {
       try {
@@ -116,22 +96,12 @@ async function executeGate(root, gate, cancellation) {
   });
 }
 
-export async function runGates(rootDirectory, manifest, { signal } = {}) {
-  const { gates } = normalizeManifest(manifest);
-  const root = realpathSync(rootDirectory);
-  if (!statSync(root).isDirectory())
-    throw new Error("Project root is not a directory");
-  const results = [];
-  for (const gate of gates) {
-    results.push(
-      signal?.aborted
-        ? unstarted(gate.id, "skipped", "run canceled before gate start")
-        : await executeGate(root, gate, signal),
-    );
-  }
-  return {
-    version: 1,
-    status: results.every((r) => r.status === "passed") ? "passed" : "failed",
-    gates: results,
-  };
+const io = {
+  realpath: realpathSync,
+  isDirectory: (root) => statSync(root).isDirectory(),
+  execute: executeGate,
+};
+
+export function runGates(rootDirectory, manifest, options = {}) {
+  return runGatesCore(rootDirectory, manifest, options, io);
 }

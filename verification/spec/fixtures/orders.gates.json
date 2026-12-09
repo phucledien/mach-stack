@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "gates": [
+    {
+      "id": "orders-build",
+      "argv": ["bun", "run", "build"],
+      "cwd": "examples/ecommerce",
+      "timeoutMs": 120000
+    },
+    {
+      "id": "orders-node-tests",
+      "argv": ["bun", "run", "test:node"],
+      "cwd": "examples/ecommerce",
+      "timeoutMs": 120000
+    }
+  ]
+}

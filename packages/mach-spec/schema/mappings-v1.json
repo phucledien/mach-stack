@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:mach-stack:mappings:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "specId", "links"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "specId": {
+      "type": "string",
+      "maxLength": 48,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\\s\\S])"
+    },
+    "links": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entryId", "testId", "gateId"],
+        "properties": {
+          "entryId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^(?:REQ|INV)-(?:[A-Z][A-Z0-9]*-)*[0-9]{1,6}(?![\\s\\S])"
+          },
+          "testId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\\s\\S])"
+          },
+          "gateId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9-]{0,63}(?![\\s\\S])"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { accessSync, constants, mkdtempSync, realpathSync, rmSync, statSync } from "node:fs";
+import { accessSync, constants, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { DoctorProbe, DoctorProbeResult, DoctorTool } from "@mach-stack/preset-sdk";
@@ -47,6 +47,16 @@ function probeTool(root: string, scratch: string, directories: readonly string[]
   if (tool !== "node" && tool !== "bun" && tool !== "go") return { status: "probe-error" };
   const file = executable(root, directories, tool);
   if (file === undefined) return { status: "missing" };
+  if (tool === "go") {
+    // GOTELEMETRY is a read-only go env value, not an override. Seed the
+    // documented telemetry configuration directory before Go starts, otherwise
+    // its default local mode can launch a child that races scratch cleanup.
+    // Go uses HOME/Library/Application Support on Darwin, XDG_CONFIG_HOME on Linux.
+    const config = process.platform === "darwin" ? path.join(scratch, "Library", "Application Support") : scratch;
+    const telemetry = path.join(config, "go", "telemetry");
+    mkdirSync(telemetry, { recursive: true, mode: 0o700 });
+    writeFileSync(path.join(telemetry, "mode"), "off", { mode: 0o600 });
+  }
   const result = spawnSync(file, tool === "go" ? ["version"] : ["--version"], {
     cwd: scratch,
     shell: false,
@@ -61,7 +71,7 @@ function probeTool(root: string, scratch: string, directories: readonly string[]
       HOME: scratch, TMPDIR: scratch, XDG_CONFIG_HOME: scratch, XDG_CACHE_HOME: scratch,
       LANG: "C", LC_ALL: "C",
       GOENV: "off", GOTOOLCHAIN: "local", GOWORK: "off", GOFLAGS: "",
-      GOPROXY: "off", GOSUMDB: "off", GOTELEMETRY: "off", GOVCS: "*:off",
+      GOPROXY: "off", GOSUMDB: "off", GOVCS: "*:off",
     },
   });
   const errorCode = result.error && "code" in result.error ? result.error.code : undefined;
@@ -87,6 +97,7 @@ export function withDoctorProbe<T>(projectRoot: string, inspect: (probe: DoctorP
   try {
     return inspect((tool) => probeTool(root, scratch, directories, tool));
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    // Bounded retry for transient filesystem contention; persistent failure still throws.
+    rmSync(scratch, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
   }
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, rmSync, existsSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, rmSync, existsSync, symlinkSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, delimiter } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -130,4 +130,21 @@ test("LANG-002b: native probe failure, excessive output and deadline are not suc
     assert.ifError(report.error);assert.equal(report.status,1,report.stderr);
     assert.equal(JSON.parse(report.stdout).checks[0].status,status);
   }
+});
+
+test("LANG-002b: Go probe seeds isolated telemetry mode before launching and cleans up scratch",t=>{
+  const {dir,root,outside}=fixture(t);
+  const scratchParent=join(dir,"scratch");mkdirSync(scratchParent);
+  const go=join(outside,"go");
+  const config=process.platform==="darwin"?'$HOME/Library/Application Support':'$XDG_CONFIG_HOME';
+  const guard='[ "$#" = 1 ] && [ "$1" = version ] && [ "$PWD" = "$HOME" ] && [ "$GOENV" = off ] && [ "$GOTOOLCHAIN" = local ] || exit 7\n';
+  // Shell built-ins only: verify the file already exists before returning version.
+  writeFileSync(go,'#!/bin/sh\n'+guard+'IFS= read -r mode < "'+config+'/go/telemetry/mode" || [ "$mode" = off ] || exit 8\n[ "$mode" = off ] || exit 9\nprintf "go version go1.27.4 linux/amd64\\n"\n');
+  chmodSync(go,0o700);
+  const report=invoke(root,["--lang","go"],{PATH:outside,TMPDIR:scratchParent,GOTELEMETRY:"on",XDG_CONFIG_HOME:root});
+  assert.ifError(report.error);
+  assert.equal(report.status,0,report.stderr||report.stdout);
+  assert.equal(JSON.parse(report.stdout).status,"ready");
+  assert.deepEqual(readdirSync(scratchParent),[]);
+  assert.equal(existsSync(join(root,"go","telemetry")),false);
 });

@@ -1,4 +1,4 @@
-import { builtInLanguages } from "../../preset-sdk/src/built-in-languages.mjs";
+import { builtInLanguages } from "../../preset-sdk/src/built-in-languages.ts";
 import { generateProject } from "./generate.mjs";
 
 const args = process.argv.slice(2);

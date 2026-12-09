@@ -76,11 +76,20 @@ See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contrac
 ### Implementation order
 
 1. Built-in adapter metadata schema, validation and conformance ([PR #28](https://github.com/phucledien/mach-stack/pull/28), [all three CI jobs passed](https://github.com/phucledien/mach-stack/actions/runs/48204503625)).
-2. Extract the trusted built-in registry and deterministic selection from Create (candidate in this change; full CI required).
-3. Implement the universal native command registry and doctor (without executing untrusted config).
-4. Separate TypeScript dependency observation from shared architecture policy.
-5. Resolve required verification gates from independent policy and selected language/preset/capabilities.
-6. Unified CLI and cross-language conformance; standalone distribution is a separate release gate.
+2. Extract the trusted built-in registry and deterministic selection from Create ([PR #29](https://github.com/phucledien/mach-stack/pull/29), [CI passed](https://github.com/phucledien/mach-stack/actions/runs/48207505373)).
+3. Before expanding the tooling, migrate core JavaScript to strict TypeScript in verified subsystem slices (see below).
+4. Implement the universal native command registry and doctor (without executing untrusted config).
+5. Separate TypeScript dependency observation from shared architecture policy.
+6. Resolve required verification gates from independent policy and selected language/preset/capabilities.
+7. Unified CLI and cross-language conformance; standalone distribution is a separate release gate.
+
+### Core TypeScript migration
+
+- [ ] Slice A: preset SDK, registry, built-in catalog and language planners, typed input/output contracts, dual compiler gate and negative type fixtures (candidate; full CI required).
+- [ ] Slice B: Create filesystem/generation core and Mach Spec validation/mapping; retain thin compatibility entrypoints.
+- [ ] Slice C: Mach Verify runner, profiles, receipts, artifacts, tools and local scope with typed gate/result states.
+- [ ] Slice D: Mach Architect shared policy, graph, diagnostics, scanner and Go observer; preserve standalone generated checker compatibility and negative fixtures.
+- [ ] Consolidate strict tooling tsconfigs and require full typecheck in CI. No blanket any, @ts-nocheck or extension-only renames. Keep runtime schemas and existing verification gates; bootstrap scripts and test harnesses may remain .mjs.
 
 **Exit gate:** source-owned standalone TypeScript and Go projects can be generated, built and independently verified; language-specific coverage and tool prerequisites are published. No weakening of existing gates.
 

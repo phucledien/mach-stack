@@ -15,6 +15,11 @@ test("real authored tooling inventory is completely classified and passes self-a
   assert.ok(report.files.includes("packages/mach-verify/src/domain/gate-manifest.ts"));
   assert.ok(report.files.includes("packages/mach-verify/src/index.ts"));
   assert.ok(report.files.includes("packages/mach-verify/src/wiring.ts"));
+  for (const file of ["packages/create-mach/src/index.ts", "packages/create-mach/src/wiring.ts", "packages/preset-sdk/src/index.ts"]) assert.ok(report.files.includes(file), file);
+  const sdk = "packages/preset-sdk/src/";
+  assert.ok(report.edges.some(({ from, to }) => from === "languages/typescript/adapter/create.ts" && to === sdk + "index.ts"));
+  assert.ok(report.edges.every(({ from, to }) => !from.startsWith(sdk) || to.startsWith(sdk)), "SDK must not depend on concrete planners or another package");
+  assert.ok(report.edges.every(({ from, to }) => from.startsWith(sdk) || !to.startsWith(sdk) || to === sdk + "index.ts"), "SDK cross-package imports must target its public API");
   assert.ok(report.edges.length > 0);
 });
 

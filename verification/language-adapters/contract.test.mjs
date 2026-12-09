@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   validateAdapterManifest, selectAdapterPreset,
-} from "../../packages/preset-sdk/src/language-adapter.ts";
+} from "../../packages/preset-sdk/src/index.ts";
 import ts from "../../languages/typescript/adapter/manifest.json" with { type: "json" };
 import go from "../../languages/go/adapter/manifest.json" with { type: "json" };
 import { planProject } from "../../packages/create-mach/src/generate.mjs";

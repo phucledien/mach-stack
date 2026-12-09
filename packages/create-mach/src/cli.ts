@@ -1,5 +1,4 @@
-import { builtInLanguages } from "../../preset-sdk/src/built-in-languages.ts";
-import { generateProject } from "./generate.ts";
+import { builtInLanguages, generateProject } from "./wiring.ts";
 
 const args = process.argv.slice(2);
 const catalog = builtInLanguages.list().map(({ manifest }) => manifest);

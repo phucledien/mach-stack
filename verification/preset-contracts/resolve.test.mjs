@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseManifest } from "../../packages/preset-sdk/src/manifest.ts";
-import { resolvePresets } from "../../packages/preset-sdk/src/resolve.ts";
+import { parseManifest } from "../../packages/preset-sdk/src/index.ts";
+import { resolvePresets } from "../../packages/preset-sdk/src/index.ts";
 
 const ref = (id, version = "1.0.0") => ({ id, version });
 const manifest = (id, extra = {}) => ({ schemaVersion: 1, ...ref(id), kind: "capability", dependencies: [], conflicts: [], ...extra });

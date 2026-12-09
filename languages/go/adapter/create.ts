@@ -1,4 +1,4 @@
-import type { PathValidator, ProjectPlan, TemplateReader } from "../../../packages/preset-sdk/src/language-types.ts";
+import type { PathValidator, ProjectPlan, TemplateReader } from "../../../packages/preset-sdk/src/index.ts";
 
 const source = "examples/go/backend";
 const referenceModule = "example.com/mach/go-backend";

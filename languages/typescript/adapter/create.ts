@@ -1,6 +1,6 @@
-import type { PathValidator, ProjectPlan, TemplateReader } from "../../../packages/preset-sdk/src/language-types.ts";
-import { composePresets } from "../../../packages/preset-sdk/src/compose.ts";
-import type { Artifact } from "../../../packages/preset-sdk/src/compose.ts";
+import type { PathValidator, ProjectPlan, TemplateReader } from "../../../packages/preset-sdk/src/index.ts";
+import { composePresets } from "../../../packages/preset-sdk/src/index.ts";
+import type { Artifact } from "../../../packages/preset-sdk/src/index.ts";
 
 const templateDir = "languages/typescript/templates";
 const toolchain = { bun: "1.4.5", nodeMajor: 22 };

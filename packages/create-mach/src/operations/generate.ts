@@ -1,41 +1,10 @@
-import { segments } from "./paths.ts";
-import type { TemplateReader, LanguageRegistry } from "../../preset-sdk/src/language-types.ts";
-
-export type Digest = (contents: string) => string;
-export type DirectoryIdentity = Readonly<{ directory: boolean; symlink: boolean; dev: number; ino: number }>;
-export type GenerationIO = Readonly<{
-  join: (...parts: string[]) => string;
-  realpath: (path: string) => string;
-  stat: (path: string) => DirectoryIdentity;
-  mkdirExclusive: (path: string) => void;
-  writeExclusive: (path: string, contents: string) => void;
-}>;
+import { segments, validatePaths } from "../domain/paths.ts";
+import type { Digest, GenerationIO } from "../ports/generation.ts";
+import type { TemplateReader, LanguageRegistry } from "../../../preset-sdk/src/index.ts";
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const portableName = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const reserved = /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i;
-
-export function validatePaths(paths: readonly string[]): void {
-  const names = new Map<string, { current: string; isFile: boolean }>();
-  for (const path of paths) {
-    const parts = segments(path);
-    for (let i = 1; i <= parts.length; i++) {
-      const current = parts.slice(0, i).join("/");
-      const key = current.toLowerCase();
-      const isFile = i === parts.length;
-      const previous = names.get(key);
-      if (
-        previous &&
-        (previous.current !== current || previous.isFile || isFile)
-      ) {
-        throw new Error(
-          `Conflicting artifact paths: ${previous.current}, ${path}`,
-        );
-      }
-      names.set(key, { current, isFile });
-    }
-  }
-}
 
 export function collectTemplateInputs(readTemplate: TemplateReader, registry: LanguageRegistry): string[] {
   return [

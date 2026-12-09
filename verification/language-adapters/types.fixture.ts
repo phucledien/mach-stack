@@ -1,4 +1,4 @@
-import type { AdapterManifest, AdapterSelection, LanguagePlanner, ResolvedAdapter } from "../../packages/preset-sdk/src/language-types.ts";
+import type { AdapterManifest, AdapterSelection, LanguagePlanner, ResolvedAdapter } from "../../packages/preset-sdk/src/index.ts";
 
 // Compile-only negative controls. This function is never executed.
 export function typeContractFixture(manifest: AdapterManifest, adapter: ResolvedAdapter, planner: LanguagePlanner): void {

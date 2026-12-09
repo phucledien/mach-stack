@@ -1,2 +1,2 @@
-// Compatibility entrypoint; authored implementation is TypeScript.
-export { validatePaths, templateInputs, planProject, generateProject } from "./generate.ts";
+// Compatibility entrypoint.
+export { validatePaths, templateInputs, planProject, generateProject } from "./wiring.ts";

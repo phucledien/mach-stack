@@ -1,2 +1,2 @@
-// Compatibility entrypoint; authored implementation is TypeScript.
-export { readTemplate } from "./assets.ts";
+// Compatibility entrypoint.
+export { readTemplate } from "./adapters/node/assets.ts";

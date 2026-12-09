@@ -1,9 +1,9 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { segments } from "./paths.ts";
+import { segments } from "../../domain/paths.ts";
 
-const repo = fileURLToPath(new URL("../../../", import.meta.url));
+const repo = fileURLToPath(new URL("../../../../../", import.meta.url));
 
 export function readTemplate(relative: string): string {
   let path = repo;

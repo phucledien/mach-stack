@@ -9,3 +9,5 @@ export type { RunOptions } from "./ports/verification.ts";
 export type { Receipt, VerifiedReceipt, ReceiptOptions } from "./operations/receipt.ts";
 export type { ScopePlan } from "./operations/local-scope.ts";
 export { checkProtectedChanges } from "./adapters/node/local-scope.ts";
+export { stageProtectedCandidate } from "./adapters/node/protected-snapshot.ts";
+export type { SnapshotRequest, SnapshotResult } from "./adapters/node/protected-snapshot.ts";

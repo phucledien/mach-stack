@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createDeclarativeLayerEvaluator } from "./policy-adapter.ts";
 import { finding } from "../../domain/architecture-types.ts";
-import { evaluateArchitecture } from "../../domain/architecture-core.ts";
+import { evaluateTypeScriptObservation } from "../../domain/architecture-core.ts";
 import { observeTypeScript } from "../../../../../languages/typescript/adapter/architect.ts";
 export { createDeclarativeLayerEvaluator };
 import type { ArchitectureReport, DebtReport } from "../../domain/architecture-types.ts";
@@ -22,6 +22,6 @@ function loadLayerPolicy(file: string) {
 export function checkArchitecture(sourceRoot: string, { tsconfig, policy, collectDebt = false }: CheckOptions = {}): ArchitectureReport | DebtReport {
   const layerPolicy = policy === undefined ? null : loadLayerPolicy(policy);
   if (collectDebt && !layerPolicy) throw new Error("Baseline requires an explicit --policy");
-  const { records, graph } = observeTypeScript(sourceRoot, tsconfig, (unit) => layerPolicy?.isPure(unit), finding);
-  return evaluateArchitecture(records, graph, layerPolicy, collectDebt);
+  const { envelope, order } = observeTypeScript(sourceRoot, tsconfig, (unit) => layerPolicy?.isPure(unit), finding);
+  return evaluateTypeScriptObservation(envelope, order, layerPolicy, collectDebt);
 }

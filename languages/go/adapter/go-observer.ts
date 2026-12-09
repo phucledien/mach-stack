@@ -1,4 +1,4 @@
-import type { ArchitectureNode, DependencyEdge, LayerEvaluator, Diagnostic } from "@mach-stack/architect/core";
+import { requireObservationAnalyses, type ArchitectureNode, type DependencyEdge, type LayerEvaluator, type Diagnostic, type ObservationEnvelopeV1 } from "@mach-stack/architect/core";
 
 type GoIO = Readonly<{ realpath: (path: string) => string; localChild: (root: string, dir: string) => string }>;
 const compare = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
@@ -6,7 +6,7 @@ function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-export function observeGoOutput(root: string, output: string, io: GoIO): { nodes: ArchitectureNode[]; observations: DependencyEdge[] } {
+export function observeGoOutput(root: string, output: string, io: GoIO): { nodes: ArchitectureNode[]; observations: DependencyEdge[]; envelope: ObservationEnvelopeV1 } {
   let packages: unknown[];
   try {
     const trimmed = output.trim();
@@ -41,11 +41,39 @@ export function observeGoOutput(root: string, output: string, io: GoIO): { nodes
         throw new Error(`Go package not in discovered inventory: ${to}`);
     }
   }
-  return { nodes: [...nodes.values()].sort((a, b) => compare(a.path, b.path)), observations };
+  const orderedNodes = [...nodes.values()].sort((a, b) => compare(a.path, b.path));
+  return { nodes: orderedNodes, observations, envelope: goEnvelope(orderedNodes, observations) };
 }
 
-export function evaluateGoGraph(rules: LayerEvaluator, nodes: ArchitectureNode[], observations: DependencyEdge[]): { language: "go"; packages: string[]; diagnostics: Diagnostic[] } {
-  const diagnostics = [...nodes.map((node) => rules.inspectNode(node)), ...observations.map((edge) => rules.inspectEdge(edge))]
+function goEnvelope(nodes: readonly ArchitectureNode[], edges: readonly DependencyEdge[]): ObservationEnvelopeV1 {
+  return {
+    schemaVersion: 1,
+    language: "go",
+    adapter: { id: "local-package-graph", version: "0.1.0" },
+    scope: "active-go-packages",
+    supportedAnalyses: ["dependency-graph"],
+    coverage: {
+      "dependency-graph": "complete",
+      "typescript-import-checks": "unsupported",
+      "typescript-purity-heuristics": "unsupported",
+      "all-test-sources": "unsupported",
+      "all-build-variants": "unsupported",
+    },
+    nodes, edges, diagnostics: [],
+  };
+}
+
+/** Only the active local Go package graph is required by the existing Go proof. */
+export function evaluateGoObservation(rules: LayerEvaluator, input: unknown): { language: "go"; packages: string[]; diagnostics: Diagnostic[] } {
+  const envelope = requireObservationAnalyses(input, ["dependency-graph"]);
+  if (envelope.language !== "go") throw new Error("Expected a Go observation envelope");
+  const diagnostics = [...envelope.diagnostics, ...envelope.nodes.map((node) => rules.inspectNode(node)),
+    ...envelope.edges.map((edge) => rules.inspectEdge(edge))]
     .filter((diagnostic): diagnostic is Diagnostic => diagnostic !== undefined);
-  return { language: "go", packages: nodes.map((node) => node.path), diagnostics };
+  return { language: "go", packages: envelope.nodes.map((node) => node.path), diagnostics };
+}
+
+// Retain the existing pure helper while routing it through the same validation.
+export function evaluateGoGraph(rules: LayerEvaluator, nodes: ArchitectureNode[], observations: DependencyEdge[]): { language: "go"; packages: string[]; diagnostics: Diagnostic[] } {
+  return evaluateGoObservation(rules, goEnvelope(nodes, observations));
 }

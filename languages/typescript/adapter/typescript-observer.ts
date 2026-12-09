@@ -1,4 +1,4 @@
-import type { ArchitectureNode, DiagnosticCode, Diagnostic, Observation, SourceLocation } from "@mach-stack/architect/core";
+import type { ArchitectureNode, DiagnosticCode, Diagnostic, Observation, SourceLocation, ObservationEnvelopeV1 } from "@mach-stack/architect/core";
 
 export type SyntaxEvent =
   | { kind: "import"; specifier: string; location: SourceLocation }
@@ -49,5 +49,25 @@ export function observeTypeScriptCore(io: ObserverIO, additionallyPure: (node: A
       }
     }
   }
-  return { records, graph };
+  // The legacy records/graph remain available for compatibility. Production evaluation
+  // consumes the envelope, with the record-kind sequence preserving AST encounter order.
+  const coverage = sourceFiles.length === 0 ? "failed" : "complete";
+  const envelope: ObservationEnvelopeV1 = {
+    schemaVersion: 1,
+    language: "typescript",
+    adapter: { id: "source-ast", version: "0.1.0" },
+    scope: "selected-typescript-sources",
+    supportedAnalyses: ["dependency-graph", "typescript-import-checks", "typescript-purity-heuristics"],
+    coverage: {
+      "dependency-graph": coverage,
+      "typescript-import-checks": coverage,
+      "typescript-purity-heuristics": coverage,
+      "all-test-sources": "unsupported",
+      "all-build-variants": "unsupported",
+    },
+    nodes: records.flatMap((record) => record.kind === "unit" ? [record.unit] : []),
+    edges: records.flatMap((record) => record.kind === "dependency" ? [record.edge] : []),
+    diagnostics: records.flatMap((record) => record.kind === "diagnostic" ? [record.diagnostic] : []),
+  };
+  return { records, graph, envelope, order: records.map((record) => record.kind) };
 }

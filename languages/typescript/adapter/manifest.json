@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "typescript",
+  "version": "0.1.0",
+  "toolchains": [
+    {
+      "id": "bun",
+      "constraint": "exact",
+      "version": "1.4.5"
+    },
+    {
+      "id": "node",
+      "constraint": "minimum",
+      "version": "22.0.0"
+    }
+  ],
+  "architecture": {
+    "observer": "source-ast",
+    "generatedCheck": true
+  },
+  "presets": [
+    {
+      "id": "backend",
+      "version": "1.0.0",
+      "capabilities": [],
+      "commands": {
+        "setup": [
+          "bun",
+          "install",
+          "--frozen-lockfile"
+        ],
+        "build": [
+          "bun",
+          "run",
+          "build"
+        ],
+        "lint": [
+          "bun",
+          "run",
+          "lint"
+        ],
+        "test": [
+          "bun",
+          "run",
+          "test"
+        ]
+      },
+      "generatedChecks": [
+        "architecture",
+        "lint",
+        "typecheck:tsc",
+        "test",
+        "test:node"
+      ]
+    }
+  ]
+}

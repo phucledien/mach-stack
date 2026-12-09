@@ -65,13 +65,22 @@ The reference starter exists on main. The technical exit gate was verified on co
 
 See [ADR 0003](docs/adr/0003-polyglot-monorepo.md) and [language adapter contract](specs/language-adapters.md). This is a prerequisite for extending Create, Architect and Verify, not a new runtime framework.
 
-- [ ] Verify the physical migration on the full Node 22/24 and Go CI matrix, including packed generator parity and clean lockfile. Existing commands and generated artifacts should remain compatible.
-- [ ] Formalize versioned language/adapter identity and supported preset/capability combinations in manifests; preserve the default TypeScript invocation and fail closed on unsupported combinations.
+- [x] Verify physical migration on the full Node 22/24 and Go CI matrix, including packed generator parity and clean lockfile. [PR #27 verification](https://github.com/phucledien/mach-stack/actions/runs/48203431003) passed all three jobs before squash merge.
+- [ ] Formalize versioned language/adapter identity and supported preset/capability combinations in manifests; preserve the default TypeScript invocation and fail closed on unsupported combinations. First slice: [built-in metadata v1](specs/language-adapters.md#built-in-metadata-contract-v1-first-slice) validates both planners and rejects unsupported selections; generalized composition and registry extraction remain open.
 - [ ] Separate native dependency observation from shared policy evaluation; retain TypeScript-specific checks and document Go coverage gaps.
 - [ ] Define versioned adapter conformance fixtures, gate discovery, native toolchain constraints and diagnostic normalization.
 - [ ] Define a single command registry for setup/dev/build/fmt/lint/test and generated CI; required verification must derive from trusted policy, not a worker-editable command alone.
 - [ ] Distribute pinned, checksum-verified CLI and adapters without requiring a JS runtime in generated Go/Rust projects; until then checkout-local tooling needs Node.
 - [ ] Add dependency-aware affected CI only after full verification is stable; shared protocol/policy/core changes and releases run all relevant jobs. Unknown paths fall back to full checks.
+
+### Implementation order
+
+1. Built-in adapter metadata schema, validation and conformance (candidate in this change; full CI required).
+2. Extract the trusted built-in registry and deterministic selection from Create.
+3. Implement the universal native command registry and doctor (without executing untrusted config).
+4. Separate TypeScript dependency observation from shared architecture policy.
+5. Resolve required verification gates from independent policy and selected language/preset/capabilities.
+6. Unified CLI and cross-language conformance; standalone distribution is a separate release gate.
 
 **Exit gate:** source-owned standalone TypeScript and Go projects can be generated, built and independently verified; language-specific coverage and tool prerequisites are published. No weakening of existing gates.
 

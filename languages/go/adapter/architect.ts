@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { createLayerEvaluator } from "../../../packages/mach-architect/src/index.ts";
+import { createLayerEvaluator } from "@mach-stack/architect/core";
 
 import { observeGoOutput, evaluateGoGraph } from "./go-observer.ts";
 const localChild = (root: string, dir: string): string => {

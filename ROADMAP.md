@@ -99,6 +99,12 @@ Each preset declares its ID, version, kind, dependencies, compatibility, generat
 
 **Defer:** remote registries, executable third-party plugins, custom template languages and LLM integration.
 
+### TypeScript and Go generation
+
+- [x] Keep the TypeScript backend as the default, with its existing preset composition and output.
+- [x] Add a separate built-in Go planner with native build/test and shared Architect/Verify entry points. See [CREATE-011](specs/backend-generation.md#go-backend-generation-create-011).
+- [ ] Unify language compatibility metadata across preset catalogs before adding third-party or additional built-in language planners.
+
 ## v0.3 — Mach Architect
 
 **Goal:** make architecture enforcement reusable independently of project generation.

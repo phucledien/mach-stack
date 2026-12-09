@@ -2,7 +2,7 @@
 
 Status: candidate local CLI, not a published package.
 
-- CREATE-005: Generate only the built-in backend preset into a new directory named by a lowercase kebab-case project name. No interaction, dependency install, remote fetch, or executable templates during generation.
+- CREATE-005: Generate the built-in backend preset into a new directory named by a lowercase kebab-case project name. No interaction, dependency install, remote fetch, or executable templates during generation.
 - CREATE-006: Resolve pinned built-in preset versions; emit a stable path-sorted project and SHA-256 content records in mach.lock.json. The lock does not hash itself. Identical name, preset and checkout produce identical bytes. File timestamps and permissions are not part of the hash.
 - CREATE-007: Reject nonportable paths, relative escapes, duplicate or case-colliding files/directories, and existing output roots. Reject symlink components in templates and do not reuse pre-existing output subdirectories. Writes are exclusive; an interrupted write can leave a new partial directory. The destination parent and checkout are trusted and must not be concurrently mutated by another process.
 - CREATE-008: A generated backend outside this monorepo installs from its own frozen lockfile, passes compiler parity and the architecture/lint/Bun and Node tests, and runs the reference demo.
@@ -45,3 +45,31 @@ build time. It does not read live templates from the source checkout after
 install. CI checks offline installation of the packed CLI and byte parity
 between packed and source entrypoints. Registry publication is not part of
 this step.
+
+## Go backend generation (CREATE-011)
+
+`--lang go` selects the Go backend planner; leaving the flag out or passing
+`--lang typescript` uses the original byte-compatible TypeScript planner.
+Both use the same safe file writer, deterministic locks, and offline package
+asset pipeline. The TypeScript preset composition schema is unchanged. Go's
+built-in planner uses a reviewed file list and the native Go layout
+(`cmd/`, `internal/`); it does not use Bun scripts or TypeScript templates.
+
+```sh
+node /absolute/path/to/mach-stack/packages/create-mach/src/cli.mjs quote-api --preset backend --lang go
+cd quote-api
+go build -buildvcs=false ./...
+go test -buildvcs=false ./...
+go run -buildvcs=false ./cmd/server
+```
+
+Install the repository's dependencies before using its source CLI. Node is
+used to run the generator, not to build, test, run or deploy its Go output.
+The generated `go.mod` pins the toolchain and uses `example.com/<name>` as
+the example module path. Generated imports match it. The generated GitHub
+Actions workflow runs the same native build/test commands, which are also
+declared in `mach.gates.json` for optional Mach Verify use. Mach Architect
+uses the generated `mach.architect.json` with a separate checkout-local
+command shown in the generated README; it is not part of the Go-only CI
+workflow. No Go/TS mixed-project manifest, arbitrary plugin or registry release
+is introduced by this step.

@@ -53,7 +53,7 @@ Each item is planned unless explicitly marked implemented. The release sections 
 | P2 | Universal Command Registry & doctor — **COMPLETE** | P2a typed command plans and P2b doctor verified | Unified execution integration P3b | [P2b CI](https://github.com/phucledien/mach-stack/actions/runs/48257016874) |
 | P3 | Required gates & unified CLI — **NEXT** | P3a verified; P3b1 unified finite execution candidate | Resolve required gates independently of worker config; connect create/setup/doctor/dev/build/test/architect/spec/verify; compatibility and generated-project E2E | [Verify runner](specs/verify-runner.md); unified CLI pending |
 | P4 | Protected Verification & public MVP | Local revision-bound receipt, policy/plan/input evidence | Independently reviewed trusted policy/verifier and required checks; adversarial bypass tests; release packaging and supported toolchain matrix | [Verify evidence](docs/verify-mvp-evidence.md); no configured protection or signed provenance claimed |
-| P5 | Composable capabilities & Spec traceability | Preset resolver and explicit requirement-to-check mapping | PostgreSQL/property testing first; safe composition, ownership/dry-run, real infrastructure checks; coverage/diff and revision invalidation | [Preset resolution](specs/preset-resolution.md), [Spec](specs/mach-spec.md); new combinations pending |
+| P5 | Open composable capabilities & Spec traceability | Preset resolver and explicit requirement-to-check mapping | Universal contract, SDK/conformance, local registration, safe composition and lifecycle; PostgreSQL/property testing references; external distribution after local proof; coverage/diff and revision invalidation | [Capability design](specs/capabilities.md), [Preset resolution](specs/preset-resolution.md), [Spec](specs/mach-spec.md); planned |
 | P6 | Application presets | Backend reference implementations | Mature HTTP backend, Next.js, Worker; independent generated CI and documented compatibility | No claims for untested presets |
 | P7 | Mach Harness | Agent guidance and task template | Model-agnostic task/scope/context/evidence APIs, repair loop and risk approval; external integration E2E | Template only |
 | P8 | Language expansion and stable release | TypeScript primary; narrow Go proof | Go first-class, then Rust/Swift one at a time; pinned standalone distribution without JS runtime for non-JS projects; security review and adoption | No Rust/Swift support claimed |
@@ -289,6 +289,24 @@ mach spec trace REQ-ORDER-001
 
 **Goal:** make integrations reusable without creating a cross-product of full templates.
 
+**Design:** [Open capability protocol (CAP-001–007)](specs/capabilities.md). Built-in, community and project-local capabilities share a contract; developer/agent-authored integrations must not require a core release. Prioritize local extensibility over a large built-in catalog. Execute P5 only after P4 protection prerequisites; conformance is not authorization.
+
+### P5 implementation order
+
+| Slice | Deliverable | Acceptance |
+|---|---|---|
+| P5a | Universal versioned capability contract | Bounded schema, exact identity, compatibility and reference validation |
+| P5b | Capability SDK and conformance suite | Authoring scaffold and deterministic positive/negative fixtures |
+| P5c | Local capability registration | Novel local capability without core edits; independent approval of exact digest and transition |
+| P5d | Dependency and non-weakening composition | Deterministic dependency closure; retain existing gates and policies; conflicts fail closed |
+| P5e | Existing-project migration, dry-run, upgrade/removal | Ownership/preconditions, explicit weakening authorization, stale evidence invalidation and failure recovery |
+| P5f | PostgreSQL and property testing references | Actual infrastructure and seeded invariant tests, isolated generated and migrated project E2E |
+| P5g | External capability distribution | Explicit immutable acquisition and independent authorization; no automatic remote execution |
+
+Spec coverage/diff and requirement revision invalidation remain P5 exit requirements; coordinate with P5d/e and do not defer them silently. P5g is distribution of reviewed artifacts, not a hosted marketplace.
+
+### Reference integration priorities
+
 | Capability | Priority | Acceptance focus |
 |---|---|---|
 | PostgreSQL + Drizzle | P0 | Migration tests, real database constraints, concurrent transactions |
@@ -315,7 +333,7 @@ mach add outbox
 mach verify
 ```
 
-**Exit gate:** release only explicitly supported, tested combinations. P2 integrations are optional follow-up work, not blockers for the initial capability release.
+**Exit gate:** independently verify the full local capability lifecycle, including a novel capability without core changes, non-weakening composition, unauthorized-change rejection, reference integrations and stale evidence invalidation. Release only explicitly supported, tested combinations. Lower-priority integrations are optional follow-up work, not blockers for the initial capability release.
 
 ## v0.7 — Application presets
 

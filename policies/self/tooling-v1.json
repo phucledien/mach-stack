@@ -200,6 +200,15 @@
         "node:os",
         "node:path"
       ]
+    },
+    "packages/mach-verify/src/adapters/node/protected-snapshot.ts": {
+      "role": "native",
+      "external": [
+        "node:child_process",
+        "node:crypto",
+        "node:fs",
+        "node:path"
+      ]
     }
   },
   "crossImports": [

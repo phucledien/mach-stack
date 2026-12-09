@@ -25,6 +25,16 @@ jobs:
       - run: bun run demo:bun
       - name: Require an unchanged committed lockfile
         run: git ls-files --error-unmatch bun.lock && git diff --exit-code -- bun.lock
+      - name: Build revision-bound Create distribution
+        run: |
+          set -eu
+          bun run package:create "$RUNNER_TEMP/mach-create" --require-clean
+          (cd "$RUNNER_TEMP/mach-create" && sha256sum --check SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: create-mach-node-${{ matrix.node }}
+          path: ${{ runner.temp }}/mach-create/
+          if-no-files-found: error
   verify-go-proof:
     runs-on: ubuntu-latest
     steps:

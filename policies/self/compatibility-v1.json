@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "wrappers": {
+    "languages/go/adapter/architect.mjs": {
+      "target": "./architect.ts",
+      "exports": [
+        "goProofEnv",
+        "checkGoArchitecture"
+      ]
+    },
+    "languages/typescript/adapter/architect.mjs": {
+      "target": "./architect.ts",
+      "exports": [
+        "observeTypeScript"
+      ]
+    },
+    "packages/create-mach/src/assets.mjs": {
+      "target": "./adapters/node/assets.ts",
+      "exports": [
+        "readTemplate"
+      ]
+    },
+    "packages/create-mach/src/cli.mjs": {
+      "target": "./cli.ts",
+      "exports": null
+    },
+    "packages/create-mach/src/generate.mjs": {
+      "target": "./wiring.ts",
+      "exports": [
+        "validatePaths",
+        "templateInputs",
+        "planProject",
+        "generateProject"
+      ]
+    },
+    "packages/create-mach/src/paths.mjs": {
+      "target": "./domain/paths.ts",
+      "exports": [
+        "segments"
+      ]
+    },
+    "packages/mach-architect/src/baseline.mjs": {
+      "target": "./adapters/node/node-baseline.ts",
+      "exports": [
+        "applyBaseline",
+        "previewBaseline"
+      ]
+    },
+    "packages/mach-architect/src/check.mjs": {
+      "target": "./adapters/node/check.ts",
+      "exports": [
+        "checkArchitecture",
+        "createDeclarativeLayerEvaluator"
+      ]
+    },
+    "packages/mach-architect/src/cli.mjs": {
+      "target": "./cli.ts",
+      "exports": null
+    },
+    "packages/mach-architect/src/diagnostics.mjs": {
+      "target": "./domain/diagnostics.ts",
+      "exports": [
+        "explainDiagnostic"
+      ]
+    },
+    "packages/mach-architect/src/go-cli.mjs": {
+      "target": "./entrypoints/go.ts",
+      "exports": null
+    },
+    "packages/mach-architect/src/graph.mjs": {
+      "target": "./adapters/node/node-graph.ts",
+      "exports": [
+        "formatGraph"
+      ]
+    },
+    "packages/mach-architect/src/policy-adapter.mjs": {
+      "target": "./adapters/node/policy-adapter.ts",
+      "exports": [
+        "createDeclarativeLayerEvaluator"
+      ]
+    },
+    "packages/mach-spec/src/cli.mjs": {
+      "target": "./cli.ts",
+      "exports": null
+    },
+    "packages/mach-spec/src/mapping.mjs": {
+      "target": "./domain/mapping.ts",
+      "exports": [
+        "validateMappings"
+      ]
+    },
+    "packages/mach-spec/src/validate.mjs": {
+      "target": "./domain/validate.ts",
+      "exports": [
+        "validateRequirementDocument"
+      ]
+    },
+    "packages/mach-verify/src/artifacts.mjs": {
+      "target": "./adapters/node/artifacts.ts",
+      "exports": [
+        "captureFileEvidence",
+        "normalizeEvidencePaths"
+      ]
+    },
+    "packages/mach-verify/src/cli.mjs": {
+      "target": "./cli.ts",
+      "exports": null
+    },
+    "packages/mach-verify/src/local-scope.mjs": {
+      "target": "./adapters/node/local-scope.ts",
+      "exports": [
+        "localScopePlan"
+      ]
+    },
+    "packages/mach-verify/src/profiles.mjs": {
+      "target": "./adapters/node/profiles.ts",
+      "exports": [
+        "planFor"
+      ]
+    },
+    "packages/mach-verify/src/receipt.mjs": {
+      "target": "./adapters/node/receipt.ts",
+      "exports": [
+        "issueReceipt",
+        "checkReceipt",
+        "checkReceiptWithTools"
+      ]
+    },
+    "packages/mach-verify/src/runner.mjs": {
+      "target": "./adapters/node/runner.ts",
+      "exports": [
+        "normalizeManifest",
+        "runGates"
+      ]
+    },
+    "packages/mach-verify/src/tools.mjs": {
+      "target": "./adapters/node/tools.ts",
+      "exports": [
+        "observeTools",
+        "isVersionLine",
+        "normalizeTools"
+      ]
+    }
+  },
+  "bootstrap": {
+    "packages/create-mach/build-package.mjs": "Bun-specific bundler and embedded asset bootstrap; portable CLI is emitted as JavaScript.",
+    "scripts/benchmark-toolchain.mjs": "Historical cross-checkout benchmark driver; not runtime tooling.",
+    "examples/typescript/ecommerce/scripts/build.mjs": "Source-owned application build bootstrap; generated app remains independent.",
+    "examples/typescript/ecommerce/scripts/check-architecture.mjs": "Source-owned checker launch script; generated app imports local checker.",
+    "scripts/package-create.ts": "Typed distribution orchestration outside the application/tooling dependency graph."
+  },
+  "fixtures": [
+    "verification/architecture-fixtures/cases.mjs"
+  ]
+}

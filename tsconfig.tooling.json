@@ -24,6 +24,7 @@
     "packages/*/src/**/*.ts",
     "languages/*/adapter/**/*.ts",
     "verification/core-types/*.ts",
-    "verification/language-adapters/types.fixture.ts"
+    "verification/language-adapters/types.fixture.ts",
+    "scripts/**/*.ts"
   ]
 }

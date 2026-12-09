@@ -33,7 +33,8 @@
     "test:adapters": "node --test verification/language-adapters/*.test.mjs",
     "typecheck:tooling": "bun check -p tsconfig.tooling.json && tsc --noEmit -p tsconfig.tooling.json",
     "architecture:self": "node packages/mach-architect/src/entrypoints/self.ts",
-    "test:packages": "node --test verification/packages/*.test.mjs"
+    "test:packages": "node --test verification/packages/*.test.mjs",
+    "package:create": "node scripts/package-create.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

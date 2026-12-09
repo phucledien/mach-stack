@@ -15,3 +15,5 @@ Read [polyglot ADR](docs/adr/0003-polyglot-monorepo.md), [language contract](spe
 For Go proof changes also run `node --test verification/go-proof/*.test.mjs` with the Go version pinned in `examples/go/backend/go.mod`, and the mixed native and strict profile commands in `.github/workflows/verify.yml`. Shared changes require both CI paths; native Go tests alone do not establish Mach conformance.
 
 These instructions are guidance, not a security boundary. Configure independent CI and repository protection before unattended agent use.
+
+- Foundation compatibility is reviewed in `policies/self/compatibility-v1.json`. Do not add JavaScript implementation or silently change wrapper exports. `bun run test:packages` checks the inventory and canonical compiler coverage. Build Create distribution with `bun run package:create <new-output-directory> --require-clean` (use an output outside the checkout for clean builds); it emits an npm archive, manifest and SHA256SUMS. This is not a published package or signed provenance.

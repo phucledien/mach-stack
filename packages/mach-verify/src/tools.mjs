@@ -1,7 +1,2 @@
-import { runGates } from "./runner.mjs";
-import { observeToolsCore } from "./tools.ts";
-export { isVersionLine, normalizeTools } from "./tools.ts";
-
-export function observeTools(root, plan, signal) {
-  return observeToolsCore(root, plan, signal, runGates);
-}
+// Compatibility entrypoint; authored implementation is TypeScript.
+export { observeTools, isVersionLine, normalizeTools } from "./node-tools.ts";

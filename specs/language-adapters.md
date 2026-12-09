@@ -104,4 +104,20 @@ LANG-003a (P1a verified and merged): [ARCH-011](architect-core.md#versioned-obse
 
 LANG-003b (P1b verified and merged): [ARCH-012](architect-core.md#observer-integration-p1b) routes built-in TS/Go verification through the v1 envelope precondition while preserving existing report and baseline semantics. The TS required set retains its import and purity heuristics; Go requires only the active package graph. This is not an independently protected gate plan, external adapter loading or language parity.
 
-LANG-003c (P1c candidate): [ARCH-013](architect-core.md#non-weakening-policy-composition-p1c) defines conjunctive base/extension policies, monotone purity and required analyses, deterministic fingerprints and fail-closed unsupported coverage. Independently trusted selection and gate plans remain P3/P4 work.
+LANG-003c (P1c verified and merged): [ARCH-013](architect-core.md#non-weakening-policy-composition-p1c) defines conjunctive base/extension policies, monotone purity and required analyses, deterministic fingerprints and fail-closed unsupported coverage. Independently trusted selection and gate plans remain P3/P4 work.
+
+## Typed native command plans (P2a)
+
+LANG-002a / LANG-005c: the pure `@mach-stack/preset-sdk` API resolves a versioned native command plan from a trusted `LanguageRegistry`, a JSON selection (preset required; language, adapterVersion and capabilities optional) and one of setup/dev/build/fmt/lint/test. The concrete built-in catalog remains in Create wiring; the SDK does not import native planners or invoke them. No project file or process is read or run during resolution.
+
+```ts
+const plan = resolveNativeCommandPlan(builtInLanguages, {
+  language: "go", preset: "backend",
+}, "build");
+```
+
+The result is immutable JSON-compatible data: schemaVersion 1, language and adapterVersion, exact preset ID/version, canonical selected capabilities, command ID, literal argv, cwd ".", shell false, timeoutMs (120000 for finite operations, null for long-lived dev), and the full sorted native project toolchain prerequisites with exact/minimum version constraints. The timeout is a planning default, not evidence of actual execution. Dev must never be silently treated as a finite verification gate. The project root is supplied explicitly by a future trusted executor; v1 accepts no cwd override, environment override, shell string, or additional argv. Commands absent from a manifest are unsupported, not synthesized.
+
+Executable IDs must be declared bare native tool names; shell heads are rejected even if declared. Arguments are bounded literal strings (no control bytes); metacharacters are not interpolated or escaped by this contract. Native tool behavior can still execute scripts or project code. Trusted catalog selection, realpath and executable resolution, environment control and OS-specific process safety are execution-boundary responsibilities, not guaranteed by an argv shape.
+
+`validateNativeCommandPlan(registry, unknown)` validates the plan version/identity, re-derives the canonical plan against the trusted registry, rejects altered or extra fields (including argv, cwd, shell, prerequisites and timeout), and returns the fresh frozen canonical plan. It does not authorize command selection or establish that a project actually matches the declared selection. It is not an arbitrary command runner or a gate receipt. P3/P4 bind the trusted selection and independently required gates. P2b checks the declared tools using fixed reviewed probes; no tool availability is claimed by P2a. Existing manifest schema, generated files, command behavior, dependencies and verification gates remain unchanged.

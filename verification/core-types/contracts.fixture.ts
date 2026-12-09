@@ -18,3 +18,24 @@ export function typeFixture(result: SpecResult, fs: GenerationIO): void {
   fs.writeExclusive("x", 123);
   void [gate, manifest];
 }
+
+import type { GateResult, RunReport, VerificationPlan } from "../../packages/mach-verify/src/verify-types.ts";
+import type { Receipt, VerifiedReceipt } from "../../packages/mach-verify/src/receipt.ts";
+
+export function verifyTypeFixture(report: RunReport, receipt: Receipt, checked: VerifiedReceipt, plan: VerificationPlan): void {
+  // @ts-expect-error successful gate cannot have a nonzero exit code
+  const bad: GateResult = { id: "build", status: "passed", exitCode: 1, signal: null, stdout: { text: "", truncated: false }, stderr: { text: "", truncated: false } };
+  if (report.status === "passed") {
+    for (const gate of report.gates) {
+      const zero: 0 = gate.exitCode;
+      // @ts-expect-error passing gate cannot have an error message
+      void gate.message;
+      void zero;
+    }
+  }
+  // @ts-expect-error unverified report is not a verified receipt
+  const invalid: VerifiedReceipt = receipt;
+  // @ts-expect-error profile name is a closed union
+  const invalidPlan: VerificationPlan = { manifest: plan.manifest, profile: { name: "fast", policyDigest: "" } };
+  void [bad, checked, invalid, invalidPlan];
+}

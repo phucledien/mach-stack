@@ -24,7 +24,7 @@
     "verification/language-adapters/types.fixture.ts",
     "packages/create-mach/src/**/*.ts",
     "packages/mach-spec/src/**/*.ts",
-    "packages/mach-verify/src/gate-manifest.ts",
+    "packages/mach-verify/src/**/*.ts",
     "verification/core-types/*.ts"
   ]
 }

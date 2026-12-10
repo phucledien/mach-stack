@@ -218,6 +218,12 @@
         "node:fs",
         "node:path"
       ]
+    },
+    "packages/mach-verify/src/adapters/node/trusted-evidence.ts": {
+      "role": "native",
+      "external": [
+        "node:crypto"
+      ]
     }
   },
   "crossImports": [

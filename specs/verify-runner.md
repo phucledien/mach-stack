@@ -370,3 +370,8 @@ Linux offline execution API. Existing local gates and receipts remain unchanged.
 
 See [VERIFY-014c](isolated-project-parity.md) for explicit offline backend
 profiles and dependency/build prerequisites. Required plans remain unchanged.
+
+## Trusted evidence (P4c)
+
+See [VERIFY-015](trusted-evidence.md) for independently expected, signed
+isolated verification evidence. Local receipt v1 remains unchanged.

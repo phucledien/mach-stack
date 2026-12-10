@@ -14,6 +14,8 @@ export type SnapshotRequest = Readonly<{
   head: string;
   policy: unknown;
   approvals: unknown;
+  expectedTree?: string;
+  requireUnchangedProtectedInputs?: boolean;
 }>;
 export type SnapshotResult =
   | Readonly<{ status: "denied"; ownership: OwnershipDecision }>
@@ -80,8 +82,14 @@ export function stageProtectedCandidate(request: SnapshotRequest): SnapshotResul
     "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", "--no-color", base, head, "--"]);
   const ownership = authorizeProtectedChanges(policy, base, head, raw, approvals);
   if (ownership.status !== "authorized") return Object.freeze({ status: "denied", ownership });
+  if (request.requireUnchangedProtectedInputs && ownership.changes.some(change => change.owners.length > 0)) {
+    throw new Error("Protected input change requires a supported contract transition");
+  }
   const tree = gitText(["rev-parse", "--verify", head + "^{tree}"]).trim();
   if (!commitId.test(tree) || tree.length !== head.length) throw new Error("Invalid tree identity");
+  if (request.expectedTree !== undefined && tree !== request.expectedTree) {
+    throw new Error("Candidate tree differs from independent expected tree");
+  }
   const inventory = parseSnapshotInventory(gitText(["ls-tree", "-r", "-t", "-z", "--full-tree", tree]), head.length);
   const root = mkdtempSync(path.join(parent, "mach-candidate-"));
   let files = 0;

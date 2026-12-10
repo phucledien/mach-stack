@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runIsolatedRequiredGates, issueTrustedEvidence, verifyTrustedEvidence } from "../../packages/mach-verify/src/wiring.ts";
+import { runIsolatedRequiredGates, issueTrustedEvidence, verifyTrustedEvidence, registerMergeRequest, consumeMergeEligibility } from "../../packages/mach-verify/src/wiring.ts";
 
 test("real Docker: gate isolation, authority denial, status and cleanup", (t) => {
   const root = mkdtempSync(join(tmpdir(), "mach-isolated-"));
@@ -64,7 +64,7 @@ test("real Docker: gate isolation, authority denial, status and cleanup", (t) =>
   assert.deepEqual(execFileSync(dockerExecutable, ["ps", "-a", "--filter", "name=mach-gate-", "--format", "{{.Names}}"], { encoding: "utf8" }).trim().split("\n").sort(), baselineContainers);
 });
 
-test("real Docker: trusted host issues only after complete isolated success", { timeout: 180000 }, t => {
+test("real Docker: trusted host issues only after complete isolated success", { timeout: 180000 }, async t => {
   const root = mkdtempSync(join(tmpdir(), "mach-evidence-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const work = join(root, "work"), repository = join(root, "objects.git"), workspaceParent = join(root, "stage");
@@ -101,9 +101,25 @@ test("real Docker: trusted host issues only after complete isolated success", { 
     activeContract: contract, targetContract: structuredClone(contract), transitionIdentity: null, approvals });
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const expected = context(good);
+  const ledger = join(root, "ledger");
+  mkdirSync(ledger, { mode: 0o700 });
+  const target = { repository: expected.project, repositoryId: 123, pullNumber: 7, baseRef: "main" };
+  registerMergeRequest(ledger, target, expected, publicKey, 120_000);
   const issued = issueTrustedEvidence(expected, infrastructure, privateKey);
   assert.equal(issued.status, "issued");
   assert.deepEqual(verifyTrustedEvidence(expected, issued.evidence, publicKey).gates.map(g => g.id), ["check", "other"]);
+  // Provider observation is a fixture, not a real GitHub call. Use real Git
+  // merge commit identity and tree to exercise P4c -> P4d1 end to end.
+  git("checkout", "-q", "--detach", base);
+  git("merge", "--no-ff", "--no-edit", good);
+  const mergeCommit = git("rev-parse", "HEAD");
+  const mergeTree = git("rev-parse", "HEAD^{tree}");
+  const mergeParents = git("show", "-s", "--format=%P", "HEAD").split(" ");
+  const observe = async () => ({ target, headRepositoryId: 123, state: "open", draft: false,
+    mergeable: true, reviewsSatisfied: true, base, currentBase: base, head: good, headTree: expected.tree,
+    mergeCommit, mergeTree, mergeParents });
+  assert.equal((await consumeMergeEligibility(ledger, target, expected, issued.evidence, publicKey, observe)).status, "eligible-at-observation");
+  await assert.rejects(consumeMergeEligibility(ledger, target, expected, issued.evidence, publicKey, observe), /EEXIST/);
   assert.deepEqual(readdirSync(workspaceParent), []);
   const failed = issueTrustedEvidence(context(bad), infrastructure, privateKey);
   assert.equal(failed.status, "not-issued");

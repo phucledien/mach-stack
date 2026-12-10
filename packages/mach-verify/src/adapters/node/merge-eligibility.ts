@@ -12,7 +12,7 @@ export type MergeObserver = (target: MergeTarget) => Promise<unknown>;
 export type MergeEligibility = Readonly<{
   status: "eligible-at-observation"; requestId: string; contextDigest: string;
   activeContractDigest: string; targetContractDigest: string; transitionIdentity: null;
-  observed: MergeObservation; consumedAtMs: number;
+  observed: MergeObservation; consumedAtMs: number; expiresAtMs: number;
 }>;
 
 const sha = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
@@ -103,7 +103,7 @@ export async function consumeMergeEligibility(directory: string, targetInput: un
   const result: MergeEligibility = Object.freeze({
     status: "eligible-at-observation", requestId: payload.requestId, contextDigest,
     activeContractDigest: payload.activeContractDigest, targetContractDigest: payload.targetContractDigest,
-    transitionIdentity: null, observed, consumedAtMs: now,
+    transitionIdentity: null, observed, consumedAtMs: now, expiresAtMs: current.expiresAtMs,
   });
   // Exclusive durable create is the concurrency boundary. A crash after this
   // point burns the request; a retry must obtain new evidence and challenge.

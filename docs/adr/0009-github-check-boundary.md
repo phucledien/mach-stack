@@ -6,7 +6,7 @@ Use a dedicated Node adapter with fixed GitHub.com REST origin, explicit
 read and check-write tokens, bounded responses, deadline, no redirects or
 retries, and no candidate URL or configuration discovery. Pure parsing,
 source-pinned protection and review predicates stay in domain. The sole
-external import is node:crypto for KeyObject type. Existing role rules,
+external import is node:crypto for key types and SHA-256 context digest checks. Existing role rules,
 cross-package edges and gates remain unchanged.
 
 Consume P4d1 eligibility in the publication call; never accept a bearer

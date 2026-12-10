@@ -17,3 +17,6 @@ export type { IsolationProfile } from "./domain/isolated-gates.ts";
 export { issueTrustedEvidence, verifyTrustedEvidence } from "./adapters/node/trusted-evidence.ts";
 export type { EvidenceInfrastructure, TrustedEvidenceIssue } from "./adapters/node/trusted-evidence.ts";
 export type { TrustedEvidence, TrustedEvidencePayload } from "./domain/trusted-evidence.ts";
+export { registerMergeRequest, consumeMergeEligibility } from "./adapters/node/merge-eligibility.ts";
+export type { MergeObserver, MergeEligibility } from "./adapters/node/merge-eligibility.ts";
+export type { MergeTarget, MergeRegistration, MergeObservation } from "./domain/merge-eligibility.ts";

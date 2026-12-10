@@ -8,6 +8,9 @@ import { join } from "node:path";
 import { registerMergeRequest, consumeMergeEligibility } from "../../packages/mach-verify/src/wiring.ts";
 import { canonicalEvidenceJson, EVIDENCE_DOMAIN, prepareTrustedEvidence } from "../../packages/mach-verify/src/domain/trusted-evidence.ts";
 
+// The new durable ledger is a Linux authority-host boundary; existing local
+// verification must remain usable on other platforms. CI runs Linux.
+const linuxTest = (name, fn) => test(name, { skip: process.platform !== "linux" ? "Linux ledger boundary" : false }, fn);
 const sha = value => createHash("sha256").update(value).digest("hex");
 const base = "a".repeat(40), head = "b".repeat(40), tree = "c".repeat(40);
 const target = { repository: "acme/app", repositoryId: 123, pullNumber: 42, baseRef: "main" };
@@ -42,7 +45,7 @@ function fixture(t) {
   return { root, keys, context, evidence, register, consume };
 }
 
-test("one request is bound to one PR, exact verified merge tree and active key", async t => {
+linuxTest("one request is bound to one PR, exact verified merge tree and active key", async t => {
   const f = fixture(t);
   await assert.rejects(f.consume());
   const registration = f.register();
@@ -60,7 +63,7 @@ test("one request is bound to one PR, exact verified merge tree and active key",
   assert.deepEqual(readdirSync(f.root).sort(), [f.context.requestId + ".consumed.json", f.context.requestId + ".registered.json"]);
   await assert.rejects(f.consume(), /EEXIST/);
 });
-test("stale or incomplete provider observations do not consume a valid request", async t => {
+linuxTest("stale or incomplete provider observations do not consume a valid request", async t => {
   const f = fixture(t); f.register();
   for (const update of [
     { target: { ...target, repositoryId: 124 } }, { target: { ...target, pullNumber: 43 } },
@@ -75,7 +78,7 @@ test("stale or incomplete provider observations do not consume a valid request",
   assert.deepEqual(readdirSync(f.root), [f.context.requestId + ".registered.json"]);
   assert.equal((await f.consume()).status, "eligible-at-observation");
 });
-test("signature, registered PR, current contract and active key must all match before reading provider", async t => {
+linuxTest("signature, registered PR, current contract and active key must all match before reading provider", async t => {
   const f = fixture(t); f.register();
   let calls = 0;
   const observe = async () => { calls++; return state; };
@@ -92,7 +95,7 @@ test("signature, registered PR, current contract and active key must all match b
   assert.equal(calls, 0);
   assert.equal((await f.consume(observe)).status, "eligible-at-observation");
 });
-test("expiry is checked both before and after provider observation; invalid clocks fail closed", async t => {
+linuxTest("expiry is checked both before and after provider observation; invalid clocks fail closed", async t => {
   const f = fixture(t);
   let now = 1_800_000_000_000;
   t.mock.method(Date, "now", () => now);
@@ -104,7 +107,7 @@ test("expiry is checked both before and after provider observation; invalid cloc
   await assert.rejects(f.consume(), /expired/);
   assert.deepEqual(readdirSync(f.root), [f.context.requestId + ".registered.json"]);
 });
-test("corrupt registration, symlink or nonprivate ledger and partial spent file fail closed", async t => {
+linuxTest("corrupt registration, symlink or nonprivate ledger and partial spent file fail closed", async t => {
   const f = fixture(t); f.register();
   const file = join(f.root, f.context.requestId + ".registered.json");
   const originalDir = join(f.root, "linked");
@@ -123,7 +126,7 @@ test("corrupt registration, symlink or nonprivate ledger and partial spent file 
   await assert.rejects(consumeMergeEligibility(other, target, f.context, f.evidence, f.keys.publicKey, async () => state));
 });
 
-test("two separate controllers sharing a durable ledger can consume only once, even after restart", async t => {
+linuxTest("two separate controllers sharing a durable ledger can consume only once, even after restart", async t => {
   const f = fixture(t); f.register();
   const moduleUrl = new URL("../../packages/mach-verify/src/wiring.ts", import.meta.url).href;
   const source = 'import { createPublicKey } from "node:crypto"; import { readFileSync } from "node:fs"; ' +

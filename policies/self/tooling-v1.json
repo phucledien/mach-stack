@@ -224,6 +224,14 @@
       "external": [
         "node:crypto"
       ]
+    },
+    "packages/mach-verify/src/adapters/node/merge-eligibility.ts": {
+      "role": "native",
+      "external": [
+        "node:crypto",
+        "node:fs",
+        "node:path"
+      ]
     }
   },
   "crossImports": [

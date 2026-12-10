@@ -1,6 +1,6 @@
 # Trusted verification evidence (P4c)
 
-Status: candidate; CI and review pending. VERIFY-015.
+Status: verified and merged; see P4c evidence in ROADMAP.md. VERIFY-015.
 See [ADR 0007](../docs/adr/0007-trusted-evidence-signing.md),
 [contract transitions](contract-transitions.md) and VERIFY-013/014a-c.
 

@@ -1,6 +1,6 @@
 # Isolated generated project parity (P4b3)
 
-Status: candidate; CI and review pending. VERIFY-014c.
+Status: verified and merged for generated built-in offline profiles; see P4b3 evidence in ROADMAP.md. VERIFY-014c.
 
 The existing offline Linux Docker boundary remains unchanged. P4b3 adds
 two explicit independently selected execution profiles to

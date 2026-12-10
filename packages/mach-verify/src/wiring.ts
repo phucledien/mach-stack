@@ -14,3 +14,6 @@ export type { SnapshotRequest, SnapshotResult } from "./adapters/node/protected-
 export { runIsolatedRequiredGates } from "./adapters/node/isolated-gates.ts";
 export type { IsolatedRequest, IsolatedResult } from "./adapters/node/isolated-gates.ts";
 export type { IsolationProfile } from "./domain/isolated-gates.ts";
+export { issueTrustedEvidence, verifyTrustedEvidence } from "./adapters/node/trusted-evidence.ts";
+export type { EvidenceInfrastructure, TrustedEvidenceIssue } from "./adapters/node/trusted-evidence.ts";
+export type { TrustedEvidence, TrustedEvidencePayload } from "./domain/trusted-evidence.ts";

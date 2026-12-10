@@ -1,6 +1,6 @@
 # Independent merge eligibility and replay protection (P4d1)
 
-Status: candidate; CI and review pending. VERIFY-016a.
+Status: verified and merged; see P4d1 evidence in ROADMAP.md. VERIFY-016a.
 See [ADR 0008](../docs/adr/0008-merge-eligibility-ledger.md),
 [VERIFY-015](trusted-evidence.md) and [contract transitions](contract-transitions.md).
 

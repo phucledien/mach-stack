@@ -375,3 +375,9 @@ profiles and dependency/build prerequisites. Required plans remain unchanged.
 
 See [VERIFY-015](trusted-evidence.md) for independently expected, signed
 isolated verification evidence. Local receipt v1 remains unchanged.
+
+## Independent merge eligibility (P4d1)
+
+See [VERIFY-016a](merge-eligibility.md) for PR-bound expiring requests,
+independent signed evidence and single-use durable eligibility. Provider
+enforcement is a separate step; no merge permission is granted here.

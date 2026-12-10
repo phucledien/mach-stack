@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import type { KeyObject } from "node:crypto";
+import { canonicalEvidenceJson } from "../../domain/trusted-evidence.ts";
 import { assertGitHubProtection, assertIndependentReviews, assertSameGitHubObservation, buildGitHubObservation,
   normalizeGitHubCheckPolicy, parseGitHubCommit, parseGitHubPull, parseGitHubRef,
   TRUSTED_CHECK_NAME, validatePublishedCheck } from "../../domain/github-checks.ts";
@@ -84,17 +86,21 @@ export async function publishGitHubTrustedCheck(directory: string, targetInput: 
   const policy = normalizeGitHubCheckPolicy(policyInput);
   const readToken = token(tokens.readToken), checksToken = token(tokens.checksToken);
   if (readToken === checksToken) throw new Error("Use separate GitHub read and check-write credentials");
+  const signed: unknown = JSON.parse(canonicalEvidenceJson(evidence));
   const initial = await loadCurrentAuthority();
-  const eligible = await consumeMergeEligibility(directory, target, initial.expected, evidence, initial.publicKey,
+  const eligible = await consumeMergeEligibility(directory, target, initial.expected, signed, initial.publicKey,
     current => observe(current, policy, readToken));
   // Never accept a previously computed eligibility from the caller. The
   // one-use request is already consumed; a failure burns the request.
   async function refresh(): Promise<void> {
     const authority = await loadCurrentAuthority();
-    const payload = verifyTrustedEvidence(authority.expected, evidence, authority.publicKey);
+    const payload = verifyTrustedEvidence(authority.expected, signed, authority.publicKey);
     const current = validateMergeObservation(await observe(target, policy, readToken), target, payload);
     assertSameGitHubObservation(eligible.observed, current);
-    if (payload.requestId !== eligible.requestId || Date.now() >= eligible.expiresAtMs ||
+    const latest = await loadCurrentAuthority();
+    const latestPayload = verifyTrustedEvidence(latest.expected, signed, latest.publicKey);
+    const contextDigest = createHash("sha256").update(canonicalEvidenceJson(latestPayload), "utf8").digest("hex");
+    if (contextDigest !== eligible.contextDigest || payload.requestId !== eligible.requestId || Date.now() >= eligible.expiresAtMs ||
         Date.now() < eligible.consumedAtMs) throw new Error("GitHub publication request expired or clock invalid");
   }
   await refresh();

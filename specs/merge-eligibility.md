@@ -64,7 +64,7 @@ mergeParents. Require:
 Unknown, incomplete or mismatched observation fails closed. Recheck
 registration and expiry after observation, then consume once durably.
 Return eligible-at-observation with observed revisions, contract digests,
-request/context identity and consumption time. This is not a transferable
+request/context identity, consumption time and original expiry. This is not a transferable
 merge token, provider check, or proof of a later merge. Calling the same
 API again fails, even after restart. The observer port is trusted and
 must not return cached/unverified state. The controller must independently

@@ -25,14 +25,17 @@ function disabled(value: unknown): boolean {
 function noAllowances(value: unknown): boolean {
   if (value === undefined || value === null) return true;
   const obj = object(value);
-  return ["users", "teams", "apps"].every(key => Array.isArray(obj[key]) && obj[key].length === 0);
+  return ["users", "teams", "apps"].every(key => {
+    const list = obj[key];
+    return Array.isArray(list) && list.length === 0;
+  });
 }
 export function normalizeGitHubCheckPolicy(value: unknown): GitHubCheckPolicy {
   const obj = object(value);
   if (Object.keys(obj).length !== 3 || !positive(obj.appId) ||
       !positive(obj.minimumReviews) || obj.minimumReviews > 6 ||
       !Array.isArray(obj.reviewerIds) || obj.reviewerIds.length > 64 ||
-      !obj.reviewerIds.every(positive) || new Set(obj.reviewerIds).size !== obj.reviewerIds.length ||
+      !Array.from(obj.reviewerIds).every(positive) || new Set(obj.reviewerIds).size !== obj.reviewerIds.length ||
       obj.reviewerIds.length < obj.minimumReviews) throw new Error("Invalid independent GitHub check policy");
   return Object.freeze({ appId: obj.appId, minimumReviews: obj.minimumReviews,
     reviewerIds: Object.freeze([...obj.reviewerIds] as number[]) });

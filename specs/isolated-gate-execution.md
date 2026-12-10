@@ -1,6 +1,6 @@
 # Isolated gate execution (P4b2)
 
-Status: candidate; CI and review pending. VERIFY-014b.
+Status: verified and merged for the offline fixture scope; see P4b2 evidence in ROADMAP.md. VERIFY-014b.
 See [ADR 0006](../docs/adr/0006-isolated-gate-execution.md),
 [VERIFY-014a](trusted-candidate-snapshot.md) and VERIFY-010.
 

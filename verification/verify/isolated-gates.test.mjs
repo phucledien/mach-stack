@@ -32,3 +32,26 @@ test("both built-in required plans retain all gates and their exact argv", () =>
     assert.deepEqual(isolatedManifest(plan.manifest), plan.manifest);
   }
 });
+
+test("offline backend profiles preserve exact gate argv and isolation flags", () => {
+  for (const language of ["typescript", "go"]) {
+    const plan = requiredVerificationPlan({ language, preset: "backend" });
+    for (const gate of plan.manifest.gates) {
+      const plain = isolatedContainerArgs(image, "/private/tree", name, 1001, 1001, gate);
+      const args = isolatedContainerArgs(image, "/private/tree", name, 1001, 1001, gate, language + "-backend-v1");
+      assert.deepEqual(args.slice(-gate.argv.length), plain.slice(-gate.argv.length));
+      for (const flag of ["--network", "--cap-drop", "--mount", "--user", "--pull", "--memory", "--pids-limit"]) {
+        assert.equal(args[args.indexOf(flag) + 1], plain[plain.indexOf(flag) + 1]);
+      }
+      const bootstrap = args[args.indexOf(image) + 2];
+      if (language === "typescript") {
+        assert.match(bootstrap, /cmp -s \/snapshot\/bun.lock/);
+        assert.equal(bootstrap.includes("bun run build &&"), gate.id === "test-node");
+      } else {
+        assert.ok(args.includes("GOCACHE=/tmp/go-build"));
+        assert.ok(args.includes("CGO_ENABLED=0"));
+      }
+    }
+  }
+  assert.throws(() => isolatedContainerArgs(image, "/private/tree", name, 1001, 1001, gate, "unknown"));
+});

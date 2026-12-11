@@ -1,0 +1,299 @@
+import { createHash, createPrivateKey, createPublicKey, randomBytes, sign } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { requiredVerificationPlan } from "@mach-stack/create-mach/node";
+import { issueTrustedEvidence, registerMergeRequest, publishGitHubTrustedCheck, mergeGitHubDisposableCandidate } from "@mach-stack/verify/node";
+import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions } from "./sandbox-operator-config.ts";
+import type { SandboxCandidate } from "./sandbox-operator-config.ts";
+
+const gitExecutable = "/usr/bin/git", dockerExecutable = "/usr/bin/docker";
+const checkout = fileURLToPath(new URL("../", import.meta.url));
+const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
+const repoPath = "/repos/" + sandbox.repository;
+function requireThat(ok: unknown, message: string): asserts ok {
+  if (!ok) throw new Error(message);
+}
+function obj(input: unknown): Record<string, unknown> {
+  requireThat(input !== null && typeof input === "object" && !Array.isArray(input), "Expected provider object");
+  return input as Record<string, unknown>;
+}
+function arr(input: unknown): unknown[] {
+  requireThat(Array.isArray(input) && input.length < 100, "Incomplete provider inventory");
+  return input;
+}
+function privateDirectory(directory: string): string {
+  const s = lstatSync(directory);
+  requireThat(path.isAbsolute(directory) && realpathSync(directory) === path.resolve(directory) &&
+    s.isDirectory() && !s.isSymbolicLink() && s.uid === process.getuid?.() && (s.mode & 0o777) === 0o700,
+    "Expected canonical mode-0700 operator directory");
+  return path.resolve(directory);
+}
+function secret(directory: string, name: string): Buffer {
+  const fd = openSync(path.join(directory,name), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const s = fstatSync(fd);
+    requireThat(s.isFile() && s.uid === process.getuid?.() && s.nlink === 1 &&
+      (s.mode & 0o077) === 0 && s.size > 0 && s.size <= 32768, "Expected private bounded operator file: " + name);
+    return readFileSync(fd);
+  } finally { closeSync(fd); }
+}
+function durable(directory: string, name: string, data: unknown): void {
+  const fd = openSync(path.join(directory,name), constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | constants.O_NOFOLLOW, 0o600);
+  try { writeFileSync(fd, JSON.stringify(data,null,2) + "\n"); fsyncSync(fd); } finally { closeSync(fd); }
+  const d = openSync(directory,constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
+  try { fsyncSync(d); } finally { closeSync(d); }
+}
+function git(args: string[]): Buffer {
+  return execFileSync(gitExecutable, ["--no-pager","--no-replace-objects", "-c","core.fsmonitor=false","-c","protocol.allow=never",...args], {
+    env: { PATH:"/usr/bin:/bin", LC_ALL:"C", GIT_CONFIG_NOSYSTEM:"1", GIT_CONFIG_GLOBAL:"/dev/null",
+      GIT_TERMINAL_PROMPT:"0", GIT_NO_LAZY_FETCH:"1", GIT_OPTIONAL_LOCKS:"0" },
+    timeout:10000, maxBuffer:2*1024*1024, stdio:["ignore","pipe","pipe"],
+  });
+}
+const text = (args: string[]) => git(args).toString("utf8").trim();
+function operatorRevision(): string {
+  requireThat(text(["-C",checkout,"status","--porcelain","--untracked-files=all"]) === "", "Operator checkout must be clean and independently reviewed");
+  const revision = text(["-C",checkout,"rev-parse","HEAD"]);
+  requireThat(/^[0-9a-f]{40}$/.test(revision),"Invalid verifier revision");
+  return revision;
+}
+function approvedContract(repository: string, image: string) {
+  const g = (...args: string[]) => ["--git-dir="+repository,...args];
+  requireThat(text(g("rev-parse","--is-bare-repository")) === "true" &&
+    text(g("rev-parse","--is-shallow-repository")) === "false" &&
+    text(g("rev-parse",sandbox.base+"^{tree}")) === sandbox.baseTree,"Unapproved baseline object tree");
+  for (const candidate of [sandbox.positive,sandbox.negative]) {
+    requireThat(text(g("rev-parse",candidate.head+"^{tree}")) === candidate.tree,"Unapproved candidate object tree");
+    requireThat(text(g("diff","--name-only",sandbox.base,candidate.head,"--")) === "internal/domain/quote.go",
+      "Disposable candidate changes outside exact reviewed implementation file");
+  }
+  const hashes: Record<string,string> = {};
+  for (const [file,blob] of Object.entries(approvedBlobs)) {
+    requireThat(text(g("rev-parse",sandbox.base+":"+file)) === blob,"Approved input identity mismatch: "+file);
+    const content = git(g("cat-file","blob",blob));
+    requireThat(createHash("sha1").update("blob "+content.length+"\0").update(content).digest("hex") === blob,
+      "Approved blob content mismatch");
+    hashes[file]=digest(content);
+  }
+  const requiredManifest = requiredVerificationPlan({ language:"go",preset:"backend" }).manifest;
+  requireThat(JSON.stringify(requiredManifest.gates.map(gate=>gate.argv)) === JSON.stringify([
+    ["go","build","-buildvcs=false","./..."],["go","test","-buildvcs=false","./..."],
+  ]),"Built-in required plan changed");
+  const trees = new Set<string>([".github","specs","internal/app","internal/infrastructure","cmd"]);
+  return { version:1,project:sandbox.repository,ownershipPolicy:{version:1,project:sandbox.repository,revision:sandbox.base,
+    rules:protectedInputs.map(file=>({path:file,kind:trees.has(file)?"tree":"file",owner:"fomodoro/mach-authority"}))},
+    policyDigest:hashes["mach.architect.json"], requirementsDigest:hashes["specs/quote.md"],
+    acceptanceDigest:digest(JSON.stringify({ test:hashes["internal/app/http_test.go"], module:hashes["go.mod"],
+      workflow:hashes[".github/workflows/verify.yml"], gates:hashes["mach.gates.json"] })),
+    capabilitiesDigest:digest("[]"), requiredManifest,image,profile:"go-backend-v1" };
+}
+
+type Method = "GET" | "POST" | "PUT" | "DELETE";
+async function api(credential: string, endpoint: string, method: Method = "GET", body?: unknown): Promise<{ status:number; data:unknown }> {
+  const response=await fetch("https://api.github.com"+endpoint,{
+    method,redirect:"error",signal:AbortSignal.timeout(15000),
+    headers:{Authorization:"Bearer "+credential,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",
+      "Content-Type":"application/json","Cache-Control":"no-cache, no-store"},
+    ...(body===undefined?{}:{body:JSON.stringify(body)}),
+  });
+  if(response.headers.get("link")?.includes('rel="next"')) {
+    await response.body?.cancel(); throw new Error("Incomplete provider response");
+  }
+  if(response.status===204) return {status:204,data:null};
+  const stream=response.body?.getReader();
+  requireThat(stream,"Missing provider response");
+  const chunks:Uint8Array[]=[];let size=0;
+  try{
+    for(;;){const next=await stream.read();if(next.done)break;size+=next.value.byteLength;
+      requireThat(size<=2*1024*1024,"Provider response exceeds limit");chunks.push(next.value);}
+    return {status:response.status,data:JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks))) as unknown};
+  }finally{await stream.cancel();stream.releaseLock();}
+}
+async function get(credential:string,endpoint:string):Promise<unknown>{
+  const result=await api(credential,endpoint);
+  requireThat(result.status===200,"GitHub read failed: HTTP "+result.status+" "+endpoint);
+  return result.data;
+}
+type App = typeof sandbox.verifier | typeof sandbox.merger;
+async function mint(directory:string,filename:string,app:App):Promise<string>{
+  const key=createPrivateKey(secret(directory,filename));
+  requireThat(key.asymmetricKeyType==="rsa","Expected RSA GitHub App key");
+  const b64=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString("base64url");
+  const now=Math.floor(Date.now()/1000);
+  const input=b64({alg:"RS256",typ:"JWT"})+"."+b64({iss:String(app.appId),iat:now-60,exp:now+540});
+  const jwt=input+"."+sign("RSA-SHA256",Buffer.from(input),key).toString("base64url");
+  const installation=obj(await get(jwt,repoPath+"/installation"));
+  requireThat(installation.id===app.installationId && installation.app_id===app.appId &&
+    installation.suspended_at===null && exactPermissions(installation.permissions,app.permissions),"App installation or permission mismatch");
+  const result=await api(jwt,"/app/installations/"+app.installationId+"/access_tokens","POST",{
+    repository_ids:[sandbox.repositoryId],permissions:app.permissions,
+  });
+  requireThat(result.status===201,"GitHub installation mint failed: HTTP "+result.status);
+  const minted=obj(result.data);
+  requireThat(typeof minted.token==="string" && /^[A-Za-z0-9_]{16,512}$/.test(minted.token),"Invalid installation token");
+  const token=minted.token;
+  try{
+    requireThat(exactPermissions(minted.permissions,app.permissions),"Minted permission mismatch");
+    const repos=obj(await get(token,"/installation/repositories?per_page=100"));
+    const list=arr(repos.repositories);
+    requireThat(repos.total_count===1 && list.length===1 && obj(list[0]).id===sandbox.repositoryId &&
+      obj(list[0]).full_name===sandbox.repository,"Minted repository scope mismatch");
+    return token;
+  }catch(error){await revoke(token);throw error;}
+}
+async function revoke(token:string):Promise<void>{
+  requireThat((await api(token,"/installation/token","DELETE")).status===204,"Temporary App token revocation not confirmed");
+}
+async function currentBase(reader:string):Promise<string>{
+  const ref=obj(await get(reader,repoPath+"/git/ref/heads/main"));
+  const value=obj(ref.object);
+  requireThat(ref.ref==="refs/heads/main" && value.type==="commit" && typeof value.sha==="string","Invalid base ref");
+  return value.sha;
+}
+async function protection(reader:string):Promise<void>{
+  const repo=obj(await get(reader,repoPath));
+  requireThat(repo.id===sandbox.repositoryId && repo.full_name===sandbox.repository && obj(repo.owner).type==="Organization" &&
+    repo.private===false && repo.archived===false && repo.allow_auto_merge===false && repo.allow_squash_merge===true,
+    "Unexpected disposable repository");
+  requireThat(arr(await get(reader,repoPath+"/rulesets?includes_parents=true&per_page=100")).length===0,"Rulesets outside approved scope");
+  const p=obj(await get(reader,repoPath+"/branches/main/protection"));
+  const checks=obj(p.required_status_checks), reviews=obj(p.required_pull_request_reviews), restrictions=obj(p.restrictions);
+  const required=arr(checks.checks).map(obj);
+  requireThat(checks.strict===true && required.length===2 &&
+    mergePolicy.requiredChecks.every(e=>required.filter(x=>x.context===e.context && x.app_id===e.appId).length===1) &&
+    arr(checks.contexts).length===2 && mergePolicy.requiredChecks.every(e=>arr(checks.contexts).includes(e.context)),
+    "Required check policy mismatch");
+  requireThat(arr(restrictions.users).length===0 && arr(restrictions.teams).length===0 &&
+    arr(restrictions.apps).length===1 && obj(arr(restrictions.apps)[0]).id===sandbox.merger.appId,
+    "Sole merger App restriction missing");
+  requireThat(obj(p.enforce_admins).enabled===true && obj(p.block_creations).enabled===true &&
+    obj(p.allow_force_pushes).enabled===false && obj(p.allow_deletions).enabled===false && obj(p.lock_branch).enabled===false &&
+    reviews.dismiss_stale_reviews===true && reviews.require_last_push_approval===true &&
+    reviews.required_approving_review_count===1,"Protection or review policy changed");
+  for(const k of ["bypass_pull_request_allowances","dismissal_restrictions"]){
+    if(reviews[k]!==undefined && reviews[k]!==null){
+      const a=obj(reviews[k]);requireThat(["users","teams","apps"].every(n=>arr(a[n]).length===0),"Unsafe review allowance");
+    }
+  }
+}
+async function candidatePreflight(reader:string,checksToken:string,c:SandboxCandidate,positive:boolean):Promise<void>{
+  requireThat(await currentBase(reader)===sandbox.base,"Sandbox baseline moved");
+  const p=obj(await get(reader,repoPath+"/pulls/"+c.pullNumber));
+  const base=obj(p.base),head=obj(p.head);
+  requireThat(p.number===c.pullNumber && p.state==="open" && p.draft===false && p.merged===false && p.mergeable===true &&
+    p.merge_commit_sha===c.merge && obj(p.user).id===sandbox.authorId &&
+    base.ref==="main" && base.sha===sandbox.base && head.sha===c.head &&
+    obj(base.repo).id===sandbox.repositoryId && obj(head.repo).id===sandbox.repositoryId,"Candidate revision changed");
+  for(const sha of [c.head,c.merge]){
+    const commit=obj(await get(reader,repoPath+"/git/commits/"+sha));
+    requireThat(commit.sha===sha && obj(commit.tree).sha===c.tree,"Candidate tree changed");
+    if(sha===c.merge){
+      const parents=arr(commit.parents);
+      requireThat(parents.length===2 && obj(parents[0]).sha===sandbox.base && obj(parents[1]).sha===c.head,"Merge parents changed");
+    }
+  }
+  const reviews=arr(await get(reader,repoPath+"/pulls/"+c.pullNumber+"/reviews?per_page=100")).map(obj);
+  if(positive){
+    const latest=reviews.filter(v=>obj(v.user).id===sandbox.reviewerId && v.state!=="COMMENTED").at(-1);
+    requireThat(latest && obj(latest.user).type==="User" && latest.state==="APPROVED" && latest.commit_id===c.head,
+      "Exact independent review missing");
+  }
+  const ordinary:Record<string,unknown>[]=[];
+  for(const sha of [c.head,c.merge]){
+    const inventory=obj(await get(checksToken,repoPath+"/commits/"+sha+"/check-runs?filter=all&per_page=100"));
+    const list=arr(inventory.check_runs).map(obj);
+    requireThat(inventory.total_count===list.length && list.every(v=>v.head_sha===sha),"Incomplete check inventory");
+    requireThat(!list.some(v=>v.name==="mach/trusted-evidence-v1"),"Existing trusted check; reconcile, do not rerun");
+    ordinary.push(...list.filter(v=>v.name==="verify"));
+    const statuses=arr(await get(reader,repoPath+"/commits/"+sha+"/statuses?per_page=100")).map(obj);
+    requireThat(!statuses.some(v=>v.context==="verify"||v.context==="mach/trusted-evidence-v1"),"Conflicting required status");
+  }
+  requireThat(ordinary.length>0 && ordinary.every(v=>obj(v.app).id===15368 && v.status==="completed" &&
+    v.conclusion===(positive?"success":"failure")),"Ordinary CI control not confirmed");
+}
+export async function runSandboxOperator(args:readonly string[]):Promise<void>{
+  const {mode,directory:raw}=assertSandboxArgs(args);
+  requireThat(process.platform==="linux" && (process.getuid?.()??0)>0,"Trusted non-root Linux authority required");
+  const directory=privateDirectory(raw);
+  requireThat(!directory.startsWith(path.resolve(checkout)+"/") && directory!==path.resolve(checkout),"Authority files must be outside checkout");
+  const ledger=privateDirectory(path.join(directory,"ledger")), workspaceParent=privateDirectory(path.join(directory,"stage"));
+  const repository=privateDirectory(path.join(directory,"objects.git"));
+  const image=secret(directory,"image-id").toString("utf8").trim();
+  requireThat(/^sha256:[0-9a-f]{64}$/.test(image),"Expected reviewed local image ID");
+  const verifierRevision=operatorRevision();
+  const contract=approvedContract(repository,image);
+  const privateKey=createPrivateKey(secret(directory,"evidence.pem"));
+  requireThat(privateKey.asymmetricKeyType==="ed25519","Expected separate Ed25519 evidence key");
+  const publicKey=createPublicKey(privateKey);
+  const reader=secret(directory,"reader.token").toString("utf8").trim();
+  requireThat(/^[A-Za-z0-9_]{16,512}$/.test(reader),"Invalid reader token");
+  const infrastructure={repository,workspaceParent,gitExecutable,dockerExecutable};
+  const expected=(c:SandboxCandidate)=>({version:1,project:sandbox.repository,base:sandbox.base,head:c.head,tree:c.tree,
+    verifierRevision,requestId:randomBytes(32).toString("hex"),activeContract:contract,targetContract:structuredClone(contract),
+    transitionIdentity:null,approvals:[]});
+  const emit=(event:unknown)=>console.log(JSON.stringify(event));
+  const checkToken=await mint(directory,"verifier.pem",sandbox.verifier);
+  let mergeToken:string|undefined;
+  try{
+    await protection(reader);
+    await candidatePreflight(reader,checkToken,sandbox.negative,false);
+    await candidatePreflight(reader,checkToken,sandbox.positive,true);
+    const negative=issueTrustedEvidence(expected(sandbox.negative),infrastructure,privateKey);
+    requireThat(negative.status==="not-issued" && negative.observation.status==="executed" &&
+      negative.observation.report.status==="failed" &&
+      JSON.stringify(negative.observation.report.gates.map(g=>[g.id,g.status]))===JSON.stringify([["go-build","passed"],["go-test","failed"]]),
+      "Negative isolated control did not fail as expected");
+    emit({case:"negative-isolated",head:sandbox.negative.head,tree:sandbox.negative.tree,evidenceIssued:false,
+      gates:negative.observation.report.gates.map(g=>({id:g.id,status:g.status,exitCode:g.exitCode}))});
+    const positive=expected(sandbox.positive);
+    if(mode==="verify"){
+      const result=issueTrustedEvidence(positive,infrastructure,privateKey);
+      requireThat(result.status==="issued","Positive isolated control did not issue evidence");
+      emit({case:"positive-isolated",head:positive.head,tree:positive.tree,evidenceIssued:true,providerWrites:false,
+        gates:result.evidence.payload.gates});
+      return;
+    }
+    mergeToken=await mint(directory,"merger.pem",sandbox.merger);
+    // One-shot marker before any provider mutation, including the deliberate
+    // missing-check probe. Never delete/retry it after an uncertain outcome.
+    await protection(reader);
+    await candidatePreflight(reader,checkToken,sandbox.positive,true);
+    durable(ledger,"sandbox-exercise-attempt.json",{version:1,repository:sandbox.repository,verifierRevision,
+      base:sandbox.base,head:positive.head,tree:positive.tree,requestId:positive.requestId});
+    const probe=await api(mergeToken,repoPath+"/pulls/1/merge","PUT",{sha:positive.head,merge_method:"squash"});
+    const observedBase=await currentBase(reader);
+    const pull=obj(await get(reader,repoPath+"/pulls/1"));
+    requireThat([403,405,409,422].includes(probe.status) && observedBase===sandbox.base && pull.state==="open" &&
+      pull.merged===false,"Missing-check provider rejection unconfirmed; stop actor and reconcile");
+    const denial={case:"missing-trusted-check-provider-probe",status:probe.status,baseBefore:sandbox.base,
+      baseAfter:observedBase,head:positive.head,prOpen:true};
+    durable(ledger,"sandbox-missing-check-proof.json",denial);emit(denial);
+    await protection(reader);
+    await candidatePreflight(reader,checkToken,sandbox.positive,true);
+    const target=sandboxTarget(sandbox.positive);
+    registerMergeRequest(ledger,target,positive,publicKey,30*60*1000);
+    const issued=issueTrustedEvidence(positive,infrastructure,privateKey);
+    requireThat(issued.status==="issued","Positive isolated control did not issue evidence");
+    durable(ledger,"sandbox-positive-evidence.json",issued.evidence);
+    // Authority and settings are frozen by the independent operator for the
+    // entire experiment; the API still reloads and checks the pinned context.
+    const load=async()=>({expected:positive,publicKey});
+    const tokens={readToken:reader,checksToken:checkToken,mergeToken};
+    const published=await publishGitHubTrustedCheck(ledger,target,checkPolicy,tokens,issued.evidence,load);
+    durable(ledger,"sandbox-publication.json",published);emit(published);
+    const merged=await mergeGitHubDisposableCandidate(ledger,target,checkPolicy,mergePolicy,tokens,issued.evidence,load);
+    durable(ledger,"sandbox-merged-proof.json",merged);emit(merged);
+  }finally{
+    // Attempt both revocations even if one fails; never print credentials.
+    try{if(mergeToken)await revoke(mergeToken);}finally{await revoke(checkToken);}
+  }
+}
+if(process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url){
+  runSandboxOperator(process.argv.slice(2)).catch(error=>{
+    // Provider data and candidate diagnostic streams are never echoed.
+    console.error("Sandbox operator stopped: "+(error instanceof Error?error.message:"unknown failure"));
+    process.exitCode=1;
+  });
+}

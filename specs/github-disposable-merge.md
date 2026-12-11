@@ -1,6 +1,6 @@
 # Disposable one-shot merge controller — P4d2b2
 
-Status: candidate, CI and live execution pending. VERIFY-016d implementation
+Status: implementation CI verified and merged (PR #60); live execution pending. VERIFY-016d implementation
 slice. Full live acceptance remains [the disposable proof matrix](../docs/github-disposable-proof.md).
 See [ADR 0011](../docs/adr/0011-disposable-merge-controller.md).
 

@@ -24,7 +24,9 @@ GitHub reads; not merge enforcement evidence):
   d684619b9c7379fb71fb0560d6d61c29330f0372, [CI 48836678695](https://github.com/fomodoro/mach-sandbox/actions/runs/48836678695) success.
 - [Invalid PR #2](https://github.com/fomodoro/mach-sandbox/pull/2), head
   d68c2666d787327ce842b92f4108e3038cf9cbb9, [CI 48836709193](https://github.com/fomodoro/mach-sandbox/actions/runs/48836709193) failure.
-  Both open; no independent review or trusted candidate evidence yet.
+  Both open; independently observed human reviewer hnat1504 (ID 46081290),
+  distinct from author phucledien (14150687), APPROVED exact PR #1 HEAD.
+  No trusted candidate evidence yet.
 - Connector has user-level admin access to this sandbox; do NOT treat
   it as a least-privilege worker identity for the live sole-actor proof.
   Operator must establish non-admin worker access and freeze settings
@@ -68,6 +70,13 @@ requires verified provider permissions and operational custody, not merely
 different token strings. Bootstrap source pinning on a throwaway commit,
 not a candidate under test. Keep all actor and credential IDs recorded,
 not secret values.
+
+## Operator execution
+
+See [sandbox operator protocol](github-sandbox-operator.md) for the pinned
+Linux runner, credential setup and positive/negative experiments.
+The controller implementation is verified by PR #60 CI; its live proof
+remains pending. No general production deployment is authorized.
 
 ## Race safety requirements
 

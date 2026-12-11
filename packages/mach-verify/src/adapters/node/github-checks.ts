@@ -24,10 +24,10 @@ function token(value: string): string {
 async function github(credential: string, endpoint: string, method: "GET" | "POST" | "PATCH" = "GET", body?: unknown): Promise<unknown> {
   // Endpoints are built only from validated target components and fixed paths.
   const response = await fetch("https://api.github.com" + endpoint, {
-    method, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(15_000),
+    method, redirect: "error", signal: AbortSignal.timeout(15_000),
     headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + credential,
       "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json",
-      "Cache-Control": "no-cache" },
+      "Cache-Control": "no-cache, no-store" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (response.status !== (method === "POST" ? 201 : 200)) {

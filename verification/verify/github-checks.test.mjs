@@ -75,7 +75,7 @@ function fixture(t) {
     const u = new URL(url);
     assert.equal(u.origin, "https://api.github.com");
     assert.equal(options.redirect, "error");
-    assert.equal(options.cache, "no-store");
+    assert.equal(options.headers["Cache-Control"], "no-cache, no-store");
     assert.ok(options.signal);
     calls.push([options.method, u.pathname]);
     const method = options.method;

@@ -6,7 +6,7 @@ import { assertGitHubProtection, assertIndependentReviews, assertSameGitHubObser
   TRUSTED_CHECK_NAME, validatePublishedCheck, assertGitHubRepository, namedGitHubChecks,
   assertNoNamedGitHubStatuses, normalizeGitHubPublicationClaim, claimedGitHubCheck, assertRevokedGitHubCheck, normalizeDisposableMergePolicy, assertDisposableRepository,
   assertExclusiveMergeProtection, allGitHubChecks, assertDisposableChecks, parseSquashMergeResponse, assertMergedPull } from "../../domain/github-checks.ts";
-import type { GitHubCheckPolicy, DisposableMergePolicy } from "../../domain/github-checks.ts";
+import type { GitHubCheckPolicy } from "../../domain/github-checks.ts";
 import { normalizeMergeTarget, validateMergeObservation } from "../../domain/merge-eligibility.ts";
 import type { MergeObservation, MergeTarget } from "../../domain/merge-eligibility.ts";
 import { consumeMergeEligibility, withGitHubCheckLock, recordGitHubPublicationClaim, readGitHubPublicationClaim, readConsumedMergeEligibility, recordDisposableMergeAttempt } from "./merge-eligibility.ts";

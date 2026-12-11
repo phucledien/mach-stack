@@ -248,10 +248,10 @@ export function assertExclusiveMergeProtection(input: unknown, policy: GitHubChe
       !Array.isArray(checks.contexts) || !Array.isArray(checks.checks)) {
     throw new Error("Exclusive merger or required review configuration not satisfied");
   }
-  const expected = mergePolicy.requiredChecks.map(c => ({ context: c.context, app_id: c.appId })).sort((a,b) => a.context.localeCompare(b.context));
+  const expected = mergePolicy.requiredChecks.map(c => ({ context: c.context, app_id: c.appId })).sort((a,b) => a.context < b.context ? -1 : a.context > b.context ? 1 : 0);
   const actual = checks.checks.map(object).map(c => ({ context: c.context, app_id: c.app_id }));
   if (actual.some(c => typeof c.context !== "string" || !positive(c.app_id)) ||
-      canonicalEvidenceJson(actual.sort((a,b) => String(a.context).localeCompare(String(b.context)))) !== canonicalEvidenceJson(expected) ||
+      canonicalEvidenceJson(actual.sort((a,b) => String(a.context) < String(b.context) ? -1 : String(a.context) > String(b.context) ? 1 : 0)) !== canonicalEvidenceJson(expected) ||
       canonicalEvidenceJson([...checks.contexts].sort()) !== canonicalEvidenceJson(expected.map(c => c.context).sort())) {
     throw new Error("Required check set or source changed");
   }

@@ -322,7 +322,7 @@ linuxTest("merge controller refuses unsafe restrictions, missing CI, fallback tr
   await assert.rejects(f.mergeCandidate(mergePolicy,{...tokens,mergeToken:tokens.checksToken}));
   assert.equal((await f.mergeCandidate()).status,"merged-and-observed");
 });
-linuxTest("revoked check or expired request cannot merge",async t=>{
+linuxTest("revoked check cannot merge",async t=>{
   const f=fixture(t); f.data.headChecks=[ordinary()]; await f.run(); await f.revoke();
   await assert.rejects(f.mergeCandidate(),/not successful/);
   assert.ok(!f.mutations.some(x=>x.method==="PUT"));
@@ -340,4 +340,12 @@ linuxTest("postcondition mismatch is not a passing proof",async t=>{
   f.data.mergedTree="e".repeat(40);
   await assert.rejects(f.mergeCandidate(),/parent\/tree mismatch/);
   assert.ok(readdirSync(f.root).includes("github-123.disposable-merge-attempt.json"));
+});
+
+linuxTest("expired evidence cannot be merged even when the published check still succeeds",async t=>{
+  const f=fixture(t); f.data.headChecks=[ordinary()]; await f.run();
+  const now=Date.now();
+  t.mock.method(Date,"now",()=>now+130_000);
+  await assert.rejects(f.mergeCandidate(),/expired/);
+  assert.ok(!f.mutations.some(x=>x.method==="PUT"));
 });

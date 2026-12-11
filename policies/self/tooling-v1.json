@@ -232,6 +232,12 @@
         "node:fs",
         "node:path"
       ]
+    },
+    "packages/mach-verify/src/adapters/node/github-checks.ts": {
+      "role": "native",
+      "external": [
+        "node:crypto"
+      ]
     }
   },
   "crossImports": [

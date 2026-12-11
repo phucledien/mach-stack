@@ -381,3 +381,8 @@ isolated verification evidence. Local receipt v1 remains unchanged.
 See [VERIFY-016a](merge-eligibility.md) for PR-bound expiring requests,
 independent signed evidence and single-use durable eligibility. Provider
 enforcement is a separate step; no merge permission is granted here.
+
+## GitHub check publication (P4d2a)
+
+See [VERIFY-016b](github-check-publication.md) for independent source-pinned
+check publication. Live protected merge deployment remains P4d2b.

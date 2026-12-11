@@ -1,6 +1,6 @@
 # Independent merge eligibility and replay protection (P4d1)
 
-Status: candidate; CI and review pending. VERIFY-016a.
+Status: verified and merged; see P4d1 evidence in ROADMAP.md. VERIFY-016a.
 See [ADR 0008](../docs/adr/0008-merge-eligibility-ledger.md),
 [VERIFY-015](trusted-evidence.md) and [contract transitions](contract-transitions.md).
 
@@ -64,7 +64,7 @@ mergeParents. Require:
 Unknown, incomplete or mismatched observation fails closed. Recheck
 registration and expiry after observation, then consume once durably.
 Return eligible-at-observation with observed revisions, contract digests,
-request/context identity and consumption time. This is not a transferable
+request/context identity, consumption time and original expiry. This is not a transferable
 merge token, provider check, or proof of a later merge. Calling the same
 API again fails, even after restart. The observer port is trusted and
 must not return cached/unverified state. The controller must independently

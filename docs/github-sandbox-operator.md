@@ -1,6 +1,6 @@
 # P4d2b2 sandbox operator — Linux-only disposable exercise
 
-Status: candidate runner; CI and live exercise pending. Do not use on
+Status: runner CI verified and merged (PR #61); live execution pending. Do not use on
 production. This is deliberately pinned to the existing disposable
 fomodoro/mach-sandbox repository ID 1492922059, main baseline
 68792e0b69b3e4888ee81b021058172b74cb4a2f, valid PR #1 and invalid PR #2
@@ -27,8 +27,9 @@ unreviewed branch or run arbitrary candidate checkout commands.
 ```sh
 git clone https://github.com/phucledien/mach-stack.git
 cd mach-stack
-# Replace VERIFIED_REVISION with the independently reviewed, CI-passing SHA.
-git checkout --detach VERIFIED_REVISION
+# Independently review PR #61 and its verified tree before executing.
+git checkout --detach eb4127f75f21991f106caf70ef25d5f24dcb4d37
+test "$(git rev-parse HEAD^{tree})" = a603bc92d278228b14616c24ab1528731e471db2 || exit 1
 bun install --frozen-lockfile
 umask 077
 AUTH="$HOME/mach-sandbox-authority"

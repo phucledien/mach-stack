@@ -1,6 +1,6 @@
 # GitHub check lifecycle (P4d2b1)
 
-Status: candidate, CI pending. VERIFY-016c.
+Status: verified and merged for REST fixture scope; see ROADMAP.md. VERIFY-016c.
 See [ADR 0010](../docs/adr/0010-github-check-lifecycle.md) and
 [disposable deployment proof](../docs/github-disposable-proof.md).
 

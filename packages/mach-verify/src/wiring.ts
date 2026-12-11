@@ -20,6 +20,6 @@ export type { TrustedEvidence, TrustedEvidencePayload } from "./domain/trusted-e
 export { registerMergeRequest, consumeMergeEligibility } from "./adapters/node/merge-eligibility.ts";
 export type { MergeObserver, MergeEligibility } from "./adapters/node/merge-eligibility.ts";
 export type { MergeTarget, MergeRegistration, MergeObservation } from "./domain/merge-eligibility.ts";
-export { publishGitHubTrustedCheck, revokeGitHubTrustedCheck } from "./adapters/node/github-checks.ts";
-export type { GitHubTokens, CurrentEvidenceAuthority, GitHubCheckPublication } from "./adapters/node/github-checks.ts";
-export type { GitHubCheckPolicy } from "./domain/github-checks.ts";
+export { publishGitHubTrustedCheck, revokeGitHubTrustedCheck, mergeGitHubDisposableCandidate } from "./adapters/node/github-checks.ts";
+export type { GitHubTokens, CurrentEvidenceAuthority, GitHubCheckPublication, GitHubDisposableTokens, GitHubDisposableMergeResult } from "./adapters/node/github-checks.ts";
+export type { GitHubCheckPolicy, DisposableMergePolicy } from "./domain/github-checks.ts";

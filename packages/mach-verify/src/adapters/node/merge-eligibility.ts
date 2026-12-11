@@ -3,6 +3,7 @@ import type { KeyObject } from "node:crypto";
 import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { canonicalEvidenceJson, prepareTrustedEvidence } from "../../domain/trusted-evidence.ts";
+import type { TrustedEvidencePayload } from "../../domain/trusted-evidence.ts";
 import { assertMergeContext, assertMergeRegistration, MAX_MERGE_TTL_MS, normalizeMergeRegistration,
   normalizeMergeTarget, validateMergeObservation } from "../../domain/merge-eligibility.ts";
 import type { MergeObservation, MergeRegistration, MergeTarget } from "../../domain/merge-eligibility.ts";
@@ -137,4 +138,39 @@ export function recordGitHubPublicationClaim(directory: string, repositoryId: nu
 export function readGitHubPublicationClaim(directory: string, repositoryId: number, mergeCommit: string): unknown {
   const root = ledgerRoot(directory);
   return readRegistration(githubClaimPath(root, repositoryId, mergeCommit));
+}
+
+
+/** Internal read of the exact consumed request. The caller holds the
+ * repository lock and supplies a freshly verified evidence payload. */
+export function readConsumedMergeEligibility(directory: string, target: MergeTarget,
+    payload: TrustedEvidencePayload): MergeEligibility {
+  const root = ledgerRoot(directory);
+  const digest = sha(canonicalEvidenceJson(payload));
+  const registration = assertMergeRegistration(readRegistration(ledgerFile(root, payload.requestId, "registered")),
+    target, payload, digest, Date.now());
+  const raw = readRegistration(ledgerFile(root, payload.requestId, "consumed"));
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Invalid consumed merge request");
+  const value = raw as Record<string, unknown>;
+  if (typeof value.consumedAtMs !== "number" || !Number.isSafeInteger(value.consumedAtMs) ||
+      value.consumedAtMs < registration.issuedAtMs || value.consumedAtMs >= registration.expiresAtMs ||
+      value.consumedAtMs > Date.now()) throw new Error("Invalid consumed merge time");
+  const observed = validateMergeObservation(value.observed, target, payload);
+  const eligible: MergeEligibility = {
+    status: "eligible-at-observation", requestId: payload.requestId, contextDigest: digest,
+    activeContractDigest: payload.activeContractDigest, targetContractDigest: payload.targetContractDigest,
+    transitionIdentity: null, observed, consumedAtMs: value.consumedAtMs, expiresAtMs: registration.expiresAtMs,
+  };
+  if (canonicalEvidenceJson(raw) !== canonicalEvidenceJson({ version: 1, ...eligible })) {
+    throw new Error("Consumed merge request context mismatch");
+  }
+  return eligible;
+}
+
+/** One-shot disposable experiment. Never remove this marker automatically,
+ * even after a confirmed merge. It survives a lost provider response. */
+export function recordDisposableMergeAttempt(directory: string, repositoryId: number, attempt: unknown): void {
+  const root = ledgerRoot(directory);
+  if (!Number.isSafeInteger(repositoryId) || repositoryId <= 0) throw new Error("Invalid repository ID");
+  writeOnce(root, path.join(root, "github-" + repositoryId + ".disposable-merge-attempt.json"), attempt);
 }

@@ -2,13 +2,37 @@
 
 ## Status and boundary
 
-No live protected repository, dedicated check App or merge actor has
-been provisioned. On 2026-12-11 the connected integration could read
-mach-stack/main (protected=false), but detailed protection returned
-HTTP 403. Available actions do not create a repository, configure an
-App or change protection. Never grant the coding agent an admin token
-as a workaround. No main settings were changed. REST fixtures are not
-live enforcement evidence.
+Partial live preflight evidence (operator outputs and independently observed
+GitHub reads; not merge enforcement evidence):
+- fomodoro/mach-sandbox, immutable ID 1492922059, public organization repo,
+  baseline 68792e0b69b3e4888ee81b021058172b74cb4a2f.
+- Dedicated check App 6170607 / installation 191740991. Operator token
+  preflight reports checks write and metadata read restricted to sandbox.
+  Independently observed bootstrap check 150152252024, conclusion failure
+  (intentional identity probe), commit ba44bf9ddb777839c5685e47fc4a93078baec123.
+- Separate merger App 6170959 / installation 191749604. Operator
+  preflight reports contents write, pull_requests read, metadata read,
+  restricted to sandbox and temporary token revoked. No merge attempted.
+- Reader preflight reports 200 on branch, pulls and statuses; full
+  protection configuration provided by operator reports strict checks,
+  admin enforcement, sole merger App restriction, no user/team entries,
+  stale review dismissal, last-push approval, no force push/deletion.
+  Independently observed branch protected=true, required verify/App 15368
+  and mach/trusted-evidence-v1/App 6170607. Detailed protection still
+  inaccessible to coding connector (403); authority reader must recheck.
+- [Valid PR #1](https://github.com/fomodoro/mach-sandbox/pull/1), head
+  d684619b9c7379fb71fb0560d6d61c29330f0372, [CI 48836678695](https://github.com/fomodoro/mach-sandbox/actions/runs/48836678695) success.
+- [Invalid PR #2](https://github.com/fomodoro/mach-sandbox/pull/2), head
+  d68c2666d787327ce842b92f4108e3038cf9cbb9, [CI 48836709193](https://github.com/fomodoro/mach-sandbox/actions/runs/48836709193) failure.
+  Both open; no independent review or trusted candidate evidence yet.
+- Connector has user-level admin access to this sandbox; do NOT treat
+  it as a least-privilege worker identity for the live sole-actor proof.
+  Operator must establish non-admin worker access and freeze settings
+  and credentials during the controller attempt. No secret values stored.
+
+No live protected merge, worker rejection, race-safety or revocation
+proof yet. Do not enable protected unattended production merges.
+No mach-stack/main settings were changed.
 
 Use a disposable **organization-owned** repository, not mach-stack,
 so restricted push/merge actors can be tested. Pin its immutable
@@ -23,8 +47,8 @@ for production or promote successful checks into production.
   write on the dedicated App, protected branch update, bypass or
   access to verifier, ledger or controller credentials.
 - Reviewer: separate trusted human identity; exact HEAD approval.
-- Read-only authority credential: contents, PRs, Checks, commit
-  statuses and administration read, restricted to disposable repo.
+- Read-only authority credential: contents, PRs, commit statuses and administration read, restricted to
+  disposable repo. Read Checks using the separate check App token.
 - Dedicated check App: Checks write, metadata read; no content
   write or administration. Install only on disposable repo.
 - Merge actor: separate independently operated identity with only

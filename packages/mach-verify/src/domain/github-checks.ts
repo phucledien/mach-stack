@@ -196,3 +196,113 @@ export function assertRevokedGitHubCheck(input: unknown, claim: GitHubPublicatio
     throw new Error("GitHub check revocation not confirmed");
   }
 }
+
+
+export type DisposableMergePolicy = Readonly<{
+  version: 1; mode: "disposable-one-shot"; mergerAppId: number;
+  requiredChecks: readonly Readonly<{ context: string; appId: number }>[];
+}>;
+export function normalizeDisposableMergePolicy(input: unknown, checkPolicy: GitHubCheckPolicy): DisposableMergePolicy {
+  const value = object(input);
+  if (Object.keys(value).length !== 4 || value.version !== 1 || value.mode !== "disposable-one-shot" ||
+      !positive(value.mergerAppId) || value.mergerAppId === checkPolicy.appId ||
+      !Array.isArray(value.requiredChecks) || value.requiredChecks.length < 2 || value.requiredChecks.length > 32) {
+    throw new Error("Invalid disposable merge policy");
+  }
+  const seen = new Set<string>();
+  const checks = Array.from(value.requiredChecks, item => {
+    const check = object(item);
+    if (Object.keys(check).length !== 2 || typeof check.context !== "string" ||
+        !/^[A-Za-z0-9_./ -]{1,128}(?![\s\S])/.test(check.context) ||
+        seen.has(check.context) || !positive(check.appId) || check.appId === value.mergerAppId) {
+      throw new Error("Invalid pinned required check");
+    }
+    seen.add(check.context);
+    return Object.freeze({ context: check.context, appId: check.appId });
+  });
+  if (!checks.some(c => c.context === TRUSTED_CHECK_NAME && c.appId === checkPolicy.appId)) {
+    throw new Error("Missing dedicated trusted check");
+  }
+  return Object.freeze({ version: 1, mode: "disposable-one-shot", mergerAppId: value.mergerAppId,
+    requiredChecks: Object.freeze(checks) });
+}
+export function assertDisposableRepository(input: unknown, target: MergeTarget): void {
+  assertGitHubRepository(input, target);
+  const repo = object(input);
+  if (object(repo.owner).type !== "Organization" || repo.private !== false || repo.allow_auto_merge !== false ||
+      repo.allow_squash_merge !== true || repo.archived !== false) {
+    throw new Error("Unsupported disposable repository configuration");
+  }
+}
+export function assertExclusiveMergeProtection(input: unknown, policy: GitHubCheckPolicy, mergePolicy: DisposableMergePolicy): void {
+  assertGitHubProtection(input, policy);
+  const value = object(input), restrictions = object(value.restrictions), checks = object(value.required_status_checks);
+  const reviews = object(value.required_pull_request_reviews);
+  if (!Array.isArray(restrictions.users) || restrictions.users.length !== 0 ||
+      !Array.isArray(restrictions.teams) || restrictions.teams.length !== 0 ||
+      !Array.isArray(restrictions.apps) || restrictions.apps.length !== 1 ||
+      object(restrictions.apps[0]).id !== mergePolicy.mergerAppId ||
+      !enabled(value.block_creations) || !disabled(value.lock_branch) ||
+      typeof reviews.required_approving_review_count !== "number" ||
+      reviews.required_approving_review_count < policy.minimumReviews ||
+      !Array.isArray(checks.contexts) || !Array.isArray(checks.checks)) {
+    throw new Error("Exclusive merger or required review configuration not satisfied");
+  }
+  const expected = mergePolicy.requiredChecks.map(c => ({ context: c.context, app_id: c.appId })).sort((a,b) => a.context < b.context ? -1 : a.context > b.context ? 1 : 0);
+  const actual = checks.checks.map(object).map(c => ({ context: c.context, app_id: c.app_id }));
+  if (actual.some(c => typeof c.context !== "string" || !positive(c.app_id)) ||
+      canonicalEvidenceJson(actual.sort((a,b) => String(a.context) < String(b.context) ? -1 : String(a.context) > String(b.context) ? 1 : 0)) !== canonicalEvidenceJson(expected) ||
+      canonicalEvidenceJson([...checks.contexts].sort()) !== canonicalEvidenceJson(expected.map(c => c.context).sort())) {
+    throw new Error("Required check set or source changed");
+  }
+}
+
+export function allGitHubChecks(input: unknown, commit: string): Record<string, unknown>[] {
+  // Reuse the strict inventory validation, including unique IDs and SHA.
+  namedGitHubChecks(input, commit);
+  const value = object(input);
+  if (!Array.isArray(value.check_runs)) throw new Error("Missing check inventory");
+  return value.check_runs.map(object);
+}
+export function assertDisposableChecks(headChecks: readonly Record<string, unknown>[],
+    mergeChecks: readonly Record<string, unknown>[], headStatuses: unknown, mergeStatuses: unknown,
+    claim: GitHubPublicationClaim, policy: DisposableMergePolicy): number {
+  const contexts = new Set(policy.requiredChecks.map(c => c.context));
+  for (const statuses of [headStatuses, mergeStatuses]) {
+    if (!Array.isArray(statuses) || statuses.length >= 100) throw new Error("Incomplete GitHub status inventory");
+    for (const item of statuses) {
+      const status = object(item);
+      if (typeof status.context !== "string" || contexts.has(status.context)) throw new Error("Conflicting required commit status");
+    }
+  }
+  const trustedHead = headChecks.filter(c => c.name === TRUSTED_CHECK_NAME);
+  const trustedMerge = mergeChecks.filter(c => c.name === TRUSTED_CHECK_NAME);
+  if (trustedHead.length !== 0) throw new Error("Trusted check on HEAD is forbidden");
+  const id = claimedGitHubCheck(trustedMerge, claim);
+  if (trustedMerge[0]?.status !== "completed" || trustedMerge[0]?.conclusion !== "success") throw new Error("Claimed check is not successful");
+  for (const required of policy.requiredChecks) {
+    if (required.context === TRUSTED_CHECK_NAME) continue;
+    const onMerge = mergeChecks.filter(c => c.name === required.context);
+    const onHead = headChecks.filter(c => c.name === required.context);
+    const selected = onMerge.length ? onMerge : onHead;
+    // Be conservative about duplicates and conflicting states on either SHA.
+    if (!selected.length || [...onMerge, ...onHead].some(c => object(c.app).id !== required.appId ||
+        c.status !== "completed" || c.conclusion !== "success")) {
+      throw new Error("Required ordinary check not successful: " + required.context);
+    }
+  }
+  return id;
+}
+export function parseSquashMergeResponse(input: unknown): string {
+  const value = object(input);
+  if (value.merged !== true) throw new Error("GitHub merge not confirmed");
+  return sha(value.sha);
+}
+export function assertMergedPull(input: unknown, target: MergeTarget, head: string, mergeCommit: string): void {
+  const value = object(input), base = object(value.base), source = object(value.head);
+  if (value.number !== target.pullNumber || value.state !== "closed" || value.merged !== true ||
+      value.merge_commit_sha !== mergeCommit || base.ref !== target.baseRef ||
+      source.sha !== head || object(base.repo).id !== target.repositoryId || object(source.repo).id !== target.repositoryId) {
+    throw new Error("Merged PR observation mismatch");
+  }
+}

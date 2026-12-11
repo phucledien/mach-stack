@@ -392,3 +392,8 @@ check publication. Live protected merge deployment remains P4d2b.
 See [VERIFY-016c](github-check-lifecycle.md) for local serialization, immutable
 claims and observed revocation. [VERIFY-016d](../docs/github-disposable-proof.md)
 live deployment proof is pending. No production merge permission.
+
+## Disposable merge controller (P4d2b2)
+
+See [VERIFY-016d implementation](github-disposable-merge.md). Live proof remains
+pending; no production activation or automatic unattended merge.

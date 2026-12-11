@@ -132,3 +132,67 @@ export function validatePublishedCheck(input: unknown, policy: GitHubCheckPolicy
   }
   return value.id;
 }
+
+export type GitHubPublicationClaim = Readonly<{
+  version: 1; target: MergeTarget; appId: number; head: string; mergeCommit: string; externalId: string;
+}>;
+
+export function normalizeGitHubPublicationClaim(input: unknown, target: MergeTarget, mergeCommit: string): GitHubPublicationClaim {
+  const value = object(input);
+  if (Object.keys(value).length !== 6 || value.version !== 1 ||
+      canonicalEvidenceJson(value.target) !== canonicalEvidenceJson(target) ||
+      !positive(value.appId) || sha(value.mergeCommit) !== sha(mergeCommit) ||
+      sha(value.head) === mergeCommit || typeof value.externalId !== "string" ||
+      !/^mach:[0-9a-f]{64}:[0-9a-f]{64}(?![\s\S])/.test(value.externalId)) {
+    throw new Error("Invalid durable GitHub publication claim");
+  }
+  return { version: 1, target, appId: value.appId, head: sha(value.head), mergeCommit, externalId: value.externalId };
+}
+
+export function assertGitHubRepository(input: unknown, target: MergeTarget): void {
+  const repo = object(input);
+  if (repo.id !== target.repositoryId || typeof repo.full_name !== "string" ||
+      repo.full_name.toLowerCase() !== target.repository) throw new Error("GitHub repository identity changed");
+}
+
+export function namedGitHubChecks(input: unknown, commit: string): Record<string, unknown>[] {
+  const value = object(input);
+  if (!Array.isArray(value.check_runs) || value.check_runs.length >= 100 ||
+      value.total_count !== value.check_runs.length) throw new Error("Incomplete GitHub check inventory");
+  const checks = value.check_runs.map(object);
+  const ids = new Set<number>();
+  for (const check of checks) {
+    if (!positive(check.id) || ids.has(check.id) || typeof check.name !== "string" || sha(check.head_sha) !== commit) {
+      throw new Error("Invalid GitHub check inventory");
+    }
+    ids.add(check.id);
+  }
+  return checks.filter(check => check.name === TRUSTED_CHECK_NAME);
+}
+
+export function assertNoNamedGitHubStatuses(input: unknown): void {
+  if (!Array.isArray(input) || input.length >= 100) throw new Error("Incomplete GitHub status inventory");
+  for (const entry of input) {
+    const status = object(entry);
+    if (typeof status.context !== "string" || status.context === TRUSTED_CHECK_NAME) {
+      throw new Error("Conflicting GitHub commit status");
+    }
+  }
+}
+
+export function claimedGitHubCheck(checks: readonly Record<string, unknown>[], claim: GitHubPublicationClaim): number {
+  if (checks.length !== 1) throw new Error("Unresolved or ambiguous claimed GitHub check");
+  const check = checks[0];
+  if (!check || !positive(check.id) || object(check.app).id !== claim.appId ||
+      check.name !== TRUSTED_CHECK_NAME || check.head_sha !== claim.mergeCommit || check.external_id !== claim.externalId) {
+    throw new Error("GitHub check does not match durable claim");
+  }
+  return check.id;
+}
+
+export function assertRevokedGitHubCheck(input: unknown, claim: GitHubPublicationClaim, id: number): void {
+  const check = object(input);
+  if (claimedGitHubCheck([check], claim) !== id || check.status !== "completed" || check.conclusion !== "failure") {
+    throw new Error("GitHub check revocation not confirmed");
+  }
+}

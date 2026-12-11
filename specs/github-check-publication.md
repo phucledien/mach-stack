@@ -1,6 +1,6 @@
 # GitHub source-pinned check publication (P4d2a)
 
-Status: candidate; CI and review pending. VERIFY-016b.
+Status: verified and merged for REST fixture scope; see ROADMAP.md. VERIFY-016b.
 See [ADR 0009](../docs/adr/0009-github-check-boundary.md),
 [VERIFY-016a](merge-eligibility.md) and [VERIFY-015](trusted-evidence.md).
 

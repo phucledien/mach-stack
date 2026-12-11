@@ -386,3 +386,9 @@ enforcement is a separate step; no merge permission is granted here.
 
 See [VERIFY-016b](github-check-publication.md) for independent source-pinned
 check publication. Live protected merge deployment remains P4d2b.
+
+## GitHub check lifecycle (P4d2b1)
+
+See [VERIFY-016c](github-check-lifecycle.md) for local serialization, immutable
+claims and observed revocation. [VERIFY-016d](../docs/github-disposable-proof.md)
+live deployment proof is pending. No production merge permission.

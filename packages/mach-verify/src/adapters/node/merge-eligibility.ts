@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { KeyObject } from "node:crypto";
-import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { canonicalEvidenceJson, prepareTrustedEvidence } from "../../domain/trusted-evidence.ts";
 import { assertMergeContext, assertMergeRegistration, MAX_MERGE_TTL_MS, normalizeMergeRegistration,
@@ -109,4 +109,32 @@ export async function consumeMergeEligibility(directory: string, targetInput: un
   // point burns the request; a retry must obtain new evidence and challenge.
   writeOnce(root, ledgerFile(root, payload.requestId, "consumed"), { version: 1, ...result });
   return result;
+}
+
+// Internal native coordination for the independently operated GitHub adapter.
+// A stale lock after process death deliberately blocks writes until reconciled.
+export async function withGitHubCheckLock<T>(directory: string, repositoryId: number, action: () => Promise<T>): Promise<T> {
+  const root = ledgerRoot(directory);
+  if (!Number.isSafeInteger(repositoryId) || repositoryId <= 0) throw new Error("Invalid repository ID");
+  const file = path.join(root, "github-" + repositoryId + ".lock");
+  writeOnce(root, file, { version: 1, repositoryId });
+  try { return await action(); }
+  finally {
+    unlinkSync(file);
+    const dir = openSync(root, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
+    try { fsyncSync(dir); } finally { closeSync(dir); }
+  }
+}
+function githubClaimPath(root: string, repositoryId: number, mergeCommit: string): string {
+  if (!Number.isSafeInteger(repositoryId) || repositoryId <= 0 ||
+      !/^[0-9a-f]{40}(?![\s\S])/.test(mergeCommit)) throw new Error("Invalid GitHub publication claim key");
+  return path.join(root, "github-" + repositoryId + "-" + mergeCommit + ".claim.json");
+}
+export function recordGitHubPublicationClaim(directory: string, repositoryId: number, mergeCommit: string, claim: unknown): void {
+  const root = ledgerRoot(directory);
+  writeOnce(root, githubClaimPath(root, repositoryId, mergeCommit), claim);
+}
+export function readGitHubPublicationClaim(directory: string, repositoryId: number, mergeCommit: string): unknown {
+  const root = ledgerRoot(directory);
+  return readRegistration(githubClaimPath(root, repositoryId, mergeCommit));
 }

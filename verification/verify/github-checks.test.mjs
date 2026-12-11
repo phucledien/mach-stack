@@ -4,7 +4,7 @@ import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto"
 import { chmodSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { registerMergeRequest, publishGitHubTrustedCheck } from "../../packages/mach-verify/src/wiring.ts";
+import { registerMergeRequest, publishGitHubTrustedCheck, revokeGitHubTrustedCheck } from "../../packages/mach-verify/src/wiring.ts";
 import { canonicalEvidenceJson, EVIDENCE_DOMAIN, prepareTrustedEvidence } from "../../packages/mach-verify/src/domain/trusted-evidence.ts";
 import { normalizeGitHubCheckPolicy, assertGitHubProtection, assertIndependentReviews, TRUSTED_CHECK_NAME } from "../../packages/mach-verify/src/domain/github-checks.ts";
 
@@ -69,7 +69,8 @@ function fixture(t) {
   let auth = { expected, publicKey: keys.publicKey };
   const calls = [], mutations = [];
   const data = { protection: protection(), pull: pull(), currentBase: base, reviews: [review()], mergeTree: tree, mergeParents: [base, head],
-    checkApp: policy.appId, failPatch: false, paginate: false, oversized: false };
+    checkApp: policy.appId, failPatch: false, paginate: false, oversized: false,
+    headChecks: [], mergeChecks: [], headStatuses: [], mergeStatuses: [], lostCreate: false };
   let created;
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const u = new URL(url);
@@ -82,6 +83,16 @@ function fixture(t) {
     const result = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
     if (method === "GET") {
       assert.equal(options.headers.Authorization, "Bearer " + tokens.readToken);
+      if (u.pathname === "/repos/" + target.repository) return result(repo);
+      if (u.pathname.endsWith("/commits/" + head + "/check-runs") || u.pathname.endsWith("/commits/" + merge + "/check-runs")) {
+        assert.equal(u.searchParams.get("filter"), "all");
+        assert.equal(u.searchParams.get("per_page"), "100");
+        const checks = u.pathname.includes("/" + head + "/") ? data.headChecks : [...data.mergeChecks, ...(created ? [created] : [])];
+        return result({ total_count: checks.length, check_runs: checks });
+      }
+      if (u.pathname.endsWith("/commits/" + head + "/statuses")) return result(data.headStatuses);
+      if (u.pathname.endsWith("/commits/" + merge + "/statuses")) return result(data.mergeStatuses);
+      if (u.pathname.endsWith("/check-runs/1234")) return result(created);
       if (u.pathname.endsWith("/protection")) return result(data.protection);
       if (u.pathname.endsWith("/pulls/42")) return result(data.pull);
       if (u.pathname.endsWith("/git/ref/heads/main")) return result({ ref: "refs/heads/main", object: { type: "commit", sha: data.currentBase } });
@@ -97,17 +108,29 @@ function fixture(t) {
       if (method === "POST" && u.pathname.endsWith("/check-runs")) {
         created = { ...body, id: 1234, app: { id: data.checkApp }, conclusion: null };
         data.afterCreate?.();
+        if (data.lostCreate) return result({ message: "unknown" }, 503);
         return result(created, 201);
       }
       if (method === "PATCH" && u.pathname.endsWith("/check-runs/1234")) {
         if (data.failPatch) return result({ message: "unknown" }, 503);
-        return result({ ...created, ...body });
+        created = { ...created, ...body };
+        return result(created);
       }
     }
     throw new Error("Unexpected endpoint " + u.pathname);
   });
   const run = (signed = evidence, overrideTokens = tokens) => publishGitHubTrustedCheck(root, target, policy, overrideTokens, signed, async () => auth);
-  return { root, expected, keys, evidence, calls, mutations, data, run, changeAuthority: value => { auth = value; } };
+  const revoke = (revision = merge, selectedTarget = target) => revokeGitHubTrustedCheck(root, selectedTarget, revision, tokens);
+  const newRequest = () => {
+    const next = { ...expected, requestId: randomBytes(32).toString("hex") };
+    const { payload: nextPayload } = prepareTrustedEvidence(next, sha, sha(keys.publicKey.export({ type: "spki", format: "der" })));
+    const nextEvidence = { payload: nextPayload, signature: sign(null, Buffer.from(EVIDENCE_DOMAIN + canonicalEvidenceJson(nextPayload)), keys.privateKey).toString("hex") };
+    registerMergeRequest(root, target, next, keys.publicKey, 120_000);
+    auth = { expected: next, publicKey: keys.publicKey };
+    return nextEvidence;
+  };
+  return { root, expected, keys, evidence, calls, mutations, data, run, revoke, newRequest,
+    clearProviderCheck: () => { created = undefined; }, changeAuthority: value => { auth = value; } };
 }
 const linuxTest = (name, fn) => test(name, { skip: process.platform !== "linux" ? "Linux ledger boundary" : false }, fn);
 linuxTest("publish only the exact synthetic merge check with dedicated app identity and consume once", async t => {
@@ -171,4 +194,84 @@ linuxTest("expiry after nonpassing create blocks success publication", async t =
   f.data.afterCreate = () => t.mock.method(Date, "now", () => now + 130_000);
   await assert.rejects(f.run(), /expired/);
   assert.deepEqual(f.mutations.map(x => x.method), ["POST"]);
+});
+
+
+const oldCheck = (revision, conclusion = "success", appId = policy.appId) => ({
+  id: 987, name, head_sha: revision, app: { id: appId }, status: "completed", conclusion,
+  external_id: "previous-attempt",
+});
+linuxTest("refuse any same-name HEAD check, including neutral or skipped, or legacy commit status", async t => {
+  const f = fixture(t);
+  f.data.headChecks = [oldCheck(head, "neutral", 999)];
+  await assert.rejects(f.run(), /Existing trusted-check/);
+  assert.deepEqual(f.mutations, []);
+  f.data.headChecks = [];
+  f.data.headStatuses = [{ context: name, state: "success" }];
+  await assert.rejects(f.run(f.newRequest()), /Conflicting GitHub commit status/);
+  assert.deepEqual(f.mutations, []);
+  f.data.headStatuses = [];
+  f.data.mergeChecks = [oldCheck(merge, "skipped")];
+  await assert.rejects(f.run(f.newRequest()), /Existing trusted-check/);
+  assert.deepEqual(f.mutations, []);
+});
+linuxTest("immutable claim prevents reuse of a synthetic merge SHA even if provider inventory disappears", async t => {
+  const f = fixture(t);
+  await f.run();
+  f.clearProviderCheck();
+  await assert.rejects(f.run(f.newRequest()), /EEXIST/);
+  assert.equal(f.mutations.length, 2);
+});
+linuxTest("revocation uses durable claim and reobserves completed failure; repeated reconciliation is read-only", async t => {
+  const f = fixture(t);
+  await assert.rejects(f.revoke());
+  await f.run();
+  await assert.rejects(f.revoke(merge, { ...target, pullNumber: 99 }));
+  const result = await f.revoke();
+  assert.deepEqual(result, { status: "revoked-at-observation", checkId: 1234, mergeCommit: merge });
+  assert.deepEqual(f.mutations.map(x => x.method), ["POST", "PATCH", "PATCH"]);
+  assert.equal(f.mutations[2].body.conclusion, "failure");
+  assert.deepEqual(await f.revoke(), result);
+  assert.equal(f.mutations.length, 3);
+});
+linuxTest("lost create response reconciles exact App check without issuing a second success", async t => {
+  const f = fixture(t);
+  f.data.lostCreate = true;
+  await assert.rejects(f.run(), /HTTP 503/);
+  assert.equal((await f.revoke()).status, "revoked-at-observation");
+  assert.deepEqual(f.mutations.map(x => x.method), ["POST", "PATCH"]);
+  assert.equal(f.mutations[1].body.conclusion, "failure");
+});
+linuxTest("revocation refuses wrong app, duplicate inventory, and uncertain update", async t => {
+  const f = fixture(t);
+  f.data.checkApp = 999;
+  await assert.rejects(f.run(), /identity/);
+  await assert.rejects(f.revoke(), /durable claim/);
+  assert.equal(f.mutations.length, 1);
+});
+linuxTest("revocation refuses ambiguous check inventory; uncertain update is not retried automatically", async t => {
+  const f = fixture(t);
+  await f.run();
+  f.data.mergeChecks = [oldCheck(merge)];
+  await assert.rejects(f.revoke(), /ambiguous/);
+  f.data.mergeChecks = [];
+  f.data.failPatch = true;
+  await assert.rejects(f.revoke(), /HTTP 503/);
+  assert.equal(f.mutations.length, 3);
+});
+linuxTest("repository lock rejects concurrent publication/revocation while authority read is outstanding", async t => {
+  const f = fixture(t);
+  let release;
+  const pause = new Promise(resolve => { release = resolve; });
+  let entered;
+  const started = new Promise(resolve => { entered = resolve; });
+  const running = publishGitHubTrustedCheck(f.root, target, policy, tokens, f.evidence, async () => {
+    entered(); await pause; return { expected: f.expected, publicKey: f.keys.publicKey };
+  });
+  await started;
+  try {
+    await assert.rejects(f.run(), /EEXIST/);
+    await assert.rejects(f.revoke(), /EEXIST/);
+  } finally { release(); }
+  assert.equal((await running).status, "published-at-observation");
 });

@@ -75,7 +75,9 @@ not secret values.
 
 See [sandbox operator protocol](github-sandbox-operator.md) for the pinned
 Linux runner, credential setup and positive/negative experiments.
-The controller implementation is verified by PR #60 CI; its live proof
+The controller implementation is verified by PR #60 CI; the pinned operator
+runner provides isolated positive/negative controls and a missing-trusted-check
+provider probe before the authorized merge. Its live proof
 remains pending. No general production deployment is authorized.
 
 ## Race safety requirements

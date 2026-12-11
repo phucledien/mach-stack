@@ -78,9 +78,16 @@ function approvedContract(repository: string, image: string) {
     hashes[file]=digest(content);
   }
   const requiredManifest = requiredVerificationPlan({ language:"go",preset:"backend" }).manifest;
-  requireThat(JSON.stringify(requiredManifest.gates.map(gate=>gate.argv)) === JSON.stringify([
-    ["go","build","-buildvcs=false","./..."],["go","test","-buildvcs=false","./..."],
-  ]),"Built-in required plan changed");
+  const expectedGates = [
+    {id:"go-build",argv:["go","build","-buildvcs=false","./..."],cwd:".",timeoutMs:120000},
+    {id:"go-test",argv:["go","test","-buildvcs=false","./..."],cwd:".",timeoutMs:120000},
+  ];
+  requireThat(requiredManifest.version===1 && requiredManifest.gates.length===expectedGates.length &&
+    requiredManifest.gates.every((gate,i)=>{
+      const expected=expectedGates[i];
+      return expected!==undefined && gate.id===expected.id && gate.cwd===expected.cwd &&
+        gate.timeoutMs===expected.timeoutMs && JSON.stringify(gate.argv)===JSON.stringify(expected.argv);
+    }),"Built-in required plan changed");
   const trees = new Set<string>([".github","specs","internal/app","internal/infrastructure","cmd"]);
   return { version:1,project:sandbox.repository,ownershipPolicy:{version:1,project:sandbox.repository,revision:sandbox.base,
     rules:protectedInputs.map(file=>({path:file,kind:trees.has(file)?"tree":"file",owner:"fomodoro/mach-authority"}))},
@@ -128,7 +135,7 @@ async function mint(directory:string,filename:string,app:App):Promise<string>{
   requireThat(installation.id===app.installationId && installation.app_id===app.appId &&
     installation.suspended_at===null && exactPermissions(installation.permissions,app.permissions),"App installation or permission mismatch");
   const result=await api(jwt,"/app/installations/"+app.installationId+"/access_tokens","POST",{
-    repository_ids:[sandbox.repositoryId],permissions:app.permissions,
+    repository_ids:[sandbox.repositoryId],permissions:Object.fromEntries(Object.entries(app.permissions).filter(([name])=>name!=="metadata")),
   });
   requireThat(result.status===201,"GitHub installation mint failed: HTTP "+result.status);
   const minted=obj(result.data);
@@ -152,7 +159,7 @@ async function currentBase(reader:string):Promise<string>{
   requireThat(ref.ref==="refs/heads/main" && value.type==="commit" && typeof value.sha==="string","Invalid base ref");
   return value.sha;
 }
-async function protection(reader:string):Promise<void>{
+async function protection(reader:string):Promise<string>{
   const repo=obj(await get(reader,repoPath));
   requireThat(repo.id===sandbox.repositoryId && repo.full_name===sandbox.repository && obj(repo.owner).type==="Organization" &&
     repo.private===false && repo.archived===false && repo.allow_auto_merge===false && repo.allow_squash_merge===true,
@@ -177,6 +184,7 @@ async function protection(reader:string):Promise<void>{
       const a=obj(reviews[k]);requireThat(["users","teams","apps"].every(n=>arr(a[n]).length===0),"Unsafe review allowance");
     }
   }
+  return digest(JSON.stringify(p));
 }
 async function candidatePreflight(reader:string,checksToken:string,c:SandboxCandidate,positive:boolean):Promise<void>{
   requireThat(await currentBase(reader)===sandbox.base,"Sandbox baseline moved");
@@ -223,6 +231,8 @@ export async function runSandboxOperator(args:readonly string[]):Promise<void>{
   const image=secret(directory,"image-id").toString("utf8").trim();
   requireThat(/^sha256:[0-9a-f]{64}$/.test(image),"Expected reviewed local image ID");
   const verifierRevision=operatorRevision();
+  requireThat(secret(directory,"verifier-revision").toString("utf8").trim()===verifierRevision,
+    "Operator checkout differs from independently pinned reviewed revision");
   const contract=approvedContract(repository,image);
   const privateKey=createPrivateKey(secret(directory,"evidence.pem"));
   requireThat(privateKey.asymmetricKeyType==="ed25519","Expected separate Ed25519 evidence key");
@@ -237,7 +247,7 @@ export async function runSandboxOperator(args:readonly string[]):Promise<void>{
   const checkToken=await mint(directory,"verifier.pem",sandbox.verifier);
   let mergeToken:string|undefined;
   try{
-    await protection(reader);
+    const protectionDigest=await protection(reader);
     await candidatePreflight(reader,checkToken,sandbox.negative,false);
     await candidatePreflight(reader,checkToken,sandbox.positive,true);
     const negative=issueTrustedEvidence(expected(sandbox.negative),infrastructure,privateKey);
@@ -245,23 +255,26 @@ export async function runSandboxOperator(args:readonly string[]):Promise<void>{
       negative.observation.report.status==="failed" &&
       JSON.stringify(negative.observation.report.gates.map(g=>[g.id,g.status]))===JSON.stringify([["go-build","passed"],["go-test","failed"]]),
       "Negative isolated control did not fail as expected");
-    emit({case:"negative-isolated",head:sandbox.negative.head,tree:sandbox.negative.tree,evidenceIssued:false,
-      gates:negative.observation.report.gates.map(g=>({id:g.id,status:g.status,exitCode:g.exitCode}))});
+    const negativeProof={case:"negative-isolated",head:sandbox.negative.head,tree:sandbox.negative.tree,evidenceIssued:false,
+      image,verifierRevision,protectionDigest,gates:negative.observation.report.gates.map(g=>({id:g.id,status:g.status,exitCode:g.exitCode}))};
+    emit(negativeProof);
     const positive=expected(sandbox.positive);
     if(mode==="verify"){
       const result=issueTrustedEvidence(positive,infrastructure,privateKey);
       requireThat(result.status==="issued","Positive isolated control did not issue evidence");
-      emit({case:"positive-isolated",head:positive.head,tree:positive.tree,evidenceIssued:true,providerWrites:false,
+      emit({case:"positive-isolated",head:positive.head,tree:positive.tree,evidenceIssued:true,checkOrMergeWrites:false,
         gates:result.evidence.payload.gates});
       return;
     }
     mergeToken=await mint(directory,"merger.pem",sandbox.merger);
     // One-shot marker before any provider mutation, including the deliberate
     // missing-check probe. Never delete/retry it after an uncertain outcome.
-    await protection(reader);
+    requireThat(await protection(reader)===protectionDigest,"Protection changed during experiment");
     await candidatePreflight(reader,checkToken,sandbox.positive,true);
     durable(ledger,"sandbox-exercise-attempt.json",{version:1,repository:sandbox.repository,verifierRevision,
-      base:sandbox.base,head:positive.head,tree:positive.tree,requestId:positive.requestId});
+      base:sandbox.base,head:positive.head,tree:positive.tree,requestId:positive.requestId,protectionDigest,image,
+      verifierAppId:sandbox.verifier.appId,mergerAppId:sandbox.merger.appId,reviewerId:sandbox.reviewerId});
+    durable(ledger,"sandbox-negative-isolated-proof.json",negativeProof);
     const probe=await api(mergeToken,repoPath+"/pulls/1/merge","PUT",{sha:positive.head,merge_method:"squash"});
     const observedBase=await currentBase(reader);
     const pull=obj(await get(reader,repoPath+"/pulls/1"));
@@ -270,7 +283,7 @@ export async function runSandboxOperator(args:readonly string[]):Promise<void>{
     const denial={case:"missing-trusted-check-provider-probe",status:probe.status,baseBefore:sandbox.base,
       baseAfter:observedBase,head:positive.head,prOpen:true};
     durable(ledger,"sandbox-missing-check-proof.json",denial);emit(denial);
-    await protection(reader);
+    requireThat(await protection(reader)===protectionDigest,"Protection changed during experiment");
     await candidatePreflight(reader,checkToken,sandbox.positive,true);
     const target=sandboxTarget(sandbox.positive);
     registerMergeRequest(ledger,target,positive,publicKey,30*60*1000);

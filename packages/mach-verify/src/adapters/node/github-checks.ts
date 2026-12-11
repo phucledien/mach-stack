@@ -4,11 +4,12 @@ import { canonicalEvidenceJson } from "../../domain/trusted-evidence.ts";
 import { assertGitHubProtection, assertIndependentReviews, assertSameGitHubObservation, buildGitHubObservation,
   normalizeGitHubCheckPolicy, parseGitHubCommit, parseGitHubPull, parseGitHubRef,
   TRUSTED_CHECK_NAME, validatePublishedCheck, assertGitHubRepository, namedGitHubChecks,
-  assertNoNamedGitHubStatuses, normalizeGitHubPublicationClaim, claimedGitHubCheck, assertRevokedGitHubCheck } from "../../domain/github-checks.ts";
-import type { GitHubCheckPolicy } from "../../domain/github-checks.ts";
+  assertNoNamedGitHubStatuses, normalizeGitHubPublicationClaim, claimedGitHubCheck, assertRevokedGitHubCheck, normalizeDisposableMergePolicy, assertDisposableRepository,
+  assertExclusiveMergeProtection, allGitHubChecks, assertDisposableChecks, parseSquashMergeResponse, assertMergedPull } from "../../domain/github-checks.ts";
+import type { GitHubCheckPolicy, DisposableMergePolicy } from "../../domain/github-checks.ts";
 import { normalizeMergeTarget, validateMergeObservation } from "../../domain/merge-eligibility.ts";
 import type { MergeObservation, MergeTarget } from "../../domain/merge-eligibility.ts";
-import { consumeMergeEligibility, withGitHubCheckLock, recordGitHubPublicationClaim, readGitHubPublicationClaim } from "./merge-eligibility.ts";
+import { consumeMergeEligibility, withGitHubCheckLock, recordGitHubPublicationClaim, readGitHubPublicationClaim, readConsumedMergeEligibility, recordDisposableMergeAttempt } from "./merge-eligibility.ts";
 import { verifyTrustedEvidence } from "./trusted-evidence.ts";
 
 export type GitHubTokens = Readonly<{ readToken: string; checksToken: string }>;
@@ -22,7 +23,7 @@ function token(value: string): string {
   if (typeof value !== "string" || !/^[A-Za-z0-9_]{16,512}(?![\s\S])/.test(value)) throw new Error("Invalid GitHub credential");
   return value;
 }
-async function github(credential: string, endpoint: string, method: "GET" | "POST" | "PATCH" = "GET", body?: unknown): Promise<unknown> {
+async function github(credential: string, endpoint: string, method: "GET" | "POST" | "PATCH" | "PUT" = "GET", body?: unknown): Promise<unknown> {
   // Endpoints are built only from validated target components and fixed paths.
   const response = await fetch("https://api.github.com" + endpoint, {
     method, redirect: "error", signal: AbortSignal.timeout(15_000),
@@ -76,15 +77,15 @@ async function observe(target: MergeTarget, policy: GitHubCheckPolicy, credentia
   return buildGitHubObservation(target, pull, currentBase, head, merge);
 }
 
-async function checkInventory(target: MergeTarget, commit: string, credential: string): Promise<Record<string, unknown>[]> {
+async function checkInventory(target: MergeTarget, commit: string, readCredential: string, checksCredential: string): Promise<Record<string, unknown>[]> {
   const path = repoPath(target) + "/commits/" + commit;
-  const checks = namedGitHubChecks(await github(credential, path + "/check-runs?filter=all&per_page=100"), commit);
-  assertNoNamedGitHubStatuses(await github(credential, path + "/statuses?per_page=100"));
+  const checks = namedGitHubChecks(await github(checksCredential, path + "/check-runs?filter=all&per_page=100"), commit);
+  assertNoNamedGitHubStatuses(await github(readCredential, path + "/statuses?per_page=100"));
   return checks;
 }
-async function assertUnusedCheckRevisions(target: MergeTarget, observed: MergeObservation, credential: string): Promise<void> {
+async function assertUnusedCheckRevisions(target: MergeTarget, observed: MergeObservation, readCredential: string, checksCredential: string): Promise<void> {
   for (const commit of [observed.head, observed.mergeCommit]) {
-    if ((await checkInventory(target, commit, credential)).length !== 0) {
+    if ((await checkInventory(target, commit, readCredential, checksCredential)).length !== 0) {
       throw new Error("Existing trusted-check name on HEAD or merge revision; use a fresh candidate");
     }
   }
@@ -120,7 +121,7 @@ export async function publishGitHubTrustedCheck(directory: string, targetInput: 
           Date.now() < eligible.consumedAtMs) throw new Error("GitHub publication request expired or clock invalid");
     }
     await refresh();
-    await assertUnusedCheckRevisions(target, eligible.observed, readToken);
+    await assertUnusedCheckRevisions(target, eligible.observed, readToken, checksToken);
     const mergeCommit = eligible.observed.mergeCommit;
     const externalId = "mach:" + eligible.requestId + ":" + eligible.contextDigest;
     const root = repoPath(target) + "/check-runs";
@@ -132,8 +133,8 @@ export async function publishGitHubTrustedCheck(directory: string, targetInput: 
       name: TRUSTED_CHECK_NAME, head_sha: mergeCommit, external_id: externalId, status: "in_progress",
     }), policy, mergeCommit, externalId, "in_progress");
     await refresh();
-    if ((await checkInventory(target, eligible.observed.head, readToken)).length !== 0 ||
-        claimedGitHubCheck(await checkInventory(target, mergeCommit, readToken), claim) !== checkId) {
+    if ((await checkInventory(target, eligible.observed.head, readToken, checksToken)).length !== 0 ||
+        claimedGitHubCheck(await checkInventory(target, mergeCommit, readToken, checksToken), claim) !== checkId) {
       throw new Error("GitHub check inventory changed before success");
     }
     await refresh();
@@ -158,10 +159,10 @@ export async function revokeGitHubTrustedCheck(directory: string, targetInput: u
   return withGitHubCheckLock(directory, target.repositoryId, async () => {
     const claim = normalizeGitHubPublicationClaim(readGitHubPublicationClaim(directory, target.repositoryId, mergeCommit), target, mergeCommit);
     assertGitHubRepository(await github(readToken, repoPath(target)), target);
-    const checks = await checkInventory(target, mergeCommit, readToken);
+    const checks = await checkInventory(target, mergeCommit, readToken, checksToken);
     const checkId = claimedGitHubCheck(checks, claim);
     const path = repoPath(target) + "/check-runs/" + checkId;
-    const current = await github(readToken, path);
+    const current = await github(checksToken, path);
     if (claimedGitHubCheck([current as Record<string, unknown>], claim) !== checkId) throw new Error("Claimed check changed");
     // An already failed check is a valid reconciliation result. Do not
     // retry writes blindly; the exact state was independently re-read.
@@ -172,10 +173,86 @@ export async function revokeGitHubTrustedCheck(directory: string, targetInput: u
         output: { title: "Mach verification revoked", summary: "Authority revoked this verification attempt." },
       }), claim, checkId);
     }
-    assertRevokedGitHubCheck(await github(readToken, path), claim, checkId);
-    const finalChecks = await checkInventory(target, mergeCommit, readToken);
+    assertRevokedGitHubCheck(await github(checksToken, path), claim, checkId);
+    const finalChecks = await checkInventory(target, mergeCommit, readToken, checksToken);
     if (claimedGitHubCheck(finalChecks, claim) !== checkId) throw new Error("Revoked check inventory changed");
     assertRevokedGitHubCheck(finalChecks[0], claim, checkId);
     return Object.freeze({ status: "revoked-at-observation" as const, checkId, mergeCommit });
+  });
+}
+
+
+export type GitHubDisposableTokens = GitHubTokens & Readonly<{ mergeToken: string }>;
+export type GitHubDisposableMergeResult = Readonly<{
+  status: "merged-and-observed"; requestId: string; checkId: number; commit: string; tree: string;
+}>;
+
+/** Disposable operator-only probe. Assumes independently held scoped App
+ * credentials, exclusive merger custody and frozen authority/settings.
+ * Not an unattended merge API or a provider-side compare-and-swap. */
+export async function mergeGitHubDisposableCandidate(directory: string, targetInput: unknown, policyInput: unknown,
+    mergePolicyInput: unknown, tokens: GitHubDisposableTokens, evidence: unknown,
+    loadCurrentAuthority: () => Promise<CurrentEvidenceAuthority>): Promise<GitHubDisposableMergeResult> {
+  const target = normalizeMergeTarget(targetInput);
+  const policy = normalizeGitHubCheckPolicy(policyInput);
+  const mergePolicy = normalizeDisposableMergePolicy(mergePolicyInput, policy);
+  const readToken = token(tokens.readToken), checksToken = token(tokens.checksToken), mergeToken = token(tokens.mergeToken);
+  if (new Set([readToken, checksToken, mergeToken]).size !== 3) throw new Error("Use separate reader, check and merge credentials");
+  const signed: unknown = JSON.parse(canonicalEvidenceJson(evidence));
+  const root = repoPath(target);
+  const refPath = root + "/git/ref/heads/" + target.baseRef.split("/").map(encodeURIComponent).join("/");
+  const protectionPath = root + "/branches/" + encodeURIComponent(target.baseRef) + "/protection";
+  return withGitHubCheckLock(directory, target.repositoryId, async () => {
+    const initial = await loadCurrentAuthority();
+    const payload = verifyTrustedEvidence(initial.expected, signed, initial.publicKey);
+    const eligible = readConsumedMergeEligibility(directory, target, payload);
+    const claim = normalizeGitHubPublicationClaim(readGitHubPublicationClaim(directory, target.repositoryId, eligible.observed.mergeCommit),
+      target, eligible.observed.mergeCommit);
+    if (claim.appId !== policy.appId || claim.head !== payload.head ||
+        claim.externalId !== "mach:" + payload.requestId + ":" + eligible.contextDigest) {
+      throw new Error("Publication claim does not match consumed request");
+    }
+
+    async function refresh(): Promise<number> {
+      assertDisposableRepository(await github(readToken, root), target);
+      const rulesets = await github(readToken, root + "/rulesets?includes_parents=true&per_page=100");
+      if (!Array.isArray(rulesets) || rulesets.length !== 0) throw new Error("Rulesets outside disposable classic protection scope");
+      assertExclusiveMergeProtection(await github(readToken, protectionPath), policy, mergePolicy);
+      const current = validateMergeObservation(await observe(target, policy, readToken), target, payload);
+      assertSameGitHubObservation(eligible.observed, current);
+      const headPath = root + "/commits/" + payload.head;
+      const mergePath = root + "/commits/" + claim.mergeCommit;
+      const headChecks = allGitHubChecks(await github(checksToken, headPath + "/check-runs?filter=all&per_page=100"), payload.head);
+      const mergeChecks = allGitHubChecks(await github(checksToken, mergePath + "/check-runs?filter=all&per_page=100"), claim.mergeCommit);
+      const checkId = assertDisposableChecks(headChecks, mergeChecks,
+        await github(readToken, headPath + "/statuses?per_page=100"), await github(readToken, mergePath + "/statuses?per_page=100"),
+        claim, mergePolicy);
+      assertExclusiveMergeProtection(await github(readToken, protectionPath), policy, mergePolicy);
+      if (parseGitHubRef(await github(readToken, refPath), target.baseRef) !== payload.base) throw new Error("Base moved");
+      const latest = await loadCurrentAuthority();
+      const latestPayload = verifyTrustedEvidence(latest.expected, signed, latest.publicKey);
+      const currentEligibility = readConsumedMergeEligibility(directory, target, latestPayload);
+      if (canonicalEvidenceJson(currentEligibility) !== canonicalEvidenceJson(eligible)) throw new Error("Merge authority changed");
+      return checkId;
+    }
+
+    const checkId = await refresh();
+    // Persist before the first possible protected branch write. No automatic
+    // retry even on 403/409/timeout, no new request rearm after ambiguity.
+    recordDisposableMergeAttempt(directory, target.repositoryId, {
+      version: 1, target, requestId: payload.requestId, contextDigest: eligible.contextDigest,
+      base: payload.base, head: payload.head, tree: payload.tree, mergeCommit: claim.mergeCommit, checkId,
+    });
+    if (await refresh() !== checkId) throw new Error("Check identity changed");
+    if (Date.now() >= eligible.expiresAtMs || Date.now() < eligible.consumedAtMs) throw new Error("Merge request expired or clock invalid");
+    const commit = parseSquashMergeResponse(await github(mergeToken, root + "/pulls/" + target.pullNumber + "/merge",
+      "PUT", { sha: payload.head, merge_method: "squash" }));
+    const result = parseGitHubCommit(await github(readToken, root + "/git/commits/" + commit), commit);
+    assertMergedPull(await github(readToken, root + "/pulls/" + target.pullNumber), target, payload.head, commit);
+    if (result.tree !== payload.tree || result.parents.length !== 1 || result.parents[0] !== payload.base ||
+        parseGitHubRef(await github(readToken, refPath), target.baseRef) !== commit) {
+      throw new Error("Merged branch parent/tree mismatch; stop and reconcile");
+    }
+    return Object.freeze({ status: "merged-and-observed" as const, requestId: payload.requestId, checkId, commit, tree: result.tree });
   });
 }

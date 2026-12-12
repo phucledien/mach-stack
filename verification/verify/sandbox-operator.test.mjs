@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions } from "../../scripts/sandbox-operator-config.ts";
+import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions, isGitHubBearer } from "../../scripts/sandbox-operator-config.ts";
 import { runSandboxOperator } from "../../scripts/sandbox-operator.ts";
 
 test("sandbox operator pins exact disposable identities and both candidate revisions",()=>{
@@ -44,4 +44,12 @@ test("App scope validation requires exact permissions, rejects broadened authori
     }
   }
   assert.equal(exactPermissions(sandbox.verifier.permissions,sandbox.merger.permissions),false);
+});
+
+test("opaque GitHub bearer accepts legacy and long stateless installation tokens, rejects unsafe headers",()=>{
+  const modern="ghs_6170607_"+ "a-b_c".repeat(60)+"."+"x_y-z".repeat(80)+"."+"k-l_m".repeat(100);
+  for(const value of ["ghs_"+"a".repeat(36),"github_pat_"+"b".repeat(80),modern]) assert.equal(isGitHubBearer(value),true);
+  for(const value of [undefined,null,42,"","short","a".repeat(8193),modern+"\n",modern+"\r",modern+" ",modern+"\t",modern+"\0",modern+",x",modern+"é"]) {
+    assert.equal(isGitHubBearer(value),false);
+  }
 });

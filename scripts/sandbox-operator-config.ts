@@ -46,3 +46,10 @@ export function exactPermissions(input: unknown, expected: Record<string, string
   return Object.keys(p).length === Object.keys(expected).length &&
     Object.entries(expected).every(([k,v]) => Object.hasOwn(p,k) && p[k] === v);
 }
+
+// Treat provider credentials as opaque bearer values. The length bound is
+// a local transport limit, not an assumption about GitHub token format.
+export function isGitHubBearer(value: unknown): value is string {
+  return typeof value === "string" && value.length >= 16 && value.length <= 8192 &&
+    /^[A-Za-z0-9_.~+\/-]+={0,2}(?![\s\S])/.test(value);
+}

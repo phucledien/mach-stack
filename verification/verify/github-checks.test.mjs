@@ -4,7 +4,7 @@ import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto"
 import { chmodSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { registerMergeRequest, publishGitHubTrustedCheck, revokeGitHubTrustedCheck, mergeGitHubDisposableCandidate, observeDisposableGitHubRepository } from "../../packages/mach-verify/src/wiring.ts";
+import { registerMergeRequest, publishGitHubTrustedCheck, revokeGitHubTrustedCheck, mergeGitHubDisposableCandidate, observeDisposableGitHubRepository, githubTransportError } from "../../packages/mach-verify/src/wiring.ts";
 import { canonicalEvidenceJson, EVIDENCE_DOMAIN, prepareTrustedEvidence } from "../../packages/mach-verify/src/domain/trusted-evidence.ts";
 import { normalizeGitHubCheckPolicy, assertGitHubProtection, assertIndependentReviews, assertDisposableRepository, assertDisposableMergeSettings, TRUSTED_CHECK_NAME } from "../../packages/mach-verify/src/domain/github-checks.ts";
 
@@ -84,6 +84,7 @@ function fixture(t, selected = { ...tokens, mergeToken }) {
     assert.equal(u.origin, "https://api.github.com");
     assert.equal(options.redirect, "error");
     assert.equal(options.headers["Cache-Control"], "no-cache, no-store");
+    assert.equal(options.headers.Connection, "close");
     assert.ok(options.signal);
     calls.push([options.method, u.pathname]);
     const method = options.method;
@@ -411,4 +412,21 @@ linuxTest("read-only GraphQL preflight is shared and failed or partial responses
   assert.equal(f.mutations.length,2);
   f.data.settingsStatus=200;
   assert.equal((await f.mergeCandidate()).status,"merged-and-observed");
+});
+
+test("transport diagnostics redact raw causes and identify only allowed network codes",()=>{
+  const err=githubTransportError("DELETE","/installation/token",new TypeError("credential-secret",{cause:Object.assign(new Error("private"),{code:"UND_ERR_SOCKET"})}));
+  assert.match(err.message,/DELETE \/installation\/token transport failed \(UND_ERR_SOCKET\)/);
+  assert.doesNotMatch(err.message,/credential-secret|private/);
+  const other=githubTransportError("GET","/graphql",new Error("secret",{cause:{code:"secret"}}));
+  assert.match(other.message,/NETWORK_ERROR/);
+  assert.doesNotMatch(other.message,/secret/);
+});
+test("transport requests one connection per call and reports redacted network failure without retry",async t=>{
+  const f=t.mock.method(globalThis,"fetch",async (_url,options)=>{
+    assert.equal(options.headers.Connection,"close");
+    throw new TypeError("secret",{cause:{code:"ECONNRESET"}});
+  });
+  await assert.rejects(observeDisposableGitHubRepository(target,tokens.readToken),/GET \/repos\/acme\/app transport failed \(ECONNRESET\)/);
+  assert.equal(f.mock.callCount(),1);
 });

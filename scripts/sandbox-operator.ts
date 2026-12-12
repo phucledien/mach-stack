@@ -4,7 +4,7 @@ import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFi
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { requiredVerificationPlan } from "@mach-stack/create-mach/node";
-import { issueTrustedEvidence, registerMergeRequest, publishGitHubTrustedCheck, mergeGitHubDisposableCandidate, observeDisposableGitHubRepository } from "@mach-stack/verify/node";
+import { issueTrustedEvidence, registerMergeRequest, publishGitHubTrustedCheck, mergeGitHubDisposableCandidate, observeDisposableGitHubRepository, githubTransportError } from "@mach-stack/verify/node";
 import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions, isGitHubBearer } from "./sandbox-operator-config.ts";
 import type { SandboxCandidate } from "./sandbox-operator-config.ts";
 
@@ -102,9 +102,9 @@ async function api(credential: string, endpoint: string, method: Method = "GET",
   const response=await fetch("https://api.github.com"+endpoint,{
     method,redirect:"error",signal:AbortSignal.timeout(15000),
     headers:{Authorization:"Bearer "+credential,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",
-      "Content-Type":"application/json","Cache-Control":"no-cache, no-store"},
+      "Content-Type":"application/json","Cache-Control":"no-cache, no-store",Connection:"close"},
     ...(body===undefined?{}:{body:JSON.stringify(body)}),
-  });
+  }).catch((error:unknown)=>{throw githubTransportError(method,endpoint,error);});
   if(response.headers.get("link")?.includes('rel="next"')) {
     await response.body?.cancel(); throw new Error("Incomplete provider response");
   }
@@ -242,11 +242,19 @@ export async function runSandboxOperator(args:readonly string[]):Promise<void>{
     transitionIdentity:null,approvals:[]});
   const emit=(event:unknown)=>console.log(JSON.stringify(event));
   const checkToken=await mint(directory,"verifier.pem",sandbox.verifier);
+  let checkRevocationAttempted=false;
   let mergeToken:string|undefined;
   try{
     const protectionDigest=await protection(reader);
     await candidatePreflight(reader,checkToken,sandbox.negative,false);
     await candidatePreflight(reader,checkToken,sandbox.positive,true);
+    // Verification-only needs no provider credential during local execution.
+    // Confirm cleanup before entering the synchronous Docker gate sequence.
+    if(mode==="verify"){
+      checkRevocationAttempted=true;
+      await revoke(checkToken);
+      emit({case:"verifier-token-revocation",confirmed:true});
+    }
     const negative=issueTrustedEvidence(expected(sandbox.negative),infrastructure,privateKey);
     requireThat(negative.status==="not-issued" && negative.observation.status==="executed" &&
       negative.observation.report.status==="failed" &&
@@ -297,7 +305,7 @@ export async function runSandboxOperator(args:readonly string[]):Promise<void>{
     durable(ledger,"sandbox-merged-proof.json",merged);emit(merged);
   }finally{
     // Attempt both revocations even if one fails; never print credentials.
-    try{if(mergeToken)await revoke(mergeToken);}finally{await revoke(checkToken);}
+    try{if(mergeToken)await revoke(mergeToken);}finally{if(!checkRevocationAttempted)await revoke(checkToken);}
   }
 }
 if(process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url){

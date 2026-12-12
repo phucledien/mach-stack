@@ -1,5 +1,6 @@
 import { canonicalEvidenceJson } from "./trusted-evidence.ts";
-import type { MergeObservation, MergeTarget } from "./merge-eligibility.ts";
+import type { MergeObservation, MergeTarget, HeadBoundPolicy, HeadBoundClaim } from "./merge-eligibility.ts";
+import { HEAD_BOUND_CHECK_NAME, HEAD_BOUND_PROTOCOL, normalizeMergeTarget, normalizeHeadBoundPolicy } from "./merge-eligibility.ts";
 
 export const TRUSTED_CHECK_NAME = "mach/trusted-evidence-v1";
 export type GitHubCheckPolicy = Readonly<{ appId: number; reviewerIds: readonly number[]; minimumReviews: number }>;
@@ -324,4 +325,81 @@ export function assertMergedPull(input: unknown, target: MergeTarget, head: stri
       source.sha !== head || object(base.repo).id !== target.repositoryId || object(source.repo).id !== target.repositoryId) {
     throw new Error("Merged PR observation mismatch");
   }
+}
+
+
+// P4d2c.2: v2 provider surface. No v1 contract changes or fallback.
+export function assertHeadBoundGitHubProtection(input:unknown,policy:HeadBoundPolicy):void{
+  const value=object(input),checks=object(value.required_status_checks),reviews=object(value.required_pull_request_reviews);
+  const restrictions=object(value.restrictions);
+  if(checks.strict!==true||!Array.isArray(checks.checks)||!Array.isArray(checks.contexts)||
+      !enabled(value.enforce_admins)||!disabled(value.allow_force_pushes)||!disabled(value.allow_deletions)||
+      !enabled(value.block_creations)||!disabled(value.lock_branch)||
+      reviews.dismiss_stale_reviews!==true||reviews.require_last_push_approval!==true||
+      !positive(reviews.required_approving_review_count)||reviews.required_approving_review_count<policy.minimumReviews||
+      !noAllowances(reviews.bypass_pull_request_allowances)||!noAllowances(reviews.dismissal_restrictions)||
+      !Array.isArray(restrictions.users)||restrictions.users.length!==0||
+      !Array.isArray(restrictions.teams)||restrictions.teams.length!==0||
+      !Array.isArray(restrictions.apps)||restrictions.apps.length!==1||
+      object(restrictions.apps[0]).id!==policy.mergerAppId){
+    throw new Error("Unsafe HEAD-bound GitHub protection");
+  }
+  const actual=checks.checks.map(object).map(c=>({context:c.context,appId:c.app_id}));
+  if(actual.some(c=>typeof c.context!=="string"||!positive(c.appId))||
+      canonicalEvidenceJson(actual.sort((a,b)=>String(a.context)<String(b.context)?-1:String(a.context)>String(b.context)?1:0))!==
+        canonicalEvidenceJson(policy.requiredChecks)||
+      canonicalEvidenceJson([...checks.contexts].sort())!==canonicalEvidenceJson(policy.requiredChecks.map(c=>c.context).sort())){
+    throw new Error("HEAD-bound required check set or source changed");
+  }
+}
+export type HeadBoundPublicationIntent=Readonly<{
+  version:2;protocol:typeof HEAD_BOUND_PROTOCOL;target:MergeTarget;head:string;
+  appId:number;requestId:string;contextDigest:string;externalId:string;expiresAtMs:number;policy:HeadBoundPolicy;
+}>;
+export function normalizeHeadBoundPublicationIntent(input:unknown,target:MergeTarget,head:string):HeadBoundPublicationIntent{
+  const value=object(input);
+  const policy=normalizeHeadBoundPolicy(value.policy);
+  if(Object.keys(value).length!==10||value.version!==2||value.protocol!==HEAD_BOUND_PROTOCOL||
+      canonicalEvidenceJson(normalizeMergeTarget(value.target))!==canonicalEvidenceJson(target)||
+      sha(value.head)!==sha(head)||!positive(value.appId)||value.appId!==policy.verifierAppId||!positive(value.expiresAtMs)||
+      typeof value.requestId!=="string"||!/^[0-9a-f]{64}(?![\s\S])/.test(value.requestId)||
+      typeof value.contextDigest!=="string"||!/^[0-9a-f]{64}(?![\s\S])/.test(value.contextDigest)||
+      value.externalId!=="mach:head-v2:"+value.requestId+":"+value.contextDigest){
+    throw new Error("Invalid durable HEAD-bound publication intent");
+  }
+  return Object.freeze({version:2,protocol:HEAD_BOUND_PROTOCOL,target,head,appId:value.appId,
+    requestId:value.requestId,contextDigest:value.contextDigest,externalId:value.externalId,expiresAtMs:value.expiresAtMs,policy});
+}
+export function headBoundPublicationIntent(claim:HeadBoundClaim,policy:HeadBoundPolicy):HeadBoundPublicationIntent{
+  const r=claim.registration;
+  return normalizeHeadBoundPublicationIntent({version:2,protocol:HEAD_BOUND_PROTOCOL,target:r.target,head:r.head,
+    appId:policy.verifierAppId,requestId:r.requestId,contextDigest:r.contextDigest,externalId:claim.externalId,
+    expiresAtMs:r.expiresAtMs,policy},r.target,r.head);
+}
+export function headBoundCheckId(input:unknown,intent:HeadBoundPublicationIntent):number{
+  const c=object(input);
+  if(!positive(c.id)||object(c.app).id!==intent.appId||c.name!==HEAD_BOUND_CHECK_NAME||
+    c.head_sha!==intent.head||c.external_id!==intent.externalId){
+    throw new Error("HEAD-bound check identity does not match durable intent");
+  }
+  return c.id;
+}
+export function assertHeadBoundCheckState(input:unknown,intent:HeadBoundPublicationIntent,
+    phase:"in_progress"|"success"|"failure",id?:number):number{
+  const checkId=headBoundCheckId(input,intent),c=object(input);
+  if((id!==undefined&&checkId!==id)||
+    (phase==="in_progress"?(c.status!=="in_progress"||c.conclusion!==null):
+      (c.status!=="completed"||c.conclusion!==phase)))throw new Error("HEAD-bound check state mismatch");
+  return checkId;
+}
+export function headBoundInventory(input:unknown,statuses:unknown,revision:string):Record<string,unknown>[]{
+  const checks=allGitHubChecks(input,revision);
+  if(!Array.isArray(statuses)||statuses.length>=100)throw new Error("Incomplete HEAD-bound status inventory");
+  for(const item of statuses){
+    const status=object(item);
+    if(typeof status.context!=="string"||status.context===HEAD_BOUND_CHECK_NAME||status.context===TRUSTED_CHECK_NAME)
+      throw new Error("Conflicting HEAD-bound commit status");
+  }
+  if(checks.some(c=>c.name===TRUSTED_CHECK_NAME))throw new Error("Conflicting v1 trusted check");
+  return checks;
 }

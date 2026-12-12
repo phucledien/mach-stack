@@ -60,7 +60,7 @@ Each item is planned unless explicitly marked implemented. The release sections 
 
 P4 protection design can be specified alongside P1–P3, but do not claim protected unattended merges until independently configured and tested. General capability/preset expansion follows the MVP prerequisites. Broader formatting enforcement, dependency-aware CI and benchmarks remain separate work, not excuses for another foundation rewrite.
 
-### Current implementation slice: P4d2c.1 — Versioned HEAD-bound Authorization Contract
+### Current implementation slice: P4d2c.2 — HEAD-bound Publication & Revocation
 
 **P1a complete:** [PR #43](https://github.com/phucledien/mach-stack/pull/43), verified head `b62488e83389839cbfa6c19483a0c51fcbcec09d`, [CI 48229300487](https://github.com/phucledien/mach-stack/actions/runs/48229300487) passed Node 22/24 and Go; the merged tree is identical to the tested tree on [main `69b9b8e`](https://github.com/phucledien/mach-stack/commit/69b9b8ecda7a64b6b5d05df51f2cdb08c7c5c3da). The v1 schema, runtime parser and fail-closed coverage precondition are in [ARCH-011](specs/architect-core.md#versioned-observation-envelope-p1a).
 
@@ -96,11 +96,14 @@ P4 protection design can be specified alongside P1–P3, but do not claim protec
 
 | P4d2c slice | Scope and exit | Status |
 | --- | --- | --- |
-| P4d2c.1 | Versioned HEAD-bound authorization contract: independent P4c context and policy, fresh request, permanent HEAD reservation, durable consumed claim, exact fresh revalidation, v1 separation | Candidate, CI pending |
-| P4d2c.2 | HEAD-bound check publication/revocation: exact source and check identity, prior/active inventory, nonpassing-first, durable claims, refresh and uncertainty handling | Planned |
+| P4d2c.1 | Versioned HEAD-bound authorization contract: independent P4c context and policy, fresh request, permanent HEAD reservation, durable consumed claim, exact fresh revalidation, v1 separation | Verified, merged PR #68 |
+| P4d2c.2 | HEAD-bound check publication/revocation: exact source and check identity, prior/active inventory, nonpassing-first, durable claims, refresh and uncertainty handling | Candidate, CI pending |
 | P4d2c.3 | Exclusive merge controller: equivalent synthetic observations only, full freshness and authority boundary, one-shot expected HEAD and exact postconditions | Planned |
 | P4d2c.4 | Full adversarial fixture suite: stale/replayed/foreign checks, contract/key/approval changes, concurrency/crash/revocation, no downgrade and no gate weakening | Planned |
 | P4d2c.5 | Fresh disposable sandbox, separate migration review, real non-admin worker/source rejection and authorized exact-tree merge, complete VERIFY-016d live matrix | Planned, activation blocked |
+
+- **P4d2c.1 implementation verified:** [PR #68](https://github.com/phucledien/mach-stack/pull/68), verified HEAD `bc0c77aba630fe6c0de289aec4cc07df510e26ba`, [CI 48959436317](https://github.com/phucledien/mach-stack/actions/runs/48959436317) 3/3 including real Docker isolation and TS/Go parity. Squash-merged `2d051c9722e80e513d4fce0ec8eebce46d9937e0`, exact tree `860743fc1c3ca8f398769b4b14a4458a21b09178`. Inactive contract/ledger primitives only, no provider writes or merge authority.
+- **P4d2c.2 candidate:** [HEAD-bound provider publication](specs/head-bound-publication.md) adds a separate v2 fixed GitHub adapter, source-pinned protection and fresh reviews, durable synthetic observation history, nonpassing-first exact HEAD check, one-shot publication and exact denial/reconciliation under the same repository lock. Regression fixtures and CI pending. No v2 operator wiring, migration, merge controller or activation. Original sandbox and v1 ledger remain spent.
 
 P4e/public MVP remain gated on full live safety and liveness. No production protection change.
 

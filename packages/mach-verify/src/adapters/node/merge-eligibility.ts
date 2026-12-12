@@ -8,7 +8,7 @@ import { assertMergeContext, assertMergeRegistration, MAX_MERGE_TTL_MS, normaliz
   normalizeMergeTarget, validateMergeObservation } from "../../domain/merge-eligibility.ts";
 import type { MergeObservation, MergeRegistration, MergeTarget } from "../../domain/merge-eligibility.ts";
 import { verifyTrustedEvidence } from "./trusted-evidence.ts";
-import { HEAD_BOUND_PROTOCOL, normalizeHeadBoundPolicy, createHeadBoundRegistration, assertHeadBoundRegistration,
+import { HEAD_BOUND_PROTOCOL, HEAD_BOUND_DOMAIN, normalizeHeadBoundPolicy, createHeadBoundRegistration, assertHeadBoundRegistration,
   validateHeadBoundObservation, createHeadBoundClaim, assertHeadBoundClaim } from "../../domain/merge-eligibility.ts";
 import type { HeadBoundPolicy, HeadBoundRegistration, HeadBoundClaim } from "../../domain/merge-eligibility.ts";
 
@@ -195,7 +195,7 @@ function assertHeadLedger(root:string,target:MergeTarget,initialize:boolean):voi
   if(initialize && names.length===1 && names[0]===lock)
     writeOnce(root,path.join(root,marker),headLedgerMarker(target));
   const files=readdirSync(root);
-  const claimName=new RegExp("^github-"+target.repositoryId+"-[0-9a-f]{40}\\.head-v2\\.(reserved|claim)\\.json$");
+  const claimName=new RegExp("^github-"+target.repositoryId+"-[0-9a-f]{40}\\.head-v2\\.(reserved|claim|publication|created|published|revocation|revoked|seen-[0-9a-f]{40})\\.json$");
   if(!files.includes(marker)||files.some(name=>name!==marker&&name!==lock&&
       !/^head-v2\.[0-9a-f]{64}\.(registered|consumed)\.json$/.test(name)&&!claimName.test(name))||
       canonicalEvidenceJson(readRegistration(path.join(root,marker)))!==canonicalEvidenceJson(headLedgerMarker(target))){
@@ -270,22 +270,8 @@ async function observeHeadAuthority(root:string,target:MergeTarget,signed:unknow
  * No provider check is created or updated in this slice. */
 export async function consumeHeadBoundAuthorization(directory:string,targetInput:unknown,evidence:unknown,
     load:()=>Promise<HeadBoundAuthority>,observe:MergeObserver):Promise<HeadBoundClaim>{
-  const root=ledgerRoot(directory),target=normalizeMergeTarget(targetInput);
-  const signed:unknown=JSON.parse(canonicalEvidenceJson(evidence));
-  return withGitHubCheckLock(root,target.repositoryId,async()=>{
-    assertHeadLedger(root,target,false);
-    const {registration,payload,observed}=await observeHeadAuthority(root,target,signed,load,observe);
-    const claim=createHeadBoundClaim(registration,observed,Date.now());
-    // A claim without its consumption record indicates damaged/spent state.
-    // Do not reconstruct a missing record even if the signed evidence is valid.
-    const claimFile=headClaimFile(root,target,payload.head,"claim");
-    const consumedFile=headRequestFile(root,payload.requestId,"consumed");
-    if(readdirSync(root).includes(path.basename(claimFile))&&!readdirSync(root).includes(path.basename(consumedFile)))
-      throw new Error("HEAD-bound claim has missing consumed record; stop and reconcile");
-    writeOnce(root,consumedFile,claim);
-    writeOnce(root,claimFile,claim);
-    return claim;
-  });
+  const target=normalizeMergeTarget(targetInput);
+  return withHeadBoundLedger(directory,target,session=>session.consume(evidence,load,observe));
 }
 /** Revalidate the durable claim against a fresh independent observation.
  * Only synthetic SHA may differ; both observations independently match
@@ -293,15 +279,119 @@ export async function consumeHeadBoundAuthorization(directory:string,targetInput
  * except the temporary repository lock. No publication or merge. */
 export async function revalidateHeadBoundAuthorization(directory:string,targetInput:unknown,evidence:unknown,
     load:()=>Promise<HeadBoundAuthority>,observe:MergeObserver):Promise<Readonly<{claim:HeadBoundClaim;observed:MergeObservation}>>{
-  const root=ledgerRoot(directory),target=normalizeMergeTarget(targetInput);
-  const signed:unknown=JSON.parse(canonicalEvidenceJson(evidence));
+  const target=normalizeMergeTarget(targetInput);
+  return withHeadBoundLedger(directory,target,session=>session.revalidate(evidence,load,observe));
+}
+
+// Internal native adapter session: do not export through wiring. A single
+// repository lock spans consumption, provider writes and all revalidation.
+// The caller must not retain the session or launch detached work.
+type HeadAuthorityLoader=()=>Promise<HeadBoundAuthority>;
+type PublicationRecordKind="publication"|"created"|"published"|"revocation"|"revoked";
+type HeadLedgerSession=Readonly<{
+  consume:(evidence:unknown,load:HeadAuthorityLoader,observe:MergeObserver)=>Promise<HeadBoundClaim>;
+  revalidate:(evidence:unknown,load:HeadAuthorityLoader,observe:MergeObserver)=>Promise<Readonly<{claim:HeadBoundClaim;observed:MergeObservation}>>;
+  history:(claim:HeadBoundClaim,mergeCommit:string)=>readonly string[];
+  record:(head:string,kind:PublicationRecordKind,value:unknown)=>void;
+  read:(head:string,kind:PublicationRecordKind)=>unknown;
+  has:(head:string,kind:PublicationRecordKind)=>boolean;
+  assertClaimForRevocation:(head:string,requestId:string,contextDigest:string,expiresAtMs:number,externalId:string,policyDigest:string)=>void;
+}>;
+export async function withHeadBoundLedger<T>(directory:string,target:MergeTarget,
+    action:(session:HeadLedgerSession)=>Promise<T>):Promise<T>{
+  const root=ledgerRoot(directory);
+  const file=(head:string,kind:PublicationRecordKind|string)=>{
+    if(!/^[0-9a-f]{40}(?![\s\S])/.test(head))throw new Error("Invalid HEAD-bound revision");
+    return path.join(root,"github-"+target.repositoryId+"-"+head+".head-v2."+kind+".json");
+  };
   return withGitHubCheckLock(root,target.repositoryId,async()=>{
     assertHeadLedger(root,target,false);
-    const {registration,payload,observed}=await observeHeadAuthority(root,target,signed,load,observe);
-    const claim=assertHeadBoundClaim(readRegistration(headClaimFile(root,target,payload.head,"claim")),
-      registration,payload,Date.now());
-    const consumed=readRegistration(headRequestFile(root,payload.requestId,"consumed"));
-    if(canonicalEvidenceJson(consumed)!==canonicalEvidenceJson(claim))throw new Error("HEAD-bound consumption mismatch");
-    return Object.freeze({claim,observed});
+    let active=true;
+    const ensure=()=>{if(!active)throw new Error("HEAD-bound ledger session closed");};
+    const has=(head:string,kind:PublicationRecordKind)=>{ensure();return readdirSync(root).includes(path.basename(file(head,kind)));};
+    const session:HeadLedgerSession={
+      async consume(evidence,load,observe){
+        ensure();
+        const signed:unknown=JSON.parse(canonicalEvidenceJson(evidence));
+        const {registration,payload,observed}=await observeHeadAuthority(root,target,signed,load,observe);
+        ensure();
+        const claim=createHeadBoundClaim(registration,observed,Date.now());
+        const claimFile=headClaimFile(root,target,payload.head,"claim");
+        const consumedFile=headRequestFile(root,payload.requestId,"consumed");
+        if(readdirSync(root).includes(path.basename(claimFile))&&!readdirSync(root).includes(path.basename(consumedFile)))
+          throw new Error("HEAD-bound claim has missing consumed record; stop and reconcile");
+        writeOnce(root,consumedFile,claim);
+        writeOnce(root,claimFile,claim);
+        return claim;
+      },
+      async revalidate(evidence,load,observe){
+        ensure();
+        const signed:unknown=JSON.parse(canonicalEvidenceJson(evidence));
+        const {registration,payload,observed}=await observeHeadAuthority(root,target,signed,load,observe);
+        ensure();
+        const claim=assertHeadBoundClaim(readRegistration(headClaimFile(root,target,payload.head,"claim")),
+          registration,payload,Date.now());
+        const consumed=readRegistration(headRequestFile(root,payload.requestId,"consumed"));
+        if(canonicalEvidenceJson(consumed)!==canonicalEvidenceJson(claim))throw new Error("HEAD-bound consumption mismatch");
+        if(has(payload.head,"revocation")||has(payload.head,"revoked"))throw new Error("HEAD-bound claim revoked or revocation uncertain");
+        return Object.freeze({claim,observed});
+      },
+      history(claim,mergeCommit){
+        ensure();
+        const head=claim.registration.head;
+        const prefix="github-"+target.repositoryId+"-"+head+".head-v2.seen-";
+        const names=readdirSync(root).filter(n=>n.startsWith(prefix));
+        if(names.length>32)throw new Error("HEAD-bound synthetic history exceeds bound");
+        const record=(revision:string)=>({version:2,protocol:HEAD_BOUND_PROTOCOL,target,head,
+          requestId:claim.registration.requestId,contextDigest:claim.registration.contextDigest,mergeCommit:revision});
+        const revisions=names.map(n=>{
+          const revision=n.slice(prefix.length,-5);
+          if(!/^[0-9a-f]{40}(?![\s\S])/.test(revision)||
+            canonicalEvidenceJson(readRegistration(path.join(root,n)))!==canonicalEvidenceJson(record(revision)))
+            throw new Error("Invalid durable synthetic observation");
+          return revision;
+        });
+        for(const revision of [claim.observed.mergeCommit,mergeCommit]){
+          if(!/^[0-9a-f]{40}(?![\s\S])/.test(revision)||revision===head||revision===claim.registration.base)
+            throw new Error("Invalid synthetic history revision");
+          if(!revisions.includes(revision)){
+            if(revisions.length>=32)throw new Error("HEAD-bound synthetic history exceeds bound");
+            writeOnce(root,file(head,"seen-"+revision),record(revision));
+            revisions.push(revision);
+          }
+        }
+        return Object.freeze(revisions.sort());
+      },
+      assertClaimForRevocation(head,requestId,contextDigest,expiresAtMs,externalId,policyDigest){
+        ensure();
+        // Revocation is a denial operation and must remain possible after
+        // expiry/key rotation. No fresh evidence is required to revoke.
+        // Still require the exact durable claim, consumption and reservation.
+        const registration=readRegistration(headRequestFile(root,requestId,"registered"));
+        if(registration===null||typeof registration!=="object"||Array.isArray(registration))
+          throw new Error("Invalid HEAD-bound revocation registration");
+        const reg=registration as Record<string,unknown>;
+        const {contextDigest:storedDigest,...fields}=reg;
+        if(reg.version!==2||reg.protocol!==HEAD_BOUND_PROTOCOL||
+          canonicalEvidenceJson(reg.target)!==canonicalEvidenceJson(target)||reg.head!==head||
+          reg.requestId!==requestId||reg.expiresAtMs!==expiresAtMs||reg.policyDigest!==policyDigest||storedDigest!==contextDigest||
+          sha(HEAD_BOUND_DOMAIN+canonicalEvidenceJson(fields))!==contextDigest)
+          throw new Error("HEAD-bound revocation registration mismatch");
+        const claim=readRegistration(headClaimFile(root,target,head,"claim"));
+        if(claim===null||typeof claim!=="object"||Array.isArray(claim))
+          throw new Error("Invalid HEAD-bound revocation claim");
+        const c=claim as Record<string,unknown>;
+        if(c.version!==2||c.protocol!==HEAD_BOUND_PROTOCOL||c.status!=="head-claimed-at-observation"||
+          c.externalId!==externalId||canonicalEvidenceJson(c.registration)!==canonicalEvidenceJson(registration)||
+          canonicalEvidenceJson(readRegistration(headRequestFile(root,requestId,"consumed")))!==canonicalEvidenceJson(claim)||
+          canonicalEvidenceJson(readRegistration(headClaimFile(root,target,head,"reserved")))!==
+            canonicalEvidenceJson({version:2,protocol:HEAD_BOUND_PROTOCOL,target,head,requestId,contextDigest}))
+          throw new Error("HEAD-bound revocation claim mismatch");
+      },
+      record(head,kind,value){ensure();writeOnce(root,file(head,kind),value);},
+      read(head,kind){ensure();return readRegistration(file(head,kind));},
+      has,
+    };
+    try{return await action(session);}finally{active=false;}
   });
 }

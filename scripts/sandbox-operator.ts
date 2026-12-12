@@ -4,7 +4,7 @@ import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFi
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { requiredVerificationPlan } from "@mach-stack/create-mach/node";
-import { issueTrustedEvidence, registerMergeRequest, publishGitHubTrustedCheck, mergeGitHubDisposableCandidate } from "@mach-stack/verify/node";
+import { issueTrustedEvidence, registerMergeRequest, publishGitHubTrustedCheck, mergeGitHubDisposableCandidate, observeDisposableGitHubRepository } from "@mach-stack/verify/node";
 import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions, isGitHubBearer } from "./sandbox-operator-config.ts";
 import type { SandboxCandidate } from "./sandbox-operator-config.ts";
 
@@ -160,10 +160,7 @@ async function currentBase(reader:string):Promise<string>{
   return value.sha;
 }
 async function protection(reader:string):Promise<string>{
-  const repo=obj(await get(reader,repoPath));
-  requireThat(repo.id===sandbox.repositoryId && repo.full_name===sandbox.repository && obj(repo.owner).type==="Organization" &&
-    repo.private===false && repo.archived===false && repo.allow_auto_merge===false && repo.allow_squash_merge===true,
-    "Unexpected disposable repository");
+  await observeDisposableGitHubRepository(sandboxTarget(sandbox.positive),reader);
   requireThat(arr(await get(reader,repoPath+"/rulesets?includes_parents=true&per_page=100")).length===0,"Rulesets outside approved scope");
   const p=obj(await get(reader,repoPath+"/branches/main/protection"));
   const checks=obj(p.required_status_checks), reviews=obj(p.required_pull_request_reviews), restrictions=obj(p.restrictions);

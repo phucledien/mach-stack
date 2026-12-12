@@ -5,7 +5,7 @@ import { assertGitHubProtection, assertIndependentReviews, assertSameGitHubObser
   normalizeGitHubCheckPolicy, parseGitHubCommit, parseGitHubPull, parseGitHubRef,
   TRUSTED_CHECK_NAME, validatePublishedCheck, assertGitHubRepository, namedGitHubChecks,
   assertNoNamedGitHubStatuses, normalizeGitHubPublicationClaim, claimedGitHubCheck, assertRevokedGitHubCheck, normalizeDisposableMergePolicy, assertDisposableRepository,
-  assertExclusiveMergeProtection, allGitHubChecks, assertDisposableChecks, parseSquashMergeResponse, assertMergedPull } from "../../domain/github-checks.ts";
+  assertDisposableMergeSettings, assertExclusiveMergeProtection, allGitHubChecks, assertDisposableChecks, parseSquashMergeResponse, assertMergedPull } from "../../domain/github-checks.ts";
 import type { GitHubCheckPolicy } from "../../domain/github-checks.ts";
 import { normalizeMergeTarget, validateMergeObservation } from "../../domain/merge-eligibility.ts";
 import type { MergeObservation, MergeTarget } from "../../domain/merge-eligibility.ts";
@@ -33,7 +33,7 @@ async function github(credential: string, endpoint: string, method: "GET" | "POS
       "Cache-Control": "no-cache, no-store" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  if (response.status !== (method === "POST" ? 201 : 200)) {
+  if (response.status !== (method === "POST" && endpoint !== "/graphql" ? 201 : 200)) {
     await response.body?.cancel();
     throw new Error("GitHub operation rejected: HTTP " + response.status);
   }
@@ -61,6 +61,18 @@ async function github(credential: string, endpoint: string, method: "GET" | "POS
 }
 function repoPath(target: MergeTarget): string {
   return "/repos/" + target.repository;
+}
+/** Read-only repository preflight shared by the operator and merge controller.
+ * The GraphQL POST is a fixed query, never a mutation or caller-supplied text. */
+export async function observeDisposableGitHubRepository(targetInput: unknown, readCredential: string): Promise<void> {
+  const target = normalizeMergeTarget(targetInput);
+  const credential = token(readCredential);
+  const [owner, name] = target.repository.split("/");
+  assertDisposableRepository(await github(credential, repoPath(target)), target);
+  assertDisposableMergeSettings(await github(credential, "/graphql", "POST", {
+    query: "query MachMergeSettings($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { databaseId nameWithOwner autoMergeAllowed squashMergeAllowed } }",
+    variables: { owner, name },
+  }), target);
 }
 async function observe(target: MergeTarget, policy: GitHubCheckPolicy, credential: string): Promise<MergeObservation> {
   const root = repoPath(target), pullPath = root + "/pulls/" + target.pullNumber;
@@ -215,7 +227,7 @@ export async function mergeGitHubDisposableCandidate(directory: string, targetIn
     }
 
     async function refresh(): Promise<number> {
-      assertDisposableRepository(await github(readToken, root), target);
+      await observeDisposableGitHubRepository(target, readToken);
       const rulesets = await github(readToken, root + "/rulesets?includes_parents=true&per_page=100");
       if (!Array.isArray(rulesets) || rulesets.length !== 0) throw new Error("Rulesets outside disposable classic protection scope");
       assertExclusiveMergeProtection(await github(readToken, protectionPath), policy, mergePolicy);

@@ -253,11 +253,14 @@ async function observeHeadAuthority(root:string,target:MergeTarget,signed:unknow
   const policy=normalizeHeadBoundPolicy(initial.policy);
   const payload=verifyTrustedEvidence(initial.expected,signed,initial.publicKey);
   const registration=readHeadRegistration(root,target,payload,policy);
+  const startedAt=Date.now();
   const observed=validateHeadBoundObservation(await observe(target),target,payload,policy);
   const latest=await load();
+  if(Date.now()<startedAt)throw new Error("HEAD-bound clock invalid during observation");
   const latestPolicy=normalizeHeadBoundPolicy(latest.policy);
   const latestPayload=verifyTrustedEvidence(latest.expected,signed,latest.publicKey);
   const current=readHeadRegistration(root,target,latestPayload,latestPolicy);
+  if(Date.now()<startedAt)throw new Error("HEAD-bound clock invalid during authority refresh");
   if(canonicalEvidenceJson(current)!==canonicalEvidenceJson(registration))
     throw new Error("HEAD-bound authority changed during observation");
   return {registration,payload,observed};
@@ -273,8 +276,14 @@ export async function consumeHeadBoundAuthorization(directory:string,targetInput
     assertHeadLedger(root,target,false);
     const {registration,payload,observed}=await observeHeadAuthority(root,target,signed,load,observe);
     const claim=createHeadBoundClaim(registration,observed,Date.now());
-    writeOnce(root,headRequestFile(root,payload.requestId,"consumed"),claim);
-    writeOnce(root,headClaimFile(root,target,payload.head,"claim"),claim);
+    // A claim without its consumption record indicates damaged/spent state.
+    // Do not reconstruct a missing record even if the signed evidence is valid.
+    const claimFile=headClaimFile(root,target,payload.head,"claim");
+    const consumedFile=headRequestFile(root,payload.requestId,"consumed");
+    if(readdirSync(root).includes(path.basename(claimFile))&&!readdirSync(root).includes(path.basename(consumedFile)))
+      throw new Error("HEAD-bound claim has missing consumed record; stop and reconcile");
+    writeOnce(root,consumedFile,claim);
+    writeOnce(root,claimFile,claim);
     return claim;
   });
 }

@@ -83,7 +83,8 @@ Use the existing durable exclusive create, no-follow, mode-0600, fsync
 file/directory and bounded canonical read helpers. Reuse repository lock;
 a stale lock blocks progress. Registration, consumption and revalidation
 are serialized on this ledger. Partial registration or consumption is
-nonpassing; do not retry using a new ledger or remove files.
+nonpassing; never reconstruct a missing consumed record from a prior
+claim, retry using a new ledger or remove files.
 
 ## Claim and fresh observation
 

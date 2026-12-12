@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -319,4 +319,21 @@ linuxTest("v2 repository lock and reservation reject concurrent consumers and su
     child.once("error",reject);child.once("close",resolve);child.stdin.end(input);
   });
   assert.equal(result,23);
+});
+
+linuxTest("v2 cannot reconstruct a lost consumption record from an existing claim",async t=>{
+  const f=await registeredHead(t);await f.consume();
+  const consumed="head-v2."+f.registration.requestId+".consumed.json";
+  unlinkSync(join(f.root,consumed)); // adversarial disk-loss fixture, never production recovery
+  await assert.rejects(f.consume(),/missing consumed record/);
+  assert.equal(readdirSync(f.root).includes(consumed),false);
+  await assert.rejects(f.revalidate());
+});
+linuxTest("v2 rejects clock rollback within a single observation even within registration lifetime",async t=>{
+  let now=1_800_000_000_000;
+  t.mock.method(Date,"now",()=>now);
+  const f=await registeredHead(t);
+  now+=100;
+  await assert.rejects(f.consume({observe:async()=>{now-=50;return {observation:state,protectionDigest:f.policy.protectionDigest}}}),/clock invalid/);
+  assert.equal(readdirSync(f.root).some(n=>n.endsWith(".consumed.json")),false);
 });

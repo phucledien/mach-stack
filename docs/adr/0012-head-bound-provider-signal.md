@@ -1,7 +1,7 @@
 # ADR 0012 — HEAD-bound provider signal with exact-context merge authority
 
-Status: **Proposed; review required. Not implemented or activated.**
-Requirement: VERIFY-016d remains pending. This proposal does not supersede
+Status: **Design approved by project owner 2026-12-12; phased implementation only. Not activated.**
+Requirement: VERIFY-016d remains pending. This approved design does not supersede
 the active synthetic-only publication, claim, or merge controller contract.
 
 ## Context and evidence
@@ -15,7 +15,9 @@ has the same tree and ordered base/head parents; trusted success remains
 on the previous SHA and the current SHA has no checks. Neither attempt
 merged. The precise cause of 405 and timing of regeneration are not
 proven. Do not retry or overwrite the existing ledger or success check.
-Revoke the old exact claim using the current protocol first.
+The old exact claim has since been revoked using the current protocol
+(PR #67, operator exit 0 and independently observed completed/failure).
+Keep the old ledger permanently.
 
 GitHub documents HEAD versus test-merge check selection, and successful
 conclusions including neutral/skipped. Its merge REST SHA condition binds
@@ -23,7 +25,7 @@ PR HEAD, not base, tree, contract or request. A merge queue provides a
 different merge-group verification lifecycle; it is not interchangeable
 with the current PR-only verification.
 
-## Proposed decision
+## Approved design decision
 
 For a narrowly scoped MVP, evaluate a separate, explicitly versioned
 HEAD-bound provider signal backed by a serialized independently operated
@@ -112,7 +114,20 @@ Production remains out of scope.
   membership/actor controls, evidence for actual group tree, invalidation
   and complete live acceptance. Do not use queue as a bypass.
 
-## Review and acceptance before activation
+## Phased implementation and review before activation
+
+P4d2c.1 adds the inactive [versioned authorization contract](../../specs/head-bound-authorization.md).
+For the initial disposable scope, reserve HEAD at registration (stricter
+than reservation at publication): even a failed verification or crash
+burns that HEAD for this ledger. Generate the v2 request challenge inside
+the independent registration API, before P4c execution. Use a fresh
+repository-scoped v2 ledger, not the spent v1 experiment ledger. Preserve
+P4c signature format; the fresh challenge binds it to the new independently
+registered context, and the v2 registration/claim digest is domain separated.
+P4d2c.2–.5 implement publication, controller, adversarial fixtures and
+fresh live proof separately. Design approval does not authorize activation.
+
+## Acceptance before activation
 
 Separate reviewed spec/implementation PR(s), no change to existing tests
 or required gates. Fixture tests must cover exact context, synthetic-only

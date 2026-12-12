@@ -60,8 +60,9 @@ strict protection and frozen authority/configuration. No claim of atomic
 distributed safety, automatic key rotation, production operation, or
 live worker rejection. Live negative/positive controls are still needed.
 
-## Proposed successor (not active)
+## Approved design for successor (not active)
 
-[ADR 0012](../docs/adr/0012-head-bound-provider-signal.md) proposes a
-separate HEAD-bound provider signal. This does not change the active
+[ADR 0012](../docs/adr/0012-head-bound-provider-signal.md) approves phased implementation of a
+separate HEAD-bound provider signal. [P4d2c.1](head-bound-authorization.md)
+adds inactive authorization primitives only. This does not change the active
 synthetic-only check contract, required gates or merge authority.

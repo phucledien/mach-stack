@@ -1,6 +1,6 @@
 # P4d2b2 sandbox operator — Linux-only disposable exercise
 
-Status: PR #61 runner CI verified; PR #63/#64 compatibility fixes merged. PR #65 fixed token cleanup; operator reported verify-only exit 0. First exercise stopped after settled HTTP 405 and synthetic merge regeneration; authorized merge pending. Do not use on
+Status: PR #61 runner CI verified; PR #63/#64 compatibility fixes merged. PR #65 fixed token cleanup; operator reported verify-only exit 0. First exercise and recovery stopped after HTTP 405 and synthetic merge regeneration. PR #67 stale check reconciliation succeeded (operator exit 0 and independent provider observation). Historical sandbox ledger is spent; do not run exercise/resume/reconcile-stale again. Authorized merge pending. Do not use on
 production. This is deliberately pinned to the existing disposable
 fomodoro/mach-sandbox repository ID 1492922059, main baseline
 68792e0b69b3e4888ee81b021058172b74cb4a2f, valid PR #1 and invalid PR #2
@@ -204,5 +204,7 @@ a request, publish a success, change protection or merge. A permanent
 reconciliation-attempt marker blocks repeated execution even if the
 outcome is uncertain; stop and inspect GitHub state, do not remove it.
 Revocation is not proof of absence of delayed provider writes or a merge
-lock. Preserve the entire ledger. HEAD-bound protocol is proposed in
-[ADR 0012](adr/0012-head-bound-provider-signal.md), not activated.
+lock. Preserve the entire ledger. HEAD-bound design is approved in
+[ADR 0012](adr/0012-head-bound-provider-signal.md) for phased implementation,
+not activated. P4d2c.1 is a separate contract/ledger slice, not an operator
+command. No migration of this sandbox or ledger.

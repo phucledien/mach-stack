@@ -53,10 +53,14 @@ request eb1b1952… and successful check publication 150576349928, then
 HTTP 405 on authorized merge (exit 1). Independent GitHub reads confirm
 App 6170607 success on 3d3f559…, current synthetic dd1e2f1… has identical
 parents/tree and no checks, exact review and baseline unchanged, PR open.
-Specific denial reason remains unproven. Stale success requires exact
-claim revocation; reconciliation command pending CI and live execution.
-No live authorized protected merge, worker rejection, race-safety or
-check revocation proof yet. HEAD-bound protocol is proposed in
+Specific denial reason remains unproven. PR #67 verified exact-claim
+reconciliation; operator at 4596ef4 reports check 150576349928 revoked,
+base unchanged, PR #1 open/unmerged, no merge attempted, temporary token
+revoked and exit 0. Independent GitHub read confirms completed/failure,
+App 6170607, exact check SHA and external ID, required v1 source pin
+unchanged and base unchanged. Preserve old ledger. No live authorized
+protected merge, non-admin worker rejection or full race-safety proof yet.
+HEAD-bound design approved by project owner on 2026-12-12 in
 [ADR 0012](adr/0012-head-bound-provider-signal.md), not activated. Do not enable protected unattended production merges.
 No mach-stack/main settings were changed.
 

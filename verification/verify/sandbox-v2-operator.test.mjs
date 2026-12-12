@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {parseV2PreparationArgs, v2PreparationPlan, seedBlobs, seedReference, assertSeedInventory, plannedStages} from "../../scripts/sandbox-v2-operator-config.ts";
+import {runSandboxV2Preparation} from "../../scripts/sandbox-v2-operator.ts";
+
+test("v2 preparation has no live targets and refuses every live stage before IO",()=>{
+  const plan=runSandboxV2Preparation(["plan"]);
+  assert.deepEqual(plan,v2PreparationPlan());
+  assert.equal(plan.approvedTargetCount,0);assert.equal(plan.liveStagesEnabled,false);
+  assert.ok(plan.missing.length>0);
+  for(const stage of [...plannedStages,"exercise","resume","reconcile-stale","activate","production"]){
+    assert.throws(()=>runSandboxV2Preparation([stage,"/not/a/repository"]),/live stages are disabled/);
+  }
+  for(const args of [[],["plan","extra"],["inspect-seed","relative"],["inspect-seed","/tmp\0x"],["inspect-seed","/tmp","other"]])
+    assert.throws(()=>parseV2PreparationArgs(args));
+});
+test("historical source seed is exact and not an approved v2 target",()=>{
+  assert.equal(seedReference.baseTree,"754d05b32882e86637fa3d406d408f74c3d73604");
+  const entries=Object.entries(seedBlobs).map(([path,sha])=>({path,sha,mode:"100644"}));
+  assert.equal(entries.length,12);
+  assert.doesNotThrow(()=>assertSeedInventory(entries));
+  for(const change of [
+    list=>list.pop(),list=>list.push({...list[0]}),list=>{list[0].sha="0".repeat(40);},
+    list=>{list[0].mode="120000";},list=>{list[0].path="another";},
+    list=>{list[0]=list[1];},list=>{list[0].extra=true;},
+  ]){const list=structuredClone(entries);change(list);assert.throws(()=>assertSeedInventory(list));}
+});

@@ -1,0 +1,71 @@
+// P4d2c.5b1: offline provisioning/review only. This is not live authority.
+// These historical trees are a public source seed, not a v2 target pin.
+export const seedReference=Object.freeze({
+  repository:"fomodoro/mach-sandbox",repositoryId:1492922059,
+  baseCommit:"68792e0b69b3e4888ee81b021058172b74cb4a2f",
+  baseTree:"754d05b32882e86637fa3d406d408f74c3d73604",
+  positiveTree:"dd5bf08867f65b366f9457bfcf329aa113ff74fd",
+  negativeTree:"a65d84a455f2c91dd53529ebc8d94efc1195085d",
+  candidateFile:"internal/domain/quote.go",
+  baseQuoteBlob:"a7fd6d7a012c3a99c9173704edb7622e0529a925",
+  positiveQuoteBlob:"6840b514da773a14758154d31c62fe034eb36c19",
+  negativeQuoteBlob:"5fe425c6162bc1a74c1a3cd330da89ac9e430fc7",
+});
+export const seedBlobs=Object.freeze({
+  ".github/workflows/verify.yml":"871fad588a40d2055ef3a448b728c8e714ac49d9",
+  ".gitignore":"9c3d3d14f936f952846085c0aa9247e7ee465456",
+  "README.md":"72a5a44a715d482e6c82ec5fb9dd36f48faad877",
+  "cmd/server/main.go":"a327a70921e6b10d120f19dc28712f883befe8ec",
+  "go.mod":"b07b246e6120c746184363d21ae33e6870b97f02",
+  "internal/app/http.go":"5d91771f5da4b4111d5bad056a9daa12fb93b66e",
+  "internal/app/http_test.go":"f141b5577394e1bb7e6b7c541c8c903490dbd392",
+  "internal/domain/quote.go":seedReference.baseQuoteBlob,
+  "internal/infrastructure/catalog.go":"8ffa4931335f4c7f09e9cb63953f689d1f754d82",
+  "mach.architect.json":"cab19a2df5a2afe7699b21a45e41fa0a23fc3432",
+  "mach.gates.json":"1d0bf5833f0928ed6c8161d362993ee4c1403ed8",
+  "specs/quote.md":"4194a6226c1ed4ed9b9fa518edf85ab9f077e6d5",
+});
+// Explicit proposal only; no provider identifiers are invented here.
+export const proposedCases=Object.freeze([
+  "positive","missing-check","source-spoof","replay","stale-authority","fault",
+] as const);
+export const plannedStages=Object.freeze([
+  "preflight","verify","publish","revoke","probe","merge",
+] as const);
+export type PlannedStage=typeof plannedStages[number];
+export type PrepArgs=Readonly<{mode:"plan"}>|Readonly<{mode:"inspect-seed";directory:string}>;
+export function parseV2PreparationArgs(args:readonly string[]):PrepArgs {
+  if(args.length===1&&args[0]==="plan")return Object.freeze({mode:"plan"});
+  if(args.length===2&&args[0]==="inspect-seed"&&typeof args[1]==="string"&&args[1].startsWith("/")&&!args[1].includes("\0"))
+    return Object.freeze({mode:"inspect-seed",directory:args[1]});
+  // Deliberately no production or live stage dispatch, even if a caller
+  // supplies an otherwise plausible case name, token or path.
+  throw new Error("V2 preparation only: plan | inspect-seed /absolute/private/seed.git; live stages are disabled");
+}
+export function v2PreparationPlan(){
+  return Object.freeze({
+    version:2,protocol:"head-bound-v2",status:"blocked-awaiting-reviewed-pins",
+    approvedTargetCount:0,liveStagesEnabled:false,
+    proposedRepositories:Object.freeze(proposedCases.map(id=>({caseId:id,proposedName:"fomodoro/mach-sandbox-v2-"+id}))),
+    plannedStages,seed:seedReference,
+    missing:Object.freeze([
+      "fresh repository IDs and reviewed case allocation","independent owner/worker/reviewer IDs and permissions",
+      "scoped verifier and merger App/installation IDs","fresh base/HEAD/PR/tree and protected blobs",
+      "reviewed protection snapshot and canonical digest","approved image, evidence key fingerprint and exact verifier revision/tree",
+      "reviewed stage-specific runner and explicit mutation approval",
+    ]),
+  });
+}
+// Review helper for the exact baseline blob inventory, no provider access.
+export function assertSeedInventory(input:unknown):void{
+  if(!Array.isArray(input)||input.length!==Object.keys(seedBlobs).length)throw new Error("Seed inventory differs");
+  const seen=new Set<string>();
+  for(const entry of input as unknown[]){
+    if(entry===null||typeof entry!=="object"||Array.isArray(entry))throw new Error("Invalid seed entry");
+    const v=entry as Record<string,unknown>;
+    if(Object.keys(v).length!==3||typeof v.path!=="string"||!Object.hasOwn(seedBlobs,v.path)||
+      v.mode!=="100644"||v.sha!==seedBlobs[v.path as keyof typeof seedBlobs]||seen.has(v.path))
+      throw new Error("Seed blob/mode differs");
+    seen.add(v.path);
+  }
+}

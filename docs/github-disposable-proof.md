@@ -32,6 +32,11 @@ GitHub reads; not merge enforcement evidence):
   Operator must establish non-admin worker access and freeze settings
   and credentials during the controller attempt. No secret values stored.
 
+Operator-reported verification-only runs on InstaBox at verifier revision
+0c338df2bb17bec38f7c6408f70bce0ac1a577c9 produced both expected isolated
+controls (invalid build 0/test 1/no evidence; valid build 0/test 0/in-memory
+signed evidence). Both stopped at final installation-token revocation
+with fetch failed, exit 1. No full successful operator run yet.
 No live protected merge, worker rejection, race-safety or revocation
 proof yet. Do not enable protected unattended production merges.
 No mach-stack/main settings were changed.

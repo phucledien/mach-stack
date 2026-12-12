@@ -1,6 +1,6 @@
 # P4d2b2 sandbox operator — Linux-only disposable exercise
 
-Status: candidate runner; CI and live exercise pending. Do not use on
+Status: PR #61 runner CI verified; PR #63/#64 compatibility fixes merged. Operator-reported isolated controls behaved as expected, but token cleanup failed; full live exercise pending. Do not use on
 production. This is deliberately pinned to the existing disposable
 fomodoro/mach-sandbox repository ID 1492922059, main baseline
 68792e0b69b3e4888ee81b021058172b74cb4a2f, valid PR #1 and invalid PR #2
@@ -99,7 +99,7 @@ Do not grant the worker an admin or merger credential.
 node scripts/sandbox-operator.ts verify "$AUTH"
 ```
 
-No protected-branch or check-run mutation. Negative candidate must
+No protected-branch or check-run mutation. Verify-only confirms temporary check-token revocation before executing the synchronous Docker gates; provider requests disable connection reuse and report sanitized transport codes. Unconfirmed revocation is a failed run, not permission to continue. Negative candidate must
 produce go-build passed and go-test failed through real isolated
 execution; no signed evidence issued. Positive candidate must issue
 in-memory evidence after both full required gates pass. The runner

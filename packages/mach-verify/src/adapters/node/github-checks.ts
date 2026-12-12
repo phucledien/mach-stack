@@ -18,6 +18,20 @@ export type GitHubCheckPublication = Readonly<{
   status: "published-at-observation"; checkId: number; mergeCommit: string; requestId: string;
 }>;
 
+// Do not copy arbitrary error messages or causes into operator logs.
+export function githubTransportError(method: string, endpoint: string, error: unknown): Error {
+  const allowed = new Set(["ECONNRESET", "EPIPE", "ETIMEDOUT", "EAI_AGAIN", "ENOTFOUND",
+    "ECONNREFUSED", "ENETUNREACH", "EHOSTUNREACH", "UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT",
+    "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT", "ABORT_ERR", "CERT_HAS_EXPIRED",
+    "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "SELF_SIGNED_CERT_IN_CHAIN"]);
+  const cause: unknown = error instanceof Error ? error.cause : undefined;
+  const code = cause !== null && typeof cause === "object" && "code" in cause ? cause.code : undefined;
+  const safe = typeof code === "string" && allowed.has(code) ? code :
+    error instanceof Error && error.name === "TimeoutError" ? "TIMEOUT" : "NETWORK_ERROR";
+  // Callers supply only fixed or independently validated provider paths.
+  return new Error("GitHub " + method + " " + endpoint + " transport failed (" + safe + "); outcome unconfirmed");
+}
+
 const MAX_RESPONSE = 2 * 1024 * 1024;
 function token(value: string): string {
   if (typeof value !== "string" || value.length < 16 || value.length > 8192 ||
@@ -30,9 +44,9 @@ async function github(credential: string, endpoint: string, method: "GET" | "POS
     method, redirect: "error", signal: AbortSignal.timeout(15_000),
     headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + credential,
       "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json",
-      "Cache-Control": "no-cache, no-store" },
+      "Cache-Control": "no-cache, no-store", Connection: "close" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
+  }).catch((error: unknown) => { throw githubTransportError(method, endpoint, error); });
   if (response.status !== (method === "POST" && endpoint !== "/graphql" ? 201 : 200)) {
     await response.body?.cancel();
     throw new Error("GitHub operation rejected: HTTP " + response.status);

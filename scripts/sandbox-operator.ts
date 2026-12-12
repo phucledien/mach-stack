@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { requiredVerificationPlan } from "@mach-stack/create-mach/node";
 import { issueTrustedEvidence, registerMergeRequest, publishGitHubTrustedCheck, mergeGitHubDisposableCandidate } from "@mach-stack/verify/node";
-import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions } from "./sandbox-operator-config.ts";
+import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions, isGitHubBearer } from "./sandbox-operator-config.ts";
 import type { SandboxCandidate } from "./sandbox-operator-config.ts";
 
 const gitExecutable = "/usr/bin/git", dockerExecutable = "/usr/bin/docker";
@@ -139,7 +139,7 @@ async function mint(directory:string,filename:string,app:App):Promise<string>{
   });
   requireThat(result.status===201,"GitHub installation mint failed: HTTP "+result.status);
   const minted=obj(result.data);
-  requireThat(typeof minted.token==="string" && /^[A-Za-z0-9_]{16,512}$/.test(minted.token),"Invalid installation token");
+  requireThat(isGitHubBearer(minted.token),"Invalid installation token");
   const token=minted.token;
   try{
     requireThat(exactPermissions(minted.permissions,app.permissions),"Minted permission mismatch");
@@ -238,7 +238,7 @@ export async function runSandboxOperator(args:readonly string[]):Promise<void>{
   requireThat(privateKey.asymmetricKeyType==="ed25519","Expected separate Ed25519 evidence key");
   const publicKey=createPublicKey(privateKey);
   const reader=secret(directory,"reader.token").toString("utf8").trim();
-  requireThat(/^[A-Za-z0-9_]{16,512}$/.test(reader),"Invalid reader token");
+  requireThat(isGitHubBearer(reader),"Invalid reader token");
   const infrastructure={repository,workspaceParent,gitExecutable,dockerExecutable};
   const expected=(c:SandboxCandidate)=>({version:1,project:sandbox.repository,base:sandbox.base,head:c.head,tree:c.tree,
     verifierRevision,requestId:randomBytes(32).toString("hex"),activeContract:contract,targetContract:structuredClone(contract),

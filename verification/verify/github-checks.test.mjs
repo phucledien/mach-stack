@@ -59,7 +59,9 @@ test("classic protection and independent reviews reject unsafe settings and stal
   assert.throws(() => normalizeGitHubCheckPolicy({ ...policy, reviewerIds: new Array(1) }));
 });
 
-function fixture(t) {
+function fixture(t, selected = { ...tokens, mergeToken }) {
+  const { readToken, checksToken, mergeToken: selectedMerger } = selected;
+  const tokensForFixture = { readToken, checksToken };
   const root = mkdtempSync(join(tmpdir(), "mach-github-check-")); chmodSync(root, 0o700);
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const keys = generateKeyPairSync("ed25519");
@@ -86,7 +88,7 @@ function fixture(t) {
     const result = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
     if (method === "GET") {
       const isCheckRead = u.pathname.endsWith("/check-runs") || u.pathname.endsWith("/check-runs/1234");
-      assert.equal(options.headers.Authorization, "Bearer " + (isCheckRead ? tokens.checksToken : tokens.readToken));
+      assert.equal(options.headers.Authorization, "Bearer " + (isCheckRead ? checksToken : readToken));
       if (u.pathname === "/repos/" + target.repository) return result(repo);
       if (u.pathname.endsWith("/commits/" + head + "/check-runs") || u.pathname.endsWith("/commits/" + merge + "/check-runs")) {
         assert.equal(u.searchParams.get("filter"), "all");
@@ -109,7 +111,7 @@ function fixture(t) {
         return result(data.reviews, 200, data.paginate ? { Link: '<https://api.github.com/next>; rel="next"' } : {});
       }
     } else {
-      assert.equal(options.headers.Authorization, "Bearer " + (method === "PUT" ? mergeToken : tokens.checksToken));
+      assert.equal(options.headers.Authorization, "Bearer " + (method === "PUT" ? selectedMerger : checksToken));
       const body = JSON.parse(options.body); mutations.push({ method, body });
       if (method === "PUT" && u.pathname.endsWith("/pulls/42/merge")) {
         assert.deepEqual(body,{sha:head,merge_method:"squash"});
@@ -131,8 +133,8 @@ function fixture(t) {
     }
     throw new Error("Unexpected endpoint " + u.pathname);
   });
-  const run = (signed = evidence, overrideTokens = tokens) => publishGitHubTrustedCheck(root, target, policy, overrideTokens, signed, async () => auth);
-  const revoke = (revision = merge, selectedTarget = target) => revokeGitHubTrustedCheck(root, selectedTarget, revision, tokens);
+  const run = (signed = evidence, overrideTokens = tokensForFixture) => publishGitHubTrustedCheck(root, target, policy, overrideTokens, signed, async () => auth);
+  const revoke = (revision = merge, selectedTarget = target) => revokeGitHubTrustedCheck(root, selectedTarget, revision, tokensForFixture);
   const newRequest = () => {
     const next = { ...expected, requestId: randomBytes(32).toString("hex") };
     const { payload: nextPayload } = prepareTrustedEvidence(next, sha, sha(keys.publicKey.export({ type: "spki", format: "der" })));
@@ -141,7 +143,7 @@ function fixture(t) {
     auth = { expected: next, publicKey: keys.publicKey };
     return nextEvidence;
   };
-  const mergeCandidate = (p = mergePolicy, creds = {...tokens,mergeToken}, signed = evidence) => mergeGitHubDisposableCandidate(root,target,policy,p,creds,signed,async()=>auth);
+  const mergeCandidate = (p = mergePolicy, creds = {...tokensForFixture,mergeToken:selectedMerger}, signed = evidence) => mergeGitHubDisposableCandidate(root,target,policy,p,creds,signed,async()=>auth);
   return { root, expected, keys, evidence, calls, mutations, data, run, revoke, newRequest, mergeCandidate,
     clearProviderCheck: () => { created = undefined; }, changeAuthority: value => { auth = value; } };
 }
@@ -348,4 +350,23 @@ linuxTest("expired evidence cannot be merged even when the published check still
   t.mock.method(Date,"now",()=>now+130_000);
   await assert.rejects(f.mergeCandidate(),/expired/);
   assert.ok(!f.mutations.some(x=>x.method==="PUT"));
+});
+
+linuxTest("long stateless installation tokens work through publish, revoke and merge credential checks",async t=>{
+  const modern=id=>"ghs_"+id+"_"+"a-b_c".repeat(70)+"."+"x_y-z".repeat(80)+"."+"k-l_m".repeat(100);
+  const f=fixture(t,{readToken:tokens.readToken,checksToken:modern(456),mergeToken:modern(567)});
+  f.data.headChecks=[ordinary()];
+  for(const bad of [modern(456)+"\n",modern(456)+"\r",modern(456)+" ",modern(456)+"\0","a".repeat(8193)]){
+    await assert.rejects(f.run(f.evidence,{readToken:tokens.readToken,checksToken:bad}),/Invalid GitHub credential/);
+  }
+  assert.equal(f.calls.length,0);
+  await f.run();
+  await assert.rejects(f.mergeCandidate(mergePolicy,{readToken:tokens.readToken,checksToken:modern(456),mergeToken:modern(567)+"\n"}),/Invalid GitHub credential/);
+  assert.equal((await f.mergeCandidate()).status,"merged-and-observed");
+  assert.deepEqual(f.mutations.map(x=>x.method),["POST","PATCH","PUT"]);
+});
+linuxTest("revocation accepts long stateless App token",async t=>{
+  const f=fixture(t,{readToken:tokens.readToken,checksToken:"ghs_456_"+"x-y.z_".repeat(150),mergeToken});
+  await f.run();
+  assert.equal((await f.revoke()).status,"revoked-at-observation");
 });

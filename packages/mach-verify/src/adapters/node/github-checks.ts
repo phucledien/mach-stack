@@ -20,7 +20,8 @@ export type GitHubCheckPublication = Readonly<{
 
 const MAX_RESPONSE = 2 * 1024 * 1024;
 function token(value: string): string {
-  if (typeof value !== "string" || !/^[A-Za-z0-9_]{16,512}(?![\s\S])/.test(value)) throw new Error("Invalid GitHub credential");
+  if (typeof value !== "string" || value.length < 16 || value.length > 8192 ||
+      !/^[A-Za-z0-9_.~+\/-]+={0,2}(?![\s\S])/.test(value)) throw new Error("Invalid GitHub credential");
   return value;
 }
 async function github(credential: string, endpoint: string, method: "GET" | "POST" | "PATCH" | "PUT" = "GET", body?: unknown): Promise<unknown> {

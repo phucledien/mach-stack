@@ -5,12 +5,14 @@ import { assertGitHubProtection, assertIndependentReviews, assertSameGitHubObser
   normalizeGitHubCheckPolicy, parseGitHubCommit, parseGitHubPull, parseGitHubRef,
   TRUSTED_CHECK_NAME, validatePublishedCheck, assertGitHubRepository, namedGitHubChecks,
   assertNoNamedGitHubStatuses, normalizeGitHubPublicationClaim, claimedGitHubCheck, assertRevokedGitHubCheck, normalizeDisposableMergePolicy, assertDisposableRepository,
-  assertDisposableMergeSettings, assertExclusiveMergeProtection, allGitHubChecks, assertDisposableChecks, parseSquashMergeResponse, assertMergedPull } from "../../domain/github-checks.ts";
-import type { GitHubCheckPolicy } from "../../domain/github-checks.ts";
-import { normalizeMergeTarget, validateMergeObservation } from "../../domain/merge-eligibility.ts";
-import type { MergeObservation, MergeTarget } from "../../domain/merge-eligibility.ts";
-import { consumeMergeEligibility, withGitHubCheckLock, recordGitHubPublicationClaim, readGitHubPublicationClaim, readConsumedMergeEligibility, recordDisposableMergeAttempt } from "./merge-eligibility.ts";
+  assertDisposableMergeSettings, assertExclusiveMergeProtection, allGitHubChecks, assertDisposableChecks, parseSquashMergeResponse, assertMergedPull, assertHeadBoundGitHubProtection, headBoundPublicationIntent,
+  normalizeHeadBoundPublicationIntent, headBoundCheckId, assertHeadBoundCheckState, headBoundInventory } from "../../domain/github-checks.ts";
+import type { GitHubCheckPolicy, HeadBoundPublicationIntent } from "../../domain/github-checks.ts";
+import { normalizeMergeTarget, validateMergeObservation, normalizeHeadBoundPolicy, HEAD_BOUND_CHECK_NAME, HEAD_BOUND_PROTOCOL } from "../../domain/merge-eligibility.ts";
+import type { MergeObservation, MergeTarget, HeadBoundPolicy } from "../../domain/merge-eligibility.ts";
+import { consumeMergeEligibility, withGitHubCheckLock, recordGitHubPublicationClaim, readGitHubPublicationClaim, readConsumedMergeEligibility, recordDisposableMergeAttempt, withHeadBoundLedger } from "./merge-eligibility.ts";
 import { verifyTrustedEvidence } from "./trusted-evidence.ts";
+import type { HeadBoundAuthority } from "./merge-eligibility.ts";
 
 export type GitHubTokens = Readonly<{ readToken: string; checksToken: string }>;
 export type CurrentEvidenceAuthority = Readonly<{ expected: unknown; publicKey: KeyObject }>;
@@ -292,5 +294,199 @@ export async function mergeGitHubDisposableCandidate(directory: string, targetIn
       throw new Error("Merged branch parent/tree mismatch; stop and reconcile");
     }
     return Object.freeze({ status: "merged-and-observed" as const, requestId: payload.requestId, checkId, commit, tree: result.tree });
+  });
+}
+
+
+// P4d2c.2: separate inactive provider adapter. Never called by the v1
+// operator or merge controller. Explicit authority invocation only.
+export type HeadBoundGitHubPublication=Readonly<{
+  version:2;protocol:typeof HEAD_BOUND_PROTOCOL;status:"head-published-at-observation";
+  checkId:number;head:string;requestId:string;contextDigest:string;
+}>;
+export type HeadBoundGitHubRevocation=Readonly<{
+  version:2;protocol:typeof HEAD_BOUND_PROTOCOL;status:"head-revoked-at-observation";
+  checkId:number;head:string;requestId:string;contextDigest:string;
+}>;
+const protectionDigest=(input:unknown)=>createHash("sha256").update(canonicalEvidenceJson(input),"utf8").digest("hex");
+
+async function observeHeadBoundGitHub(target:MergeTarget,policy:HeadBoundPolicy,credential:string){
+  const root=repoPath(target),pullPath=root+"/pulls/"+target.pullNumber;
+  const refPath=root+"/git/ref/heads/"+target.baseRef.split("/").map(encodeURIComponent).join("/");
+  const protectionPath=root+"/branches/"+encodeURIComponent(target.baseRef)+"/protection";
+  async function settings(){
+    await observeDisposableGitHubRepository(target,credential);
+    const rulesets=await github(credential,root+"/rulesets?includes_parents=true&per_page=100");
+    if(!Array.isArray(rulesets)||rulesets.length!==0)throw new Error("Rulesets outside HEAD-bound classic protection scope");
+    const raw=await github(credential,protectionPath);
+    assertHeadBoundGitHubProtection(raw,policy);
+    const digest=protectionDigest(raw);
+    if(digest!==policy.protectionDigest)throw new Error("HEAD-bound protection digest changed");
+    return digest;
+  }
+  const digest=await settings();
+  const pull=parseGitHubPull(await github(credential,pullPath),target);
+  const base=parseGitHubRef(await github(credential,refPath),target.baseRef);
+  const head=parseGitHubCommit(await github(credential,root+"/git/commits/"+pull.head),pull.head);
+  const merge=parseGitHubCommit(await github(credential,root+"/git/commits/"+pull.mergeCommit),pull.mergeCommit);
+  const reviewPolicy={appId:policy.verifierAppId,reviewerIds:policy.reviewerIds,minimumReviews:policy.minimumReviews};
+  assertIndependentReviews(await github(credential,pullPath+"/reviews?per_page=100"),pull,reviewPolicy);
+  assertSameGitHubObservation(pull,parseGitHubPull(await github(credential,pullPath),target));
+  if(base!==parseGitHubRef(await github(credential,refPath),target.baseRef))throw new Error("HEAD-bound base moved");
+  if(await settings()!==digest)throw new Error("HEAD-bound protection changed during observation");
+  return {observation:buildGitHubObservation(target,pull,base,head,merge),protectionDigest:digest};
+}
+async function verifyHeadBoundInventory(target:MergeTarget,policy:HeadBoundPolicy,intent:HeadBoundPublicationIntent,
+    currentMerge:string,history:readonly string[],tokens:GitHubTokens,phase:"unused"|"in_progress"|"success",checkId?:number):Promise<void>{
+  const ordinaryNames=new Set(policy.requiredChecks.map(c=>c.context));
+  let currentChecks:Record<string,unknown>[]=[];
+  let headChecks:Record<string,unknown>[]=[];
+  for(const revision of [intent.head,...history]){
+    const root=repoPath(target)+"/commits/"+revision;
+    const statuses=await github(tokens.readToken,root+"/statuses?per_page=100");
+    const checks=headBoundInventory(await github(tokens.checksToken,root+"/check-runs?filter=all&per_page=100"),statuses,revision);
+    // headBoundInventory verifies the bounded array and status shape.
+    if((statuses as Record<string,unknown>[]).some(s=>typeof s.context==="string"&&ordinaryNames.has(s.context)))
+      throw new Error("Conflicting HEAD-bound required commit status");
+    const named=checks.filter(c=>c.name===HEAD_BOUND_CHECK_NAME);
+    if(revision===intent.head){
+      headChecks=checks;
+      if(phase==="unused"){
+        if(named.length!==0)throw new Error("Existing HEAD-bound trusted check");
+      }else{
+        if(named.length!==1)throw new Error("Missing or ambiguous HEAD-bound check");
+        assertHeadBoundCheckState(named[0],intent,phase,checkId);
+      }
+    }else{
+      if(named.length!==0)throw new Error("Conflicting HEAD-bound check on synthetic history");
+      if(revision===currentMerge)currentChecks=checks;
+    }
+  }
+  // Require ordinary source-pinned CI success, not just trusted evidence.
+  for(const required of policy.requiredChecks){
+    if(required.context===HEAD_BOUND_CHECK_NAME)continue;
+    const all=[...headChecks,...currentChecks].filter(c=>c.name===required.context);
+    if(all.length===0||all.some(c=>{
+      const app=c.app;
+      return app===null||typeof app!=="object"||Array.isArray(app)||
+        (app as Record<string,unknown>).id!==required.appId||c.status!=="completed"||c.conclusion!=="success";
+    }))throw new Error("HEAD-bound required ordinary check not successful: "+required.context);
+  }
+}
+function headPublicationResult(intent:HeadBoundPublicationIntent,checkId:number):HeadBoundGitHubPublication{
+  return {version:2,protocol:HEAD_BOUND_PROTOCOL,status:"head-published-at-observation",checkId,
+    head:intent.head,requestId:intent.requestId,contextDigest:intent.contextDigest};
+}
+function headRevocationResult(intent:HeadBoundPublicationIntent,checkId:number):HeadBoundGitHubRevocation{
+  return {version:2,protocol:HEAD_BOUND_PROTOCOL,status:"head-revoked-at-observation",checkId,
+    head:intent.head,requestId:intent.requestId,contextDigest:intent.contextDigest};
+}
+function headCreatedRecord(intent:HeadBoundPublicationIntent,checkId:number){
+  return {version:2,protocol:HEAD_BOUND_PROTOCOL,checkId,intent};
+}
+
+/** Independent authority only. P4d2c.2 does not activate a repository,
+ * grant merge permission, change protection, or provide a merge endpoint. */
+export async function publishGitHubHeadBoundCheck(directory:string,targetInput:unknown,tokensInput:GitHubTokens,
+    evidence:unknown,loadCurrentAuthority:()=>Promise<HeadBoundAuthority>):Promise<HeadBoundGitHubPublication>{
+  const target=normalizeMergeTarget(targetInput);
+  const tokens={readToken:token(tokensInput.readToken),checksToken:token(tokensInput.checksToken)};
+  if(tokens.readToken===tokens.checksToken)throw new Error("Use separate GitHub read and check-write credentials");
+  const signed:unknown=JSON.parse(canonicalEvidenceJson(evidence));
+  return withHeadBoundLedger(directory,target,async session=>{
+    const initial=await loadCurrentAuthority(),policy=normalizeHeadBoundPolicy(initial.policy);
+    const load=async()=>{
+      const latest=await loadCurrentAuthority();
+      if(canonicalEvidenceJson(normalizeHeadBoundPolicy(latest.policy))!==canonicalEvidenceJson(policy))
+        throw new Error("HEAD-bound authority policy changed");
+      return latest;
+    };
+    const observe=(selected:MergeTarget)=>observeHeadBoundGitHub(selected,policy,tokens.readToken);
+    const claim=await session.consume(signed,load,observe);
+    const intent=headBoundPublicationIntent(claim,policy);
+    const root=repoPath(target)+"/check-runs";
+    async function refresh(phase:"unused"|"in_progress"|"success",id?:number){
+      const fresh=await session.revalidate(signed,load,observe);
+      assertSameGitHubObservation(claim,fresh.claim);
+      const history=session.history(claim,fresh.observed.mergeCommit);
+      await verifyHeadBoundInventory(target,policy,intent,fresh.observed.mergeCommit,history,tokens,phase,id);
+      if(id!==undefined)assertHeadBoundCheckState(await github(tokens.checksToken,root+"/"+id),intent,
+        phase==="unused"?"in_progress":phase,id);
+      const final=await session.revalidate(signed,load,observe);
+      assertSameGitHubObservation(claim,final.claim);
+      // A stable inventory window is required; regeneration between
+      // completed phases is permitted, never silently skip a new SHA.
+      session.history(claim,final.observed.mergeCommit);
+      assertSameGitHubObservation(fresh.observed,final.observed);
+      if(Date.now()>=intent.expiresAtMs||Date.now()<claim.consumedAtMs)
+        throw new Error("HEAD-bound publication expired or clock invalid");
+    }
+    await refresh("unused");
+    session.record(intent.head,"publication",intent);
+    const checkId=assertHeadBoundCheckState(await github(tokens.checksToken,root,"POST",{
+      name:HEAD_BOUND_CHECK_NAME,head_sha:intent.head,external_id:intent.externalId,status:"in_progress",
+    }),intent,"in_progress");
+    session.record(intent.head,"created",headCreatedRecord(intent,checkId));
+    await refresh("in_progress",checkId);
+    assertHeadBoundCheckState(await github(tokens.checksToken,root+"/"+checkId,"PATCH",{
+      status:"completed",conclusion:"success",
+      output:{title:"Mach HEAD-bound verification passed",summary:"Exact-context verification; request "+intent.requestId},
+    }),intent,"success",checkId);
+    await refresh("success",checkId);
+    const result=headPublicationResult(intent,checkId);
+    session.record(intent.head,"published",result);
+    return Object.freeze(result);
+  });
+}
+
+/** Deny the exact claimed HEAD check even after request expiry or rotation.
+ * No arbitrary check ID, no success publication, no merge. A lost response
+ * may be reconciled by reads, but no automatic or blind repeated PATCH. */
+export async function revokeGitHubHeadBoundCheck(directory:string,targetInput:unknown,head:string,
+    tokensInput:GitHubTokens):Promise<HeadBoundGitHubRevocation>{
+  const target=normalizeMergeTarget(targetInput);
+  const tokens={readToken:token(tokensInput.readToken),checksToken:token(tokensInput.checksToken)};
+  if(tokens.readToken===tokens.checksToken)throw new Error("Use separate GitHub read and check-write credentials");
+  return withHeadBoundLedger(directory,target,async session=>{
+    const intent=normalizeHeadBoundPublicationIntent(session.read(head,"publication"),target,head);
+    session.assertClaimForRevocation(head,intent.requestId,intent.contextDigest,intent.expiresAtMs,intent.externalId);
+    assertGitHubRepository(await github(tokens.readToken,repoPath(target)),target);
+    const root=repoPath(target)+"/check-runs";
+    async function exact(){
+      const all=allGitHubChecks(await github(tokens.checksToken,repoPath(target)+"/commits/"+head+"/check-runs?filter=all&per_page=100"),head);
+      const named=all.filter(c=>c.name===HEAD_BOUND_CHECK_NAME);
+      if(named.length!==1)throw new Error("Missing or ambiguous claimed HEAD-bound check");
+      return {id:headBoundCheckId(named[0],intent),check:named[0]};
+    }
+    const found=await exact(),id=found.id;
+    if(session.has(head,"created")&&canonicalEvidenceJson(session.read(head,"created"))!==
+        canonicalEvidenceJson(headCreatedRecord(intent,id)))throw new Error("HEAD-bound created record mismatch");
+    if(session.has(head,"published")&&canonicalEvidenceJson(session.read(head,"published"))!==
+        canonicalEvidenceJson(headPublicationResult(intent,id)))throw new Error("HEAD-bound published record mismatch");
+    const marker={version:2,protocol:HEAD_BOUND_PROTOCOL,checkId:id,intent};
+    const result=headRevocationResult(intent,id);
+    const current=await github(tokens.checksToken,root+"/"+id);
+    if(headBoundCheckId(current,intent)!==id)throw new Error("HEAD-bound check ID changed");
+    const existing=session.has(head,"revocation");
+    if(existing&&canonicalEvidenceJson(session.read(head,"revocation"))!==canonicalEvidenceJson(marker))
+      throw new Error("HEAD-bound revocation marker mismatch");
+    if(session.has(head,"revoked")&&(!existing||canonicalEvidenceJson(session.read(head,"revoked"))!==canonicalEvidenceJson(result)))
+      throw new Error("HEAD-bound revocation proof mismatch");
+    const failure=(value:unknown)=>{
+      try{assertHeadBoundCheckState(value,intent,"failure",id);return true;}catch{return false;}
+    };
+    if(!existing)session.record(head,"revocation",marker);
+    if(!failure(current)){
+      if(existing)throw new Error("HEAD-bound revocation uncertain; do not retry provider write");
+      assertHeadBoundCheckState(await github(tokens.checksToken,root+"/"+id,"PATCH",{
+        status:"completed",conclusion:"failure",
+        output:{title:"Mach HEAD-bound verification revoked",summary:"Authority revoked this exact claim."},
+      }),intent,"failure",id);
+    }
+    assertHeadBoundCheckState(await github(tokens.checksToken,root+"/"+id),intent,"failure",id);
+    const final=await exact();
+    assertHeadBoundCheckState(final.check,intent,"failure",id);
+    if(!session.has(head,"revoked"))session.record(head,"revoked",result);
+    return Object.freeze(result);
   });
 }

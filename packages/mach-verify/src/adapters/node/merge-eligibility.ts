@@ -8,7 +8,7 @@ import { assertMergeContext, assertMergeRegistration, MAX_MERGE_TTL_MS, normaliz
   normalizeMergeTarget, validateMergeObservation } from "../../domain/merge-eligibility.ts";
 import type { MergeObservation, MergeRegistration, MergeTarget } from "../../domain/merge-eligibility.ts";
 import { verifyTrustedEvidence } from "./trusted-evidence.ts";
-import { HEAD_BOUND_PROTOCOL, normalizeHeadBoundPolicy, createHeadBoundRegistration, assertHeadBoundRegistration,
+import { HEAD_BOUND_PROTOCOL, HEAD_BOUND_DOMAIN, normalizeHeadBoundPolicy, createHeadBoundRegistration, assertHeadBoundRegistration,
   validateHeadBoundObservation, createHeadBoundClaim, assertHeadBoundClaim } from "../../domain/merge-eligibility.ts";
 import type { HeadBoundPolicy, HeadBoundRegistration, HeadBoundClaim } from "../../domain/merge-eligibility.ts";
 
@@ -295,6 +295,7 @@ type HeadLedgerSession=Readonly<{
   record:(head:string,kind:PublicationRecordKind,value:unknown)=>void;
   read:(head:string,kind:PublicationRecordKind)=>unknown;
   has:(head:string,kind:PublicationRecordKind)=>boolean;
+  assertClaimForRevocation:(head:string,requestId:string,contextDigest:string,expiresAtMs:number,externalId:string)=>void;
 }>;
 export async function withHeadBoundLedger<T>(directory:string,target:MergeTarget,
     action:(session:HeadLedgerSession)=>Promise<T>):Promise<T>{
@@ -360,6 +361,32 @@ export async function withHeadBoundLedger<T>(directory:string,target:MergeTarget
           }
         }
         return Object.freeze(revisions.sort());
+      },
+      assertClaimForRevocation(head,requestId,contextDigest,expiresAtMs,externalId){
+        ensure();
+        // Revocation is a denial operation and must remain possible after
+        // expiry/key rotation. No fresh evidence is required to revoke.
+        // Still require the exact durable claim, consumption and reservation.
+        const registration=readRegistration(headRequestFile(root,requestId,"registered"));
+        if(registration===null||typeof registration!=="object"||Array.isArray(registration))
+          throw new Error("Invalid HEAD-bound revocation registration");
+        const reg=registration as Record<string,unknown>;
+        const {contextDigest:storedDigest,...fields}=reg;
+        if(reg.version!==2||reg.protocol!==HEAD_BOUND_PROTOCOL||
+          canonicalEvidenceJson(reg.target)!==canonicalEvidenceJson(target)||reg.head!==head||
+          reg.requestId!==requestId||reg.expiresAtMs!==expiresAtMs||storedDigest!==contextDigest||
+          sha(HEAD_BOUND_DOMAIN+canonicalEvidenceJson(fields))!==contextDigest)
+          throw new Error("HEAD-bound revocation registration mismatch");
+        const claim=readRegistration(headClaimFile(root,target,head,"claim"));
+        if(claim===null||typeof claim!=="object"||Array.isArray(claim))
+          throw new Error("Invalid HEAD-bound revocation claim");
+        const c=claim as Record<string,unknown>;
+        if(c.version!==2||c.protocol!==HEAD_BOUND_PROTOCOL||c.status!=="head-claimed-at-observation"||
+          c.externalId!==externalId||canonicalEvidenceJson(c.registration)!==canonicalEvidenceJson(registration)||
+          canonicalEvidenceJson(readRegistration(headRequestFile(root,requestId,"consumed")))!==canonicalEvidenceJson(claim)||
+          canonicalEvidenceJson(readRegistration(headClaimFile(root,target,head,"reserved")))!==
+            canonicalEvidenceJson({version:2,protocol:HEAD_BOUND_PROTOCOL,target,head,requestId,contextDigest}))
+          throw new Error("HEAD-bound revocation claim mismatch");
       },
       record(head,kind,value){ensure();writeOnce(root,file(head,kind),value);},
       read(head,kind){ensure();return readRegistration(file(head,kind));},

@@ -28,3 +28,7 @@ export type { GitHubCheckPolicy, DisposableMergePolicy } from "./domain/github-c
 export { registerHeadBoundRequest, consumeHeadBoundAuthorization, revalidateHeadBoundAuthorization } from "./adapters/node/merge-eligibility.ts";
 export type { HeadBoundAuthority, HeadBoundRegistrationResult } from "./adapters/node/merge-eligibility.ts";
 export type { HeadBoundPolicy, HeadBoundRegistration, HeadBoundClaim } from "./domain/merge-eligibility.ts";
+
+// Inactive v2 publication/revocation; no production activation or merge.
+export { publishGitHubHeadBoundCheck, revokeGitHubHeadBoundCheck } from "./adapters/node/github-checks.ts";
+export type { HeadBoundGitHubPublication, HeadBoundGitHubRevocation } from "./adapters/node/github-checks.ts";

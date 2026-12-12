@@ -185,15 +185,20 @@ export async function publishGitHubTrustedCheck(directory: string, targetInput: 
  * an authority operation, not proof that GitHub will block a merge.
  */
 export async function revokeGitHubTrustedCheck(directory: string, targetInput: unknown, mergeCommit: string,
-    tokens: GitHubTokens): Promise<Readonly<{ status: "revoked-at-observation"; checkId: number; mergeCommit: string }>> {
+    tokens: GitHubTokens, expected?: Readonly<{checkId:number; appId:number; head:string; externalId:string}>): Promise<Readonly<{ status: "revoked-at-observation"; checkId: number; mergeCommit: string }>> {
   const target = normalizeMergeTarget(targetInput);
   const readToken = token(tokens.readToken), checksToken = token(tokens.checksToken);
   if (readToken === checksToken) throw new Error("Use separate GitHub read and check-write credentials");
   return withGitHubCheckLock(directory, target.repositoryId, async () => {
     const claim = normalizeGitHubPublicationClaim(readGitHubPublicationClaim(directory, target.repositoryId, mergeCommit), target, mergeCommit);
+    if(expected!==undefined && (claim.appId!==expected.appId || claim.head!==expected.head ||
+        claim.externalId!==expected.externalId || !Number.isSafeInteger(expected.checkId) || expected.checkId<=0)){
+      throw new Error("Reconciliation expectation does not match durable claim");
+    }
     assertGitHubRepository(await github(readToken, repoPath(target)), target);
     const checks = await checkInventory(target, mergeCommit, readToken, checksToken);
     const checkId = claimedGitHubCheck(checks, claim);
+    if(expected!==undefined && checkId!==expected.checkId) throw new Error("Reconciliation check ID differs from expectation");
     const path = repoPath(target) + "/check-runs/" + checkId;
     const current = await github(checksToken, path);
     if (claimedGitHubCheck([current as Record<string, unknown>], claim) !== checkId) throw new Error("Claimed check changed");

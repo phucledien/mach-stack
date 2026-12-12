@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import type { KeyObject } from "node:crypto";
-import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFileSync, readdirSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { canonicalEvidenceJson, prepareTrustedEvidence } from "../../domain/trusted-evidence.ts";
 import type { TrustedEvidencePayload } from "../../domain/trusted-evidence.ts";
@@ -8,6 +8,9 @@ import { assertMergeContext, assertMergeRegistration, MAX_MERGE_TTL_MS, normaliz
   normalizeMergeTarget, validateMergeObservation } from "../../domain/merge-eligibility.ts";
 import type { MergeObservation, MergeRegistration, MergeTarget } from "../../domain/merge-eligibility.ts";
 import { verifyTrustedEvidence } from "./trusted-evidence.ts";
+import { HEAD_BOUND_PROTOCOL, normalizeHeadBoundPolicy, createHeadBoundRegistration, assertHeadBoundRegistration,
+  validateHeadBoundObservation, createHeadBoundClaim, assertHeadBoundClaim } from "../../domain/merge-eligibility.ts";
+import type { HeadBoundPolicy, HeadBoundRegistration, HeadBoundClaim } from "../../domain/merge-eligibility.ts";
 
 export type MergeObserver = (target: MergeTarget) => Promise<unknown>;
 export type MergeEligibility = Readonly<{
@@ -173,4 +176,123 @@ export function recordDisposableMergeAttempt(directory: string, repositoryId: nu
   const root = ledgerRoot(directory);
   if (!Number.isSafeInteger(repositoryId) || repositoryId <= 0) throw new Error("Invalid repository ID");
   writeOnce(root, path.join(root, "github-" + repositoryId + ".disposable-merge-attempt.json"), attempt);
+}
+
+
+// P4d2c.1. These APIs are offline contract/ledger primitives, not a
+// provider authorization endpoint. Use a fresh, independent v2 ledger.
+export type HeadBoundAuthority = Readonly<{expected:unknown; publicKey:KeyObject; policy:unknown}>;
+export type HeadBoundRegistrationResult = Readonly<{
+  registration:HeadBoundRegistration; expected:unknown;
+}>;
+function headLedgerMarker(target:MergeTarget){
+  return {version:2,protocol:HEAD_BOUND_PROTOCOL,repository:target.repository,repositoryId:target.repositoryId};
+}
+function assertHeadLedger(root:string,target:MergeTarget,initialize:boolean):void{
+  const marker="head-v2.authority.json",lock="github-"+target.repositoryId+".lock";
+  const names=readdirSync(root);
+  if(names.length>4096)throw new Error("HEAD-bound ledger inventory exceeds bound");
+  if(initialize && names.length===1 && names[0]===lock)
+    writeOnce(root,path.join(root,marker),headLedgerMarker(target));
+  const files=readdirSync(root);
+  const claimName=new RegExp("^github-"+target.repositoryId+"-[0-9a-f]{40}\\.head-v2\\.(reserved|claim)\\.json$");
+  if(!files.includes(marker)||files.some(name=>name!==marker&&name!==lock&&
+      !/^head-v2\.[0-9a-f]{64}\.(registered|consumed)\.json$/.test(name)&&!claimName.test(name))||
+      canonicalEvidenceJson(readRegistration(path.join(root,marker)))!==canonicalEvidenceJson(headLedgerMarker(target))){
+    throw new Error("Expected fresh repository-scoped HEAD-bound v2 ledger; legacy or unrelated state");
+  }
+}
+function headRequestFile(root:string,requestId:string,suffix:"registered"|"consumed"):string{
+  if(!/^[0-9a-f]{64}(?![\s\S])/.test(requestId))throw new Error("Invalid HEAD-bound request challenge");
+  return path.join(root,"head-v2."+requestId+"."+suffix+".json");
+}
+function headClaimFile(root:string,target:MergeTarget,head:string,suffix:"reserved"|"claim"):string{
+  if(!/^[0-9a-f]{40}(?![\s\S])/.test(head))throw new Error("Invalid HEAD-bound revision");
+  return path.join(root,"github-"+target.repositoryId+"-"+head+".head-v2."+suffix+".json");
+}
+function headReservation(registration:HeadBoundRegistration){
+  return {version:2,protocol:HEAD_BOUND_PROTOCOL,target:registration.target,head:registration.head,
+    requestId:registration.requestId,contextDigest:registration.contextDigest};
+}
+function readHeadRegistration(root:string,target:MergeTarget,payload:TrustedEvidencePayload,
+    policy:HeadBoundPolicy):HeadBoundRegistration{
+  const registration=assertHeadBoundRegistration(readRegistration(headRequestFile(root,payload.requestId,"registered")),
+    target,payload,policy,Date.now(),sha);
+  if(canonicalEvidenceJson(readRegistration(headClaimFile(root,target,payload.head,"reserved")))!==
+      canonicalEvidenceJson(headReservation(registration)))throw new Error("HEAD-bound reservation mismatch");
+  return registration;
+}
+/** The authority supplies P4c expected context WITHOUT requestId.
+ * Generate a fresh random request internally, before verification. Burn
+ * HEAD on registration (even if later verification fails). No legacy
+ * request/evidence conversion, no provider calls. */
+export async function registerHeadBoundRequest(directory:string,targetInput:unknown,expectedTemplate:unknown,
+    policyInput:unknown,publicKey:KeyObject,ttlMs:number):Promise<HeadBoundRegistrationResult>{
+  const root=ledgerRoot(directory),target=normalizeMergeTarget(targetInput);
+  const policy=normalizeHeadBoundPolicy(policyInput);
+  const template:unknown=JSON.parse(canonicalEvidenceJson(expectedTemplate));
+  if(template===null||typeof template!=="object"||Array.isArray(template)||Object.hasOwn(template,"requestId"))
+    throw new Error("HEAD-bound registration requires a fresh authority template without requestId");
+  const expected={...template,requestId:randomBytes(32).toString("hex")};
+  const {payload}=prepareTrustedEvidence(expected,sha,keyIdentity(publicKey));
+  assertMergeContext(target,payload);
+  if(!Number.isSafeInteger(ttlMs)||ttlMs<=0||ttlMs>MAX_MERGE_TTL_MS)throw new Error("Invalid HEAD-bound request lifetime");
+  return withGitHubCheckLock(root,target.repositoryId,async()=>{
+    assertHeadLedger(root,target,true);
+    const now=Date.now();
+    const registration=createHeadBoundRegistration(target,payload,policy,now,now+ttlMs,sha);
+    // Reserve before registering; any partial crash burns the HEAD.
+    writeOnce(root,headClaimFile(root,target,payload.head,"reserved"),headReservation(registration));
+    writeOnce(root,headRequestFile(root,payload.requestId,"registered"),registration);
+    return Object.freeze({registration,expected});
+  });
+}
+async function observeHeadAuthority(root:string,target:MergeTarget,signed:unknown,
+    load:()=>Promise<HeadBoundAuthority>,observe:MergeObserver){
+  const initial=await load();
+  const policy=normalizeHeadBoundPolicy(initial.policy);
+  const payload=verifyTrustedEvidence(initial.expected,signed,initial.publicKey);
+  const registration=readHeadRegistration(root,target,payload,policy);
+  const observed=validateHeadBoundObservation(await observe(target),target,payload,policy);
+  const latest=await load();
+  const latestPolicy=normalizeHeadBoundPolicy(latest.policy);
+  const latestPayload=verifyTrustedEvidence(latest.expected,signed,latest.publicKey);
+  const current=readHeadRegistration(root,target,latestPayload,latestPolicy);
+  if(canonicalEvidenceJson(current)!==canonicalEvidenceJson(registration))
+    throw new Error("HEAD-bound authority changed during observation");
+  return {registration,payload,observed};
+}
+/** Verify P4c signature, current authority, freshness and exact trusted
+ * observation, then consume and claim once. Result is NOT merge permission.
+ * No provider check is created or updated in this slice. */
+export async function consumeHeadBoundAuthorization(directory:string,targetInput:unknown,evidence:unknown,
+    load:()=>Promise<HeadBoundAuthority>,observe:MergeObserver):Promise<HeadBoundClaim>{
+  const root=ledgerRoot(directory),target=normalizeMergeTarget(targetInput);
+  const signed:unknown=JSON.parse(canonicalEvidenceJson(evidence));
+  return withGitHubCheckLock(root,target.repositoryId,async()=>{
+    assertHeadLedger(root,target,false);
+    const {registration,payload,observed}=await observeHeadAuthority(root,target,signed,load,observe);
+    const claim=createHeadBoundClaim(registration,observed,Date.now());
+    writeOnce(root,headRequestFile(root,payload.requestId,"consumed"),claim);
+    writeOnce(root,headClaimFile(root,target,payload.head,"claim"),claim);
+    return claim;
+  });
+}
+/** Revalidate the durable claim against a fresh independent observation.
+ * Only synthetic SHA may differ; both observations independently match
+ * the exact registered base/HEAD/tree and ordered parents. Read-only
+ * except the temporary repository lock. No publication or merge. */
+export async function revalidateHeadBoundAuthorization(directory:string,targetInput:unknown,evidence:unknown,
+    load:()=>Promise<HeadBoundAuthority>,observe:MergeObserver):Promise<Readonly<{claim:HeadBoundClaim;observed:MergeObservation}>>{
+  const root=ledgerRoot(directory),target=normalizeMergeTarget(targetInput);
+  const signed:unknown=JSON.parse(canonicalEvidenceJson(evidence));
+  return withGitHubCheckLock(root,target.repositoryId,async()=>{
+    assertHeadLedger(root,target,false);
+    const {registration,payload,observed}=await observeHeadAuthority(root,target,signed,load,observe);
+    const claim=assertHeadBoundClaim(readRegistration(headClaimFile(root,target,payload.head,"claim")),
+      registration,payload,Date.now());
+    const consumed=readRegistration(headRequestFile(root,payload.requestId,"consumed"));
+    if(canonicalEvidenceJson(consumed)!==canonicalEvidenceJson(claim))throw new Error("HEAD-bound consumption mismatch");
+    return Object.freeze({claim,observed});
+  });
 }

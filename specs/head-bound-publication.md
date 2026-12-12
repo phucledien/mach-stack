@@ -1,10 +1,10 @@
 # HEAD-bound GitHub publication and revocation — P4d2c.2
 
-Status: candidate, CI pending. VERIFY-016d implementation slice, not
+Status: verified and merged (PR #69); see ROADMAP.md. VERIFY-016d implementation slice, not
 live enforcement. Approved [ADR 0012](../docs/adr/0012-head-bound-provider-signal.md)
 and [P4d2c.1](head-bound-authorization.md). No modification of the active
 v1 check name, v1 publication/revocation/merge behavior, operator CLI,
-credentials, gates or repository protection. No v2 merge endpoint.
+credentials, gates or repository protection. P4d2c.2 itself adds no merge endpoint; see [P4d2c.3](head-bound-merge.md) for the separate inactive controller.
 
 ## Explicit native API
 

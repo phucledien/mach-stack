@@ -124,7 +124,7 @@ the independent registration API, before P4c execution. Use a fresh
 repository-scoped v2 ledger, not the spent v1 experiment ledger. Preserve
 P4c signature format; the fresh challenge binds it to the new independently
 registered context, and the v2 registration/claim digest is domain separated.
-P4d2c.1 is verified and merged (PR #68). [P4d2c.2](../../specs/head-bound-publication.md) adds inactive provider publication and revocation primitives; P4d2c.3–.5 still implement the controller, adversarial fixtures and fresh live proof separately. Design approval does not authorize activation.
+P4d2c.1 is verified and merged (PR #68). [P4d2c.2](../../specs/head-bound-publication.md) is verified and merged (PR #69). [P4d2c.3](../../specs/head-bound-merge.md) adds an explicit inactive disposable controller, a repository-wide spent marker, and strict postconditions. P4d2c.4–.5 still require adversarial fixtures and fresh live proof. External configuration and key changes must be frozen by the independent operator; the local lock is not a distributed authority CAS. Design approval does not authorize activation.
 
 ## Acceptance before activation
 

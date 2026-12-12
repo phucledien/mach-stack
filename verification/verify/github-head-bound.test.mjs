@@ -5,7 +5,7 @@ import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { registerHeadBoundRequest, revalidateHeadBoundAuthorization,
-  publishGitHubHeadBoundCheck, revokeGitHubHeadBoundCheck } from "../../packages/mach-verify/src/wiring.ts";
+  publishGitHubHeadBoundCheck, revokeGitHubHeadBoundCheck, mergeGitHubHeadBoundCandidate } from "../../packages/mach-verify/src/wiring.ts";
 import { canonicalEvidenceJson, EVIDENCE_DOMAIN, prepareTrustedEvidence } from "../../packages/mach-verify/src/domain/trusted-evidence.ts";
 import { HEAD_BOUND_CHECK_NAME, normalizeHeadBoundPolicy } from "../../packages/mach-verify/src/domain/merge-eligibility.ts";
 import { assertHeadBoundGitHubProtection } from "../../packages/mach-verify/src/domain/github-checks.ts";
@@ -16,6 +16,8 @@ const base="a".repeat(40),head="b".repeat(40),tree="c".repeat(40),merge="d".repe
 const target={repository:"acme/app",repositoryId:123,pullNumber:42,baseRef:"main"};
 const tokens={readToken:"read_credential_fixture_123",checksToken:"checks_credential_fixture_456"};
 const name=HEAD_BOUND_CHECK_NAME;
+const mergeToken="merger_credential_fixture_567",mergedSha="9".repeat(40);
+const mergeTokens={...tokens,mergeToken};
 const protection=()=>({
   required_status_checks:{strict:true,contexts:["verify",name],checks:[{context:"verify",app_id:15368},{context:name,app_id:456}]},
   restrictions:{users:[],teams:[],apps:[{id:567}]},block_creations:{enabled:true},lock_branch:{enabled:false},
@@ -44,7 +46,7 @@ async function fixture(t,ttl=120000){
   const data={protection:protection(),base,merge,mergeTree:tree,mergeParents:[base,head],reviews:[review],
     rulesets:[],checks:new Map([[head,[ordinary()]]]),statuses:new Map(),appId:456,
     failCreate:false,lostCreate:false,lostSuccess:false,failRevoke:false,lostRevoke:false,afterCreate:undefined,
-    afterSuccess:undefined,afterInventory:undefined,settings:{data:{repository:{databaseId:123,nameWithOwner:"acme/app",
+    afterSuccess:undefined,afterInventory:undefined,mergeStatus:200,lostMerge:false,merged:false,mergedTree:tree,mergedParents:[base],mergedTip:mergedSha,mergedHead:head,afterMerge:undefined,settings:{data:{repository:{databaseId:123,nameWithOwner:"acme/app",
       autoMergeAllowed:false,squashMergeAllowed:true}}}};
   const policy=policyFor(data.protection);
   const {expected,registration}=await registerHeadBoundRequest(root,target,{version:1,project:target.repository,
@@ -80,10 +82,11 @@ async function fixture(t,ttl=120000){
         return result(data.rulesets);
       }
       if(route==="/branches/main/protection")return result(data.protection);
-      if(route==="/pulls/42")return result({number:42,state:"open",draft:false,merged:false,mergeable:true,
+      if(route==="/pulls/42")return result(data.merged?{number:42,state:"closed",merged:true,base:{ref:"main",repo},head:{sha:data.mergedHead,repo},merge_commit_sha:mergedSha}:{number:42,state:"open",draft:false,merged:false,mergeable:true,
         user:{id:999},base:{sha:data.base,ref:"main",repo},head:{sha:head,repo},merge_commit_sha:data.merge});
       if(route==="/pulls/42/reviews")return result(data.reviews);
-      if(route==="/git/ref/heads/main")return result({ref:"refs/heads/main",object:{type:"commit",sha:data.base}});
+      if(route==="/git/ref/heads/main")return result({ref:"refs/heads/main",object:{type:"commit",sha:data.merged?data.mergedTip:data.base}});
+      if(route==="/git/commits/"+mergedSha)return result({sha:mergedSha,tree:{sha:data.mergedTree},parents:data.mergedParents.map(sha=>({sha}))});
       if(route==="/git/commits/"+head)return result({sha:head,tree:{sha:tree},parents:[{sha:base}]});
       if(route==="/git/commits/"+data.merge)return result({sha:data.merge,tree:{sha:data.mergeTree},parents:data.mergeParents.map(sha=>({sha}))});
       if(route==="/check-runs/1234")return result(created);
@@ -97,9 +100,19 @@ async function fixture(t,ttl=120000){
         return result({total_count:checks.length,check_runs:checks});
       }
     }else{
-      // No merge or other provider mutations can be made by this adapter.
-      assert.equal(options.headers.Authorization,"Bearer "+tokens.checksToken);
+      // Only the separate merger token may invoke the single merge endpoint.
+      assert.equal(options.headers.Authorization,"Bearer "+(method==="PUT"?mergeToken:tokens.checksToken));
       const body=JSON.parse(options.body);mutations.push({method,route,body});
+      if(method==="PUT"&&route==="/pulls/42/merge"){
+        assert.deepEqual(body,{sha:head,merge_method:"squash"});
+        const attempt=JSON.parse(readFileSync(join(root,"github-123.head-v2.merge-attempt.json"),"utf8"));
+        assert.equal(attempt.head,head);assert.equal(attempt.checkId,1234);
+        assert.equal(attempt.requestId,registration.requestId);
+        if(data.mergeStatus!==200)return result({message:"merge rejected"},data.mergeStatus);
+        data.merged=true;data.afterMerge?.();
+        if(data.lostMerge)throw new TypeError("lost response",{cause:{code:"ECONNRESET"}});
+        return result({merged:true,sha:mergedSha});
+      }
       if(method==="POST"&&route==="/check-runs"){
         assert.equal(body.head_sha,head);assert.equal(body.name,name);assert.equal(body.status,"in_progress");
         if(data.failCreate)return result({},503);
@@ -122,7 +135,10 @@ async function fixture(t,ttl=120000){
   const publish=(selected=target,creds=tokens,evidence=signed)=>publishGitHubHeadBoundCheck(root,selected,creds,evidence,async()=>authority);
   const revoke=(selected=target,revision=head)=>revokeGitHubHeadBoundCheck(root,selected,revision,tokens);
   const file=kind=>join(root,"github-123-"+head+".head-v2."+kind+".json");
-  return {root,data,keys,expected,registration,signed,policy,publish,revoke,file,mutations,calls,
+  const mergeCandidate=(options={})=>mergeGitHubHeadBoundCandidate(root,options.target??target,
+    options.mode??"disposable-head-v2",options.tokens??mergeTokens,options.evidence??signed,async()=>authority);
+  const attemptFile=join(root,"github-123.head-v2.merge-attempt.json"),mergedFile=join(root,"github-123.head-v2.merged.json");
+  return {root,data,keys,expected,registration,signed,policy,publish,revoke,file,mutations,calls,mergeCandidate,attemptFile,mergedFile,
     changeAuthority:value=>{authority=value;},getCheck:()=>created,changeCheck:patch=>{created={...created,...patch};},
     revalidate:()=>revalidateHeadBoundAuthorization(root,target,signed,async()=>authority,async()=>({
       protectionDigest:policy.protectionDigest,observation:{target,headRepositoryId:123,state:"open",draft:false,
@@ -257,4 +273,137 @@ linuxTest("v2 repository lock spans provider creation and blocks concurrent publ
   const running=f.publish();await started;
   try{await assert.rejects(f.publish(),/EEXIST/);await assert.rejects(f.revoke(),/EEXIST/);}finally{release();}
   assert.equal((await running).status,"head-published-at-observation");
+});
+
+
+const putCount=f=>f.mutations.filter(m=>m.method==="PUT").length;
+linuxTest("v2 controller requires exact publication and observes actual squash parent/tree/tip",async t=>{
+  const f=await fixture(t);
+  await assert.rejects(f.mergeCandidate());assert.equal(putCount(f),0);
+  await f.publish();
+  f.data.merge=regenerated;
+  const result=await f.mergeCandidate();
+  assert.deepEqual(result,{version:2,protocol:"head-bound-v2",status:"head-merged-and-observed",target,
+    requestId:f.registration.requestId,contextDigest:f.registration.contextDigest,checkId:1234,
+    base,head,commit:mergedSha,tree});
+  assert.deepEqual(JSON.parse(readFileSync(f.mergedFile,"utf8")),result);
+  const attempt=JSON.parse(readFileSync(f.attemptFile,"utf8"));
+  assert.equal(attempt.mergeCommit,regenerated);
+  assert.equal(attempt.tree,tree);
+  assert.equal(putCount(f),1);
+  await assert.rejects(f.mergeCandidate(),/attempt spent/);
+  assert.equal(putCount(f),1);
+});
+linuxTest("v2 controller requires explicit disposable mode and three distinct credentials before any provider call",async t=>{
+  const f=await fixture(t);
+  await assert.rejects(f.mergeCandidate({mode:"production"}),/disposable/);
+  await assert.rejects(f.mergeCandidate({tokens:{...tokens,mergeToken:tokens.checksToken}}),/separate/);
+  assert.equal(f.calls.length,0);
+});
+for(const [description,mutate] of [
+  ["changed base",f=>{f.data.base=regenerated;}],
+  ["changed merge tree",f=>{f.data.mergeTree=regenerated;}],
+  ["wrong ordered parents",f=>{f.data.mergeParents=[head,base];}],
+  ["withdrawn review",f=>{f.data.reviews=[];}],
+  ["unsafe writer restriction",f=>{f.data.protection.restrictions.users.push({id:1});}],
+  ["missing ordinary check",f=>{f.data.checks.set(head,[]);}],
+  ["neutral ordinary check",f=>{f.data.checks.set(head,[ordinary(head,"neutral")]);}],
+  ["wrong App",f=>{f.changeCheck({app:{id:999}});}],
+  ["nonpassing trusted check",f=>{f.changeCheck({conclusion:"neutral"});}],
+  ["duplicate trusted check",f=>{f.data.checks.set(head,[ordinary(),foreign(head)]);}],
+  ["historical synthetic conflict",f=>{f.data.merge=regenerated;f.data.checks.set(merge,[foreign(merge)]);}],
+  ["legacy status",f=>{f.data.statuses.set(head,[{context:name,state:"success"}]);}],
+  ["changed current authority",f=>{f.changeAuthority({expected:f.expected,publicKey:f.keys.publicKey,
+    policy:{...f.policy,mergerAppId:999}});}],
+  ["corrupt published record",f=>{writeFileSync(f.file("published"),"{}\n");}],
+  ["corrupt created record",f=>{writeFileSync(f.file("created"),"{}\n");}],
+  ["corrupt publication intent",f=>{writeFileSync(f.file("publication"),"{}\n");}],
+]){
+  linuxTest("v2 controller refuses "+description+" without protected mutation",async t=>{
+    const f=await fixture(t);await f.publish();mutate(f);
+    await assert.rejects(f.mergeCandidate());assert.equal(putCount(f),0);
+  });
+}
+linuxTest("v2 lost publication success response is not merge authority",async t=>{
+  const f=await fixture(t);f.data.lostSuccess=true;
+  await assert.rejects(f.publish(),/HTTP 503/);
+  assert.equal(f.getCheck().conclusion,"success");
+  await assert.rejects(f.mergeCandidate());assert.equal(putCount(f),0);
+});
+linuxTest("v2 expired or revoked claim cannot merge even if provider check still succeeds",async t=>{
+  let now=Date.now();t.mock.method(Date,"now",()=>now);
+  const f=await fixture(t,1000);await f.publish();now+=1001;
+  await assert.rejects(f.mergeCandidate(),/expired/);assert.equal(putCount(f),0);
+  await f.revoke();
+  f.changeCheck({conclusion:"success"}); // stale provider success is not authority
+  await assert.rejects(f.mergeCandidate());assert.equal(putCount(f),0);
+});
+linuxTest("v2 unexpired but revoked/uncertain claim cannot merge",async t=>{
+  const f=await fixture(t);await f.publish();f.data.failRevoke=true;
+  await assert.rejects(f.revoke(),/HTTP 503/);
+  assert.equal(f.getCheck().conclusion,"success");
+  await assert.rejects(f.mergeCandidate(),/revoked/);assert.equal(putCount(f),0);
+});
+linuxTest("v2 second preflight failure burns attempt even before sending merge PUT",async t=>{
+  const f=await fixture(t);await f.publish();
+  const fetchBefore=globalThis.fetch;
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    if(readdirSync(f.root).includes("github-123.head-v2.merge-attempt.json"))f.data.reviews=[];
+    return fetchBefore(url,options);
+  });
+  await assert.rejects(f.mergeCandidate());assert.equal(putCount(f),0);
+  assert.ok(readdirSync(f.root).includes("github-123.head-v2.merge-attempt.json"));
+  await assert.rejects(f.mergeCandidate(),/attempt spent/);
+});
+linuxTest("v2 provider rejection permanently blocks merge and new registration on that ledger",async t=>{
+  const f=await fixture(t);await f.publish();f.data.mergeStatus=405;
+  await assert.rejects(f.mergeCandidate(),/HTTP 405/);
+  assert.equal(putCount(f),1);assert.equal(f.data.merged,false);
+  assert.ok(!readdirSync(f.root).includes("github-123.head-v2.merged.json"));
+  const {requestId:unused,...template}=f.expected;
+  await assert.rejects(registerHeadBoundRequest(f.root,{...target,pullNumber:43},
+    {...template,head:"8".repeat(40)},f.policy,f.keys.publicKey,1000),/attempt spent/);
+  await assert.rejects(f.publish(),/attempt spent/);
+  f.data.mergeStatus=200;await assert.rejects(f.mergeCandidate(),/attempt spent/);
+  assert.equal(putCount(f),1);
+  assert.equal((await f.revoke()).status,"head-revoked-at-observation");
+});
+linuxTest("v2 lost merge response is not retried or recorded as observed merge",async t=>{
+  const f=await fixture(t);await f.publish();f.data.lostMerge=true;
+  await assert.rejects(f.mergeCandidate(),/ECONNRESET/);
+  assert.equal(f.data.merged,true);assert.equal(putCount(f),1);
+  assert.ok(!readdirSync(f.root).includes("github-123.head-v2.merged.json"));
+  await assert.rejects(f.mergeCandidate(),/attempt spent/);assert.equal(putCount(f),1);
+});
+for(const [description,mutate] of [
+  ["wrong tree",f=>{f.data.mergedTree=regenerated;}],
+  ["wrong parent",f=>{f.data.mergedParents=[regenerated];}],
+  ["extra parent",f=>{f.data.mergedParents=[base,head];}],
+  ["wrong tip",f=>{f.data.mergedTip=regenerated;}],
+  ["wrong PR HEAD",f=>{f.data.mergedHead=regenerated;}],
+]){
+  linuxTest("v2 postcondition "+description+" is an incident not a passing result",async t=>{
+    const f=await fixture(t);await f.publish();mutate(f);
+    await assert.rejects(f.mergeCandidate());
+    assert.equal(putCount(f),1);assert.ok(!readdirSync(f.root).includes("github-123.head-v2.merged.json"));
+    await assert.rejects(f.mergeCandidate(),/attempt spent/);
+  });
+}
+linuxTest("v2 lock covers merge PUT and blocks concurrent revocation, publication and merge",async t=>{
+  const f=await fixture(t);await f.publish();
+  let entered,release;const started=new Promise(resolve=>{entered=resolve;});
+  const pause=new Promise(resolve=>{release=resolve;});
+  const original=globalThis.fetch;
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    if(options.method==="PUT"){entered();await pause;}
+    return original(url,options);
+  });
+  const running=f.mergeCandidate();await started;
+  try{
+    await assert.rejects(f.revoke(),/EEXIST/);
+    await assert.rejects(f.publish(),/EEXIST/);
+    await assert.rejects(f.mergeCandidate(),/EEXIST/);
+  }finally{release();}
+  assert.equal((await running).status,"head-merged-and-observed");
+  assert.equal(putCount(f),1);
 });

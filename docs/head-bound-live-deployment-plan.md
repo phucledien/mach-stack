@@ -1,6 +1,6 @@
 # P4d2c.5 — Fresh HEAD-bound sandbox deployment and live proof plan
 
-Status: **Awaiting project-owner deployment-plan review. Not activated.**
+Status: **Deployment plan approved by project owner; concrete configuration and live activation not approved.**
 Requirement: VERIFY-016d. Design approved in
 [ADR 0012](adr/0012-head-bound-provider-signal.md); deployment is a separate
 decision. [P4d2c.1](../specs/head-bound-authorization.md),
@@ -106,7 +106,9 @@ protection response as implemented in P4d2c.2; independently review
 before computing/pinning. No blind acceptance of changed digest,
 including benign metadata churn. No weaken-to-pass.
 
-## 4. Authority host and reviewed runner (not yet implemented)
+## 4. Authority host and reviewed runner (offline preparation started)
+
+See [P4d2c.5b1 preparation](head-bound-provisioning-preparation.md). No approved target or live stage dispatch yet.
 
 Use the existing trusted InstaBox Linux host only if isolation and
 operator custody remain acceptable. Do not mount candidate secrets or

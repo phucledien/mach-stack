@@ -167,3 +167,9 @@ References:
 - https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
 - https://docs.github.com/en/rest/checks/runs?apiVersion=2022-11-28
 - https://docs.github.com/en/rest/pulls/pulls?apiVersion=2022-11-28#merge-a-pull-request
+
+## V2 fixture coverage (not live proof)
+
+See [P4d2c.4 adversarial evidence matrix](head-bound-adversarial-evidence.md).
+The approved v2 implementation and its tests do not supersede this live
+acceptance matrix. No v2 provider writes or protection migration yet.

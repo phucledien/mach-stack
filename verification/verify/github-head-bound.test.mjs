@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, unlinkSync, symlinkSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { registerHeadBoundRequest, revalidateHeadBoundAuthorization,
@@ -406,4 +407,148 @@ linuxTest("v2 lock covers merge PUT and blocks concurrent revocation, publicatio
   }finally{release();}
   assert.equal((await running).status,"head-merged-and-observed");
   assert.equal(putCount(f),1);
+});
+
+
+// P4d2c.4 cross-component controls. These are local/REST fixtures;
+// they never contact GitHub or prove provider actor enforcement.
+const signedPayload=(f,payload,key=f.keys.privateKey)=>({
+  payload,signature:sign(null,Buffer.from(EVIDENCE_DOMAIN+canonicalEvidenceJson(payload)),key).toString("hex"),
+});
+linuxTest("adversarial: valid signature over incomplete or substituted gates is not publication or merge authority",async t=>{
+  const f=await fixture(t);
+  const invalid=[
+    {...f.signed.payload,gates:[]},
+    {...f.signed.payload,gates:[{id:"other",status:"passed",exitCode:0,signal:null}]},
+    {...f.signed.payload,gates:[{id:"test",status:"skipped",exitCode:0,signal:null}]},
+    {...f.signed.payload,requiredPlanDigest:sha("substituted-plan")},
+    {...f.signed.payload,transitionIdentity:sha("unapproved-transition")},
+  ];
+  for(const payload of invalid)await assert.rejects(f.publish(target,tokens,signedPayload(f,payload)));
+  assert.equal(f.mutations.length,0);assert.equal(f.calls.length,0);
+  await f.publish();
+  for(const payload of invalid)await assert.rejects(f.mergeCandidate({evidence:signedPayload(f,payload)}));
+  assert.equal(putCount(f),0);
+});
+linuxTest("adversarial: post-publication cross-PR/ref and v1 downgrade cannot reuse a v2 success",async t=>{
+  const f=await fixture(t);await f.publish();
+  for(const selected of [{...target,pullNumber:43},{...target,baseRef:"release"},{...target,repositoryId:124}]){
+    await assert.rejects(f.mergeCandidate({target:selected}));assert.equal(putCount(f),0);
+  }
+  const v1=await import("../../packages/mach-verify/src/wiring.ts");
+  await assert.rejects(v1.publishGitHubTrustedCheck(f.root,target,{appId:456,reviewerIds:[789],minimumReviews:1},
+    tokens,f.signed,async()=>({expected:f.expected,publicKey:f.keys.publicKey})));
+  await assert.rejects(v1.mergeGitHubDisposableCandidate(f.root,target,{appId:456,reviewerIds:[789],minimumReviews:1},
+    {version:1,mode:"disposable-one-shot",mergerAppId:567,requiredChecks:[{context:"verify",appId:15368},{context:"mach/trusted-evidence-v1",appId:456}]},
+    mergeTokens,f.signed,async()=>({expected:f.expected,publicKey:f.keys.publicKey})));
+  assert.equal(f.mutations.length,2);
+});
+linuxTest("adversarial: current key or complete contract rotation after success cannot authorize merge",async t=>{
+  const f=await fixture(t);await f.publish();
+  const other=generateKeyPairSync("ed25519");
+  const nextPayload=prepareTrustedEvidence(f.expected,sha,sha(other.publicKey.export({type:"spki",format:"der"}))).payload;
+  f.changeAuthority({expected:f.expected,publicKey:other.publicKey,policy:f.policy});
+  await assert.rejects(f.mergeCandidate({evidence:signedPayload(f,nextPayload,other.privateKey)}));
+  const changed=structuredClone(f.expected);
+  changed.activeContract.requiredManifest.gates[0].argv=["sh","-c","false"];
+  changed.targetContract=structuredClone(changed.activeContract);
+  const changedPayload=prepareTrustedEvidence(changed,sha,sha(f.keys.publicKey.export({type:"spki",format:"der"}))).payload;
+  f.changeAuthority({expected:changed,publicKey:f.keys.publicKey,policy:f.policy});
+  await assert.rejects(f.mergeCandidate({evidence:signedPayload(f,changedPayload)}));
+  assert.equal(putCount(f),0);
+});
+for(const [label,override] of [
+  ["pagination",res=>new Response(JSON.stringify(res),{headers:{Link:'<https://api.github.com/next>; rel="next"'}})],
+  ["truncated total_count",res=>new Response(JSON.stringify({...res,total_count:res.total_count+1}))],
+  ["duplicate provider ID",res=>new Response(JSON.stringify({total_count:2,check_runs:[res.check_runs[0],res.check_runs[0]]}))],
+  ["wrong revision",res=>new Response(JSON.stringify({...res,check_runs:res.check_runs.map(c=>({...c,head_sha:regenerated}))}))],
+]){
+  linuxTest("adversarial: "+label+" in exact HEAD inventory blocks merge",async t=>{
+    const f=await fixture(t);await f.publish();
+    const original=globalThis.fetch;
+    t.mock.method(globalThis,"fetch",async(url,options)=>{
+      const response=await original(url,options);
+      if(options.method==="GET"&&new URL(url).pathname.endsWith("/commits/"+head+"/check-runs"))
+        return override(await response.json());
+      return response;
+    });
+    await assert.rejects(f.mergeCandidate());assert.equal(putCount(f),0);
+  });
+}
+linuxTest("adversarial: missing/unsafe durable records and stale repository lock fail closed",async t=>{
+  const f=await fixture(t);await f.publish();
+  const path=f.file("created"),original=readFileSync(path,"utf8");
+  unlinkSync(path);await assert.rejects(f.mergeCandidate());assert.equal(putCount(f),0);
+  const other=join(f.root,"outside-record");writeFileSync(other,original,{mode:0o600});
+  symlinkSync(other,path);
+  await assert.rejects(f.mergeCandidate());assert.equal(putCount(f),0);
+  unlinkSync(path);unlinkSync(other);writeFileSync(path,original,{mode:0o600});
+  chmodSync(path,0o644);await assert.rejects(f.mergeCandidate());assert.equal(putCount(f),0);
+  chmodSync(path,0o600);
+  const lock=join(f.root,"github-123.lock");
+  writeFileSync(lock,'{"repositoryId":123,"version":1}\n',{mode:0o600});
+  await assert.rejects(f.mergeCandidate(),/EEXIST/);
+  await assert.rejects(f.revoke(),/EEXIST/);
+  assert.equal(putCount(f),0);
+});
+linuxTest("adversarial: review withdrawal inside final observation is rejected before protected write",async t=>{
+  const f=await fixture(t);await f.publish();
+  const original=globalThis.fetch;
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    const response=await original(url,options);
+    if(readdirSync(f.root).includes("github-123.head-v2.merge-attempt.json")&&
+      options.method==="GET"&&new URL(url).pathname.endsWith("/reviews")&&f.data.reviews.length)
+      f.data.reviews=[]; // server returned old approval once, then withdraws it
+    return response;
+  });
+  await assert.rejects(f.mergeCandidate(),/reviews/);
+  assert.equal(putCount(f),0);
+  assert.ok(readdirSync(f.root).includes("github-123.head-v2.merge-attempt.json"));
+});
+linuxTest("adversarial: expired after permanent attempt is never sent to merger",async t=>{
+  let now=Date.now();t.mock.method(Date,"now",()=>now);
+  const f=await fixture(t,1000);await f.publish();
+  const original=globalThis.fetch;
+  t.mock.method(globalThis,"fetch",async(url,options)=>{
+    if(readdirSync(f.root).includes("github-123.head-v2.merge-attempt.json"))now=f.registration.expiresAtMs;
+    return original(url,options);
+  });
+  await assert.rejects(f.mergeCandidate(),/expired/);assert.equal(putCount(f),0);
+  await assert.rejects(f.mergeCandidate(),/attempt spent/);
+});
+linuxTest("adversarial: actual child process killed at mock merge dispatch leaves permanent marker and stale lock",async t=>{
+  const f=await fixture(t);await f.publish();
+  const url=new URL("../../packages/mach-verify/src/wiring.ts",import.meta.url).href;
+  const x={root:f.root,target,tokens:mergeTokens,signed:f.signed,expected:f.expected,policy:f.policy,
+    key:f.keys.publicKey.export({type:"spki",format:"pem"}),base,head,tree,merge,repo,review,
+    protection:f.data.protection,check:f.getCheck(),ordinary:ordinary(),settings:f.data.settings};
+  const childSource='import {readFileSync,existsSync} from "node:fs";import {createPublicKey} from "node:crypto";'+
+    'import {mergeGitHubHeadBoundCandidate} from '+JSON.stringify(url)+';'+
+    'const x=JSON.parse(readFileSync(0,"utf8"));const res=v=>new Response(JSON.stringify(v));'+
+    'globalThis.fetch=async(url,o)=>{const p=new URL(url).pathname;'+
+    'if(p==="/graphql")return res(x.settings);'+
+    'if(o.method==="PUT"){if(!existsSync(x.root+"/github-123.head-v2.merge-attempt.json")||!existsSync(x.root+"/github-123.lock"))throw Error("missing durable barrier");process.kill(process.pid,"SIGKILL");throw Error("kill failed");}'+
+    'if(o.method!=="GET")throw Error("unexpected mutation");'+
+    'if(p==="/repos/acme/app")return res(x.repo);if(p.endsWith("/rulesets"))return res([]);if(p.endsWith("/protection"))return res(x.protection);'+
+    'if(p.endsWith("/pulls/42"))return res({number:42,state:"open",draft:false,merged:false,mergeable:true,user:{id:999},base:{sha:x.base,ref:"main",repo:x.repo},head:{sha:x.head,repo:x.repo},merge_commit_sha:x.merge});'+
+    'if(p.endsWith("/reviews"))return res([x.review]);if(p.endsWith("/git/ref/heads/main"))return res({ref:"refs/heads/main",object:{type:"commit",sha:x.base}});'+
+    'if(p.endsWith("/git/commits/"+x.head))return res({sha:x.head,tree:{sha:x.tree},parents:[{sha:x.base}]});'+
+    'if(p.endsWith("/git/commits/"+x.merge))return res({sha:x.merge,tree:{sha:x.tree},parents:[{sha:x.base},{sha:x.head}]});'+
+    'if(p.endsWith("/statuses"))return res([]);if(p.endsWith("/check-runs/1234"))return res(x.check);'+
+    'if(p.endsWith("/commits/"+x.head+"/check-runs"))return res({total_count:2,check_runs:[x.ordinary,x.check]});'+
+    'if(p.endsWith("/commits/"+x.merge+"/check-runs"))return res({total_count:0,check_runs:[]});throw Error("unexpected route "+p);};'+
+    'await mergeGitHubHeadBoundCandidate(x.root,x.target,"disposable-head-v2",x.tokens,x.signed,async()=>({expected:x.expected,policy:x.policy,publicKey:createPublicKey(x.key)}));';
+  const result=await new Promise((resolve,reject)=>{
+    const child=spawn(process.execPath,["--input-type=module","-e",childSource],{stdio:["pipe","ignore","pipe"]});
+    let stderr="";child.stderr.on("data",b=>{stderr+=b;});
+    child.once("error",reject);child.once("close",(code,signal)=>resolve({code,signal,stderr}));
+    child.stdin.end(JSON.stringify(x));
+  });
+  assert.equal(result.signal,"SIGKILL",result.stderr);
+  assert.ok(readdirSync(f.root).includes("github-123.lock"));
+  assert.ok(readdirSync(f.root).includes("github-123.head-v2.merge-attempt.json"));
+  assert.ok(!readdirSync(f.root).includes("github-123.head-v2.merged.json"));
+  await assert.rejects(f.mergeCandidate(),/EEXIST/);
+  await assert.rejects(f.revoke(),/EEXIST/);
+  assert.equal(putCount(f),0); // parent provider never receives a merge
 });

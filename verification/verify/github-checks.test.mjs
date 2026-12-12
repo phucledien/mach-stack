@@ -145,7 +145,7 @@ function fixture(t, selected = { ...tokens, mergeToken }) {
     }
     throw new Error("Unexpected endpoint " + u.pathname);
   });
-  const run = (signed = evidence, overrideTokens = tokensForFixture) => publishGitHubTrustedCheck(root, target, policy, overrideTokens, signed, async () => auth);
+  const run = (signed = evidence, overrideTokens = tokensForFixture, expectedMergeCommit) => publishGitHubTrustedCheck(root, target, policy, overrideTokens, signed, async () => auth, expectedMergeCommit);
   const revoke = (revision = merge, selectedTarget = target) => revokeGitHubTrustedCheck(root, selectedTarget, revision, tokensForFixture);
   const newRequest = () => {
     const next = { ...expected, requestId: randomBytes(32).toString("hex") };
@@ -429,4 +429,12 @@ test("transport requests one connection per call and reports redacted network fa
   });
   await assert.rejects(observeDisposableGitHubRepository(target,tokens.readToken),/GET \/repos\/acme\/app transport failed \(ECONNRESET\)/);
   assert.equal(f.mock.callCount(),1);
+});
+
+linuxTest("explicit synthetic revision pin refuses changed merge before consumption or any check write",async t=>{
+  const f=fixture(t);
+  await assert.rejects(f.run(f.evidence,tokens,"9".repeat(40)),/Synthetic merge revision changed before eligibility consumption/);
+  assert.deepEqual(f.mutations,[]);
+  assert.deepEqual(readdirSync(f.root),[f.expected.requestId+".registered.json"]);
+  assert.equal((await f.run(f.evidence,tokens,merge)).status,"published-at-observation");
 });

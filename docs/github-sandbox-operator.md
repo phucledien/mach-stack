@@ -1,10 +1,12 @@
 # P4d2b2 sandbox operator — Linux-only disposable exercise
 
-Status: PR #61 runner CI verified; PR #63/#64 compatibility fixes merged. Operator-reported isolated controls behaved as expected, but token cleanup failed; full live exercise pending. Do not use on
+Status: PR #61 runner CI verified; PR #63/#64 compatibility fixes merged. PR #65 fixed token cleanup; operator reported verify-only exit 0. First exercise stopped after settled HTTP 405 and synthetic merge regeneration; authorized merge pending. Do not use on
 production. This is deliberately pinned to the existing disposable
 fomodoro/mach-sandbox repository ID 1492922059, main baseline
 68792e0b69b3e4888ee81b021058172b74cb4a2f, valid PR #1 and invalid PR #2
-at their exact approved heads, trees and synthetic merge commits.
+at their exact approved heads and trees. Provider-owned synthetic merge
+commits may regenerate before publication; validate their exact ordered
+parents and tree, and pin the observed SHA before consuming eligibility.
 Reviewer hnat1504 (46081290) approved exact PR #1 HEAD. App/installation
 IDs are public; no credentials are in the repository.
 
@@ -150,3 +152,29 @@ first exercise still does not establish worker rejection with valid
 checks, source spoofing, replay across PRs or full race/revocation
 proof; see the remaining VERIFY-016d matrix. Do not enable production
 protection based on this exercise.
+
+## Narrow recovery of the reconciled 2026-12-12 denial
+
+The original exercise returned HTTP 405, unchanged base and open PR #1,
+then stopped before request registration because GitHub regenerated its
+synthetic merge commit. This is not a retry of a failed/ambiguous authorized
+merge. Only this exact independently reconciled history is supported.
+
+After the recovery revision passes CI and is independently pinned, run:
+
+```sh
+node scripts/sandbox-operator.ts resume "$AUTH"
+```
+
+Only the three original private ledger files are allowed. Their exact
+contents, original request/revision, image and protection digest must
+match the reconciled denial; recheck live PR/approval, base, source pins,
+old and current check/status inventories, exact tree and parents. Re-run
+the negative isolated control with the new verifier revision. Do not repeat
+the negative PUT. Persist a permanent resume marker and a fresh negative
+report before registering a fresh request; retain the original files.
+Reverify the positive candidate, pin the fresh observed synthetic SHA
+before eligibility consumption and retain the controller's existing
+post-publication exact observation and one-shot merge guards. A subsequent
+failure requires reconciliation; never rerun resume or delete ledger files.
+HTTP 405 alone does not establish the precise provider denial reason.

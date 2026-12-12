@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {parseV2PreparationArgs, v2PreparationPlan, seedBlobs, seedReference, assertSeedInventory, plannedStages} from "../../scripts/sandbox-v2-operator-config.ts";
+import {parseV2PreparationArgs, v2PreparationPlan, observedPositiveSeed, seedBlobs, seedReference, assertSeedInventory, plannedStages} from "../../scripts/sandbox-v2-operator-config.ts";
 import {runSandboxV2Preparation} from "../../scripts/sandbox-v2-operator.ts";
 
 test("v2 preparation has no live targets and refuses every live stage before IO",()=>{
   const plan=runSandboxV2Preparation(["plan"]);
   assert.deepEqual(plan,v2PreparationPlan());
   assert.equal(plan.approvedTargetCount,0);assert.equal(plan.liveStagesEnabled,false);
+  assert.equal(plan.observedPositiveSeed.repositoryId,1493816260);
+  assert.equal(observedPositiveSeed.baseTree,seedReference.baseTree);
+  assert.equal(observedPositiveSeed.protectedAtObservation,false);
   assert.ok(plan.missing.length>0);
   for(const stage of [...plannedStages,"exercise","resume","reconcile-stale","activate","production"]){
     assert.throws(()=>runSandboxV2Preparation([stage,"/not/a/repository"]),/live stages are disabled/);

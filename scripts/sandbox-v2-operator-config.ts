@@ -25,7 +25,14 @@ export const seedBlobs=Object.freeze({
   "mach.gates.json":"1d0bf5833f0928ed6c8161d362993ee4c1403ed8",
   "specs/quote.md":"4194a6226c1ed4ed9b9fa518edf85ab9f077e6d5",
 });
-// Explicit proposal only; no provider identifiers are invented here.
+// Independently observed seed only, NOT an approved live target.
+export const observedPositiveSeed=Object.freeze({
+  repository:"fomodoro/mach-sandbox-v2-positive",repositoryId:1493816260,baseRef:"main",
+  initialCommit:"5e912f2c9cb3212ac6602077871ee0a0c125fc45",
+  baseCommit:"b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5",baseTree:seedReference.baseTree,
+  protectedAtObservation:false,
+});
+// Explicit proposals only, not a live allowlist.
 export const proposedCases=Object.freeze([
   "positive","missing-check","source-spoof","replay","stale-authority","fault",
 ] as const);
@@ -47,10 +54,10 @@ export function v2PreparationPlan(){
     version:2,protocol:"head-bound-v2",status:"blocked-awaiting-reviewed-pins",
     approvedTargetCount:0,liveStagesEnabled:false,
     proposedRepositories:Object.freeze(proposedCases.map(id=>({caseId:id,proposedName:"fomodoro/mach-sandbox-v2-"+id}))),
-    plannedStages,seed:seedReference,
+    plannedStages,seed:seedReference,observedPositiveSeed,
     missing:Object.freeze([
-      "fresh repository IDs and reviewed case allocation","independent owner/worker/reviewer IDs and permissions",
-      "scoped verifier and merger App/installation IDs","fresh base/HEAD/PR/tree and protected blobs",
+      "reviewed remaining case allocation","independent owner/worker/reviewer IDs and permissions",
+      "scoped verifier and merger App/installation IDs","fresh candidate HEAD/PR/tree and approved baseline/protected blobs",
       "reviewed protection snapshot and canonical digest","approved image, evidence key fingerprint and exact verifier revision/tree",
       "reviewed stage-specific runner and explicit mutation approval",
     ]),

@@ -33,10 +33,10 @@ export function sandboxTarget(candidate: SandboxCandidate) {
   return { repository: sandbox.repository, repositoryId: sandbox.repositoryId,
     pullNumber: candidate.pullNumber, baseRef: sandbox.baseRef };
 }
-export function assertSandboxArgs(args: readonly string[]): { mode: "verify" | "exercise"; directory: string } {
-  if (args.length !== 2 || (args[0] !== "verify" && args[0] !== "exercise") ||
+export function assertSandboxArgs(args: readonly string[]): { mode: "verify" | "exercise" | "resume"; directory: string } {
+  if (args.length !== 2 || (args[0] !== "verify" && args[0] !== "exercise" && args[0] !== "resume") ||
       typeof args[1] !== "string" || !args[1].startsWith("/") || args[1].includes("\0")) {
-    throw new Error("Usage: node scripts/sandbox-operator.ts verify|exercise /absolute/private/authority");
+    throw new Error("Usage: node scripts/sandbox-operator.ts verify|exercise|resume /absolute/private/authority");
   }
   return { mode: args[0], directory: args[1] };
 }
@@ -52,4 +52,54 @@ export function exactPermissions(input: unknown, expected: Record<string, string
 export function isGitHubBearer(value: unknown): value is string {
   return typeof value === "string" && value.length >= 16 && value.length <= 8192 &&
     /^[A-Za-z0-9_.~+\/-]+={0,2}(?![\s\S])/.test(value);
+}
+
+
+// Recovery is intentionally restricted to the one independently reconciled
+// HTTP 405 attempt on 2026-12-12. It is not a general retry mechanism.
+export const confirmedDenial = Object.freeze({
+  verifierRevision:"82d8b17c71ba668f0fc31544c071abd41ba20cb9",
+  requestId:"ad850c8cc12e1897af78fd77fb5692483536b9a87163351bb8c5e669b947a2fc",
+  protectionDigest:"5270075bb76c86d4702b9191c155196f58fb443c5a7cfe590b15e7b525f06ff2",
+  image:"sha256:686e765c6ec1020f946ba08ab7892890b832ba7109c6f957d461266976d62128",
+  observedMerge:"3d3f5597a2f53b0e72d05b0910c871dfa5b1ac5d",
+});
+const recoveryFiles = ["sandbox-exercise-attempt.json","sandbox-missing-check-proof.json","sandbox-negative-isolated-proof.json"];
+function exactValue(actual: unknown, expected: unknown): boolean {
+  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length===expected.length &&
+    expected.every((value,i)=>exactValue(actual[i],value));
+  if (expected!==null && typeof expected==="object") {
+    if (actual===null || typeof actual!=="object" || Array.isArray(actual)) return false;
+    const left=actual as Record<string,unknown>,right=expected as Record<string,unknown>;
+    return Object.keys(left).length===Object.keys(right).length &&
+      Object.entries(right).every(([k,v])=>Object.hasOwn(left,k)&&exactValue(left[k],v));
+  }
+  return actual===expected;
+}
+export function assertConfirmedDenialLedger(names: readonly string[], attempt: unknown, denial: unknown,
+    negative: unknown, image: string, protectionDigest: string): void {
+  const old=confirmedDenial;
+  if (!exactValue([...names].sort(),[...recoveryFiles].sort()) || image!==old.image ||
+      protectionDigest!==old.protectionDigest ||
+      !exactValue(attempt,{version:1,repository:sandbox.repository,verifierRevision:old.verifierRevision,
+        base:sandbox.base,head:sandbox.positive.head,tree:sandbox.positive.tree,requestId:old.requestId,
+        protectionDigest:old.protectionDigest,image:old.image,verifierAppId:sandbox.verifier.appId,
+        mergerAppId:sandbox.merger.appId,reviewerId:sandbox.reviewerId}) ||
+      !exactValue(denial,{case:"missing-trusted-check-provider-probe",status:405,baseBefore:sandbox.base,
+        baseAfter:sandbox.base,head:sandbox.positive.head,prOpen:true}) ||
+      !exactValue(negative,{case:"negative-isolated",head:sandbox.negative.head,tree:sandbox.negative.tree,
+        evidenceIssued:false,image:old.image,verifierRevision:old.verifierRevision,
+        protectionDigest:old.protectionDigest,gates:[{id:"go-build",status:"passed",exitCode:0},
+          {id:"go-test",status:"failed",exitCode:1}]})) {
+    throw new Error("Recovery requires the exact confirmed-denial ledger and unchanged authority; stop and reconcile");
+  }
+}
+// Provider-owned temporary SHA is not the source identity. Parent/tree
+// checks and a fresh inventory are still mandatory before publication.
+export function candidateMergeIdentity(value: unknown, candidate: SandboxCandidate): string {
+  if(typeof value!=="string" || !/^[0-9a-f]{40}(?![\s\S])/.test(value) ||
+      !/[1-9a-f]/.test(value) || value===sandbox.base || value===candidate.head) {
+    throw new Error("Invalid synthetic merge revision");
+  }
+  return value;
 }

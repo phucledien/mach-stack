@@ -1,11 +1,11 @@
 import { createHash, createPrivateKey, createPublicKey, randomBytes, sign } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { requiredVerificationPlan } from "@mach-stack/create-mach/node";
 import { issueTrustedEvidence, registerMergeRequest, publishGitHubTrustedCheck, mergeGitHubDisposableCandidate, observeDisposableGitHubRepository, githubTransportError } from "@mach-stack/verify/node";
-import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions, isGitHubBearer } from "./sandbox-operator-config.ts";
+import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions, isGitHubBearer, confirmedDenial, assertConfirmedDenialLedger, candidateMergeIdentity } from "./sandbox-operator-config.ts";
 import type { SandboxCandidate } from "./sandbox-operator-config.ts";
 
 const gitExecutable = "/usr/bin/git", dockerExecutable = "/usr/bin/docker";
@@ -183,18 +183,21 @@ async function protection(reader:string):Promise<string>{
   }
   return digest(JSON.stringify(p));
 }
-async function candidatePreflight(reader:string,checksToken:string,c:SandboxCandidate,positive:boolean):Promise<void>{
+async function candidatePreflight(reader:string,checksToken:string,c:SandboxCandidate,positive:boolean):Promise<string>{
   requireThat(await currentBase(reader)===sandbox.base,"Sandbox baseline moved");
   const p=obj(await get(reader,repoPath+"/pulls/"+c.pullNumber));
   const base=obj(p.base),head=obj(p.head);
   requireThat(p.number===c.pullNumber && p.state==="open" && p.draft===false && p.merged===false && p.mergeable===true &&
-    p.merge_commit_sha===c.merge && obj(p.user).id===sandbox.authorId &&
+    obj(p.user).id===sandbox.authorId &&
     base.ref==="main" && base.sha===sandbox.base && head.sha===c.head &&
     obj(base.repo).id===sandbox.repositoryId && obj(head.repo).id===sandbox.repositoryId,"Candidate revision changed");
-  for(const sha of [c.head,c.merge]){
+  const merge=candidateMergeIdentity(p.merge_commit_sha,c);
+  // Include historical reviewed merge SHA(s) in the no-trusted-check inventory.
+  const revisions=[...new Set([c.head,c.merge,merge,...(positive?[confirmedDenial.observedMerge]:[])])];
+  for(const sha of revisions){
     const commit=obj(await get(reader,repoPath+"/git/commits/"+sha));
     requireThat(commit.sha===sha && obj(commit.tree).sha===c.tree,"Candidate tree changed");
-    if(sha===c.merge){
+    if(sha!==c.head){
       const parents=arr(commit.parents);
       requireThat(parents.length===2 && obj(parents[0]).sha===sandbox.base && obj(parents[1]).sha===c.head,"Merge parents changed");
     }
@@ -206,17 +209,22 @@ async function candidatePreflight(reader:string,checksToken:string,c:SandboxCand
       "Exact independent review missing");
   }
   const ordinary:Record<string,unknown>[]=[];
-  for(const sha of [c.head,c.merge]){
+  for(const sha of revisions){
     const inventory=obj(await get(checksToken,repoPath+"/commits/"+sha+"/check-runs?filter=all&per_page=100"));
     const list=arr(inventory.check_runs).map(obj);
     requireThat(inventory.total_count===list.length && list.every(v=>v.head_sha===sha),"Incomplete check inventory");
     requireThat(!list.some(v=>v.name==="mach/trusted-evidence-v1"),"Existing trusted check; reconcile, do not rerun");
-    ordinary.push(...list.filter(v=>v.name==="verify"));
+    if(sha===c.head || sha===merge)ordinary.push(...list.filter(v=>v.name==="verify"));
     const statuses=arr(await get(reader,repoPath+"/commits/"+sha+"/statuses?per_page=100")).map(obj);
     requireThat(!statuses.some(v=>v.context==="verify"||v.context==="mach/trusted-evidence-v1"),"Conflicting required status");
   }
   requireThat(ordinary.length>0 && ordinary.every(v=>obj(v.app).id===15368 && v.status==="completed" &&
     v.conclusion===(positive?"success":"failure")),"Ordinary CI control not confirmed");
+  const latest=obj(await get(reader,repoPath+"/pulls/"+c.pullNumber));
+  requireThat(latest.state==="open" && latest.merged===false && obj(latest.head).sha===c.head &&
+    obj(latest.base).sha===sandbox.base && latest.merge_commit_sha===merge &&
+    await currentBase(reader)===sandbox.base,"Candidate moved during preflight");
+  return merge;
 }
 export async function runSandboxOperator(args:readonly string[]):Promise<void>{
   const {mode,directory:raw}=assertSandboxArgs(args);
@@ -241,11 +249,19 @@ export async function runSandboxOperator(args:readonly string[]):Promise<void>{
     verifierRevision,requestId:randomBytes(32).toString("hex"),activeContract:contract,targetContract:structuredClone(contract),
     transitionIdentity:null,approvals:[]});
   const emit=(event:unknown)=>console.log(JSON.stringify(event));
+  function validateRecovery(protectionDigest:string):void {
+    const read=(name:string):unknown=>JSON.parse(secret(ledger,name).toString("utf8")) as unknown;
+    assertConfirmedDenialLedger(readdirSync(ledger),read("sandbox-exercise-attempt.json"),
+      read("sandbox-missing-check-proof.json"),read("sandbox-negative-isolated-proof.json"),image,protectionDigest);
+  }
+  if(mode==="exercise")requireThat(readdirSync(ledger).length===0,"Existing exercise ledger; stop and reconcile");
+  if(mode==="resume")validateRecovery(confirmedDenial.protectionDigest);
   const checkToken=await mint(directory,"verifier.pem",sandbox.verifier);
   let checkRevocationAttempted=false;
   let mergeToken:string|undefined;
   try{
     const protectionDigest=await protection(reader);
+    if(mode==="resume")validateRecovery(protectionDigest);
     await candidatePreflight(reader,checkToken,sandbox.negative,false);
     await candidatePreflight(reader,checkToken,sandbox.positive,true);
     // Verification-only needs no provider credential during local execution.
@@ -272,24 +288,37 @@ export async function runSandboxOperator(args:readonly string[]):Promise<void>{
       return;
     }
     mergeToken=await mint(directory,"merger.pem",sandbox.merger);
-    // One-shot marker before any provider mutation, including the deliberate
-    // missing-check probe. Never delete/retry it after an uncertain outcome.
+    // No second negative PUT for a recovered, settled rejection.
     requireThat(await protection(reader)===protectionDigest,"Protection changed during experiment");
     await candidatePreflight(reader,checkToken,sandbox.positive,true);
-    durable(ledger,"sandbox-exercise-attempt.json",{version:1,repository:sandbox.repository,verifierRevision,
-      base:sandbox.base,head:positive.head,tree:positive.tree,requestId:positive.requestId,protectionDigest,image,
-      verifierAppId:sandbox.verifier.appId,mergerAppId:sandbox.merger.appId,reviewerId:sandbox.reviewerId});
-    durable(ledger,"sandbox-negative-isolated-proof.json",negativeProof);
-    const probe=await api(mergeToken,repoPath+"/pulls/1/merge","PUT",{sha:positive.head,merge_method:"squash"});
-    const observedBase=await currentBase(reader);
-    const pull=obj(await get(reader,repoPath+"/pulls/1"));
-    requireThat([403,405,409,422].includes(probe.status) && observedBase===sandbox.base && pull.state==="open" &&
-      pull.merged===false,"Missing-check provider rejection unconfirmed; stop actor and reconcile");
-    const denial={case:"missing-trusted-check-provider-probe",status:probe.status,baseBefore:sandbox.base,
-      baseAfter:observedBase,head:positive.head,prOpen:true};
-    durable(ledger,"sandbox-missing-check-proof.json",denial);emit(denial);
+    if(mode==="exercise"){
+      durable(ledger,"sandbox-exercise-attempt.json",{version:1,repository:sandbox.repository,verifierRevision,
+        base:sandbox.base,head:positive.head,tree:positive.tree,requestId:positive.requestId,protectionDigest,image,
+        verifierAppId:sandbox.verifier.appId,mergerAppId:sandbox.merger.appId,reviewerId:sandbox.reviewerId});
+      durable(ledger,"sandbox-negative-isolated-proof.json",negativeProof);
+      const probe=await api(mergeToken,repoPath+"/pulls/1/merge","PUT",{sha:positive.head,merge_method:"squash"});
+      const observedBase=await currentBase(reader);
+      const pull=obj(await get(reader,repoPath+"/pulls/1"));
+      requireThat([403,405,409,422].includes(probe.status) && observedBase===sandbox.base && pull.state==="open" &&
+        pull.merged===false,"Missing-check provider rejection unconfirmed; stop actor and reconcile");
+      const denial={case:"missing-trusted-check-provider-probe",status:probe.status,baseBefore:sandbox.base,
+        baseAfter:observedBase,head:positive.head,prOpen:true};
+      durable(ledger,"sandbox-missing-check-proof.json",denial);emit(denial);
+    }
     requireThat(await protection(reader)===protectionDigest,"Protection changed during experiment");
-    await candidatePreflight(reader,checkToken,sandbox.positive,true);
+    const selectedMerge=await candidatePreflight(reader,checkToken,sandbox.positive,true);
+    if(mode==="resume"){
+      validateRecovery(protectionDigest);
+      requireThat(positive.requestId!==confirmedDenial.requestId,"Recovery must use a fresh request");
+      // Permanent one-shot recovery marker, before registration/publication.
+      // Original attempt/proofs are retained unchanged. A second resume fails.
+      durable(ledger,"sandbox-resume-attempt.json",{version:1,repository:sandbox.repository,
+        oldRequestId:confirmedDenial.requestId,requestId:positive.requestId,verifierRevision,
+        base:sandbox.base,head:positive.head,tree:positive.tree,mergeCommit:selectedMerge,image,protectionDigest});
+      durable(ledger,"sandbox-resume-negative-proof.json",negativeProof);
+      emit({case:"confirmed-denial-reconciled",oldRequestId:confirmedDenial.requestId,
+        requestId:positive.requestId,mergeCommit:selectedMerge,negativeProbeRepeated:false});
+    }
     const target=sandboxTarget(sandbox.positive);
     registerMergeRequest(ledger,target,positive,publicKey,30*60*1000);
     const issued=issueTrustedEvidence(positive,infrastructure,privateKey);
@@ -299,7 +328,12 @@ export async function runSandboxOperator(args:readonly string[]):Promise<void>{
     // entire experiment; the API still reloads and checks the pinned context.
     const load=async()=>({expected:positive,publicKey});
     const tokens={readToken:reader,checksToken:checkToken,mergeToken};
-    const published=await publishGitHubTrustedCheck(ledger,target,checkPolicy,tokens,issued.evidence,load);
+    // Refresh before publication, but do not silently switch the selected
+    // synthetic revision once the authorization attempt has been started.
+    requireThat(await protection(reader)===protectionDigest,"Protection changed before publication");
+    requireThat(await candidatePreflight(reader,checkToken,sandbox.positive,true)===selectedMerge,
+      "Synthetic merge revision changed before publication; stop and reconcile");
+    const published=await publishGitHubTrustedCheck(ledger,target,checkPolicy,tokens,issued.evidence,load,selectedMerge);
     durable(ledger,"sandbox-publication.json",published);emit(published);
     const merged=await mergeGitHubDisposableCandidate(ledger,target,checkPolicy,mergePolicy,tokens,issued.evidence,load);
     durable(ledger,"sandbox-merged-proof.json",merged);emit(merged);

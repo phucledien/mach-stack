@@ -124,8 +124,9 @@ async function assertUnusedCheckRevisions(target: MergeTarget, observed: MergeOb
  */
 export async function publishGitHubTrustedCheck(directory: string, targetInput: unknown, policyInput: unknown,
     tokens: GitHubTokens, evidence: unknown,
-    loadCurrentAuthority: () => Promise<CurrentEvidenceAuthority>): Promise<GitHubCheckPublication> {
+    loadCurrentAuthority: () => Promise<CurrentEvidenceAuthority>, expectedMergeCommit?: string): Promise<GitHubCheckPublication> {
   const target = normalizeMergeTarget(targetInput);
+  if (expectedMergeCommit !== undefined && !/^[0-9a-f]{40}(?![\s\S])/.test(expectedMergeCommit)) throw new Error("Invalid expected synthetic merge revision");
   const policy = normalizeGitHubCheckPolicy(policyInput);
   const readToken = token(tokens.readToken), checksToken = token(tokens.checksToken);
   if (readToken === checksToken) throw new Error("Use separate GitHub read and check-write credentials");
@@ -133,7 +134,12 @@ export async function publishGitHubTrustedCheck(directory: string, targetInput: 
   return withGitHubCheckLock(directory, target.repositoryId, async () => {
     const initial = await loadCurrentAuthority();
     const eligible = await consumeMergeEligibility(directory, target, initial.expected, signed, initial.publicKey,
-      current => observe(current, policy, readToken));
+      async current => {
+        const observed=await observe(current, policy, readToken);
+        if(expectedMergeCommit!==undefined && observed.mergeCommit!==expectedMergeCommit)
+          throw new Error("Synthetic merge revision changed before eligibility consumption");
+        return observed;
+      });
     // Never accept a previously computed eligibility from the caller. The
     // one-use request is already consumed; a failure burns the request.
     async function refresh(): Promise<void> {

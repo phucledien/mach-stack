@@ -36,9 +36,21 @@ Operator-reported verification-only runs on InstaBox at verifier revision
 0c338df2bb17bec38f7c6408f70bce0ac1a577c9 produced both expected isolated
 controls (invalid build 0/test 1/no evidence; valid build 0/test 0/in-memory
 signed evidence). Both stopped at final installation-token revocation
-with fetch failed, exit 1. No full successful operator run yet.
-No live protected merge, worker rejection, race-safety or revocation
-proof yet. Do not enable protected unattended production merges.
+with fetch failed, exit 1. PR #65 merged transport/cleanup fix; operator
+reported verify-only exit 0 with confirmed token revocation and both
+expected isolated controls.
+
+First exercise at 82d8b17 returned HTTP 405 with unchanged main and open
+PR #1 (operator report and independently reconciled provider state).
+No check publication or authorized merge attempted; the precise denial
+reason is not proven. GitHub regenerated the synthetic merge SHA from
+c25cab12f098d33c236f45be27c1b2a08b9d0dae to
+3d3f5597a2f53b0e72d05b0910c871dfa5b1ac5d, same verified tree and ordered
+parents. No trusted checks or statuses were independently observed on
+HEAD or either synthetic SHA. Exact old ledger has three files only,
+per operator report; narrow recovery candidate pending CI and live run.
+No live authorized protected merge, worker rejection, race-safety or
+check revocation proof yet. Do not enable protected unattended production merges.
 No mach-stack/main settings were changed.
 
 Use a disposable **organization-owned** repository, not mach-stack,

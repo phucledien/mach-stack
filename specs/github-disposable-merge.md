@@ -21,7 +21,13 @@ request/claim API, and calls merge with the same signed evidence and
 current authority loader. No bearer publication receipt. Exact mergePolicy
 is version 1, mode disposable-one-shot, mergerAppId, requiredChecks array
 of {context, appId}; all required checks pinned and exactly match branch
-settings. Only public organization repo, squash enabled, auto-merge
+settings. Read-only REST repository metadata establishes identity, owner type, public and
+archived state. The fixed GraphQL repository query using the same reader
+credential must independently match repository ID/name and explicitly return
+autoMergeAllowed=false and squashMergeAllowed=true, with no GraphQL errors.
+Missing REST settings are permitted only with this complete GraphQL proof;
+contradictory REST settings, partial data or query errors fail closed.
+Only public organization repo, squash enabled, auto-merge
 disabled, classic branch protection and no repo/inherited rulesets.
 Require strict checks, existing required reviews and no bypass allowances,
 sole merger App restriction, no user/team entries, block creations,

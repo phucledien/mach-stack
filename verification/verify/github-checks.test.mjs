@@ -4,9 +4,9 @@ import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto"
 import { chmodSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { registerMergeRequest, publishGitHubTrustedCheck, revokeGitHubTrustedCheck, mergeGitHubDisposableCandidate } from "../../packages/mach-verify/src/wiring.ts";
+import { registerMergeRequest, publishGitHubTrustedCheck, revokeGitHubTrustedCheck, mergeGitHubDisposableCandidate, observeDisposableGitHubRepository } from "../../packages/mach-verify/src/wiring.ts";
 import { canonicalEvidenceJson, EVIDENCE_DOMAIN, prepareTrustedEvidence } from "../../packages/mach-verify/src/domain/trusted-evidence.ts";
-import { normalizeGitHubCheckPolicy, assertGitHubProtection, assertIndependentReviews, TRUSTED_CHECK_NAME } from "../../packages/mach-verify/src/domain/github-checks.ts";
+import { normalizeGitHubCheckPolicy, assertGitHubProtection, assertIndependentReviews, assertDisposableRepository, assertDisposableMergeSettings, TRUSTED_CHECK_NAME } from "../../packages/mach-verify/src/domain/github-checks.ts";
 
 const sha = value => createHash("sha256").update(value).digest("hex");
 const base = "a".repeat(40), head = "b".repeat(40), tree = "c".repeat(40), merge = "d".repeat(40);
@@ -22,7 +22,7 @@ const protection = () => ({
   enforce_admins: { enabled: true }, allow_force_pushes: { enabled: false }, allow_deletions: { enabled: false },
   required_pull_request_reviews: { dismiss_stale_reviews: true, require_last_push_approval: true, required_approving_review_count: 1 },
 });
-const repo = { id: target.repositoryId, full_name: target.repository, owner: {type:"Organization"}, private:false, allow_auto_merge:false, allow_squash_merge:true, archived:false };
+const repo = { id: target.repositoryId, full_name: target.repository, owner: {type:"Organization"}, private:false, archived:false };
 const pull = () => ({ number: 42, state: "open", draft: false, merged: false, mergeable: true,
   user: { id: 999 }, base: { sha: base, ref: "main", repo }, head: { sha: head, repo }, merge_commit_sha: merge });
 const review = (id = 1, state = "APPROVED", commit = head, userId = 789) => ({
@@ -76,6 +76,8 @@ function fixture(t, selected = { ...tokens, mergeToken }) {
   const data = { protection: protection(), pull: pull(), currentBase: base, reviews: [review()], mergeTree: tree, mergeParents: [base, head],
     checkApp: policy.appId, failPatch: false, paginate: false, oversized: false,
     headChecks: [], mergeChecks: [], headStatuses: [], mergeStatuses: [], lostCreate: false, rulesets: [], mergeStatus: 200, mergedTree: tree, mergedParents: [base], merged: false };
+  data.settings = {data:{repository:{databaseId:target.repositoryId,nameWithOwner:target.repository,autoMergeAllowed:false,squashMergeAllowed:true}}};
+  data.settingsStatus = 200;
   let created;
   t.mock.method(globalThis, "fetch", async (url, options) => {
     const u = new URL(url);
@@ -86,6 +88,15 @@ function fixture(t, selected = { ...tokens, mergeToken }) {
     calls.push([options.method, u.pathname]);
     const method = options.method;
     const result = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
+    if (u.pathname === "/graphql") {
+      assert.equal(method,"POST");
+      assert.equal(options.headers.Authorization,"Bearer "+readToken);
+      const body=JSON.parse(options.body);
+      assert.match(body.query,/^query MachMergeSettings/);
+      assert.doesNotMatch(body.query,/mutation/);
+      assert.deepEqual(body.variables,{owner:"acme",name:"app"});
+      return result(data.settings,data.settingsStatus);
+    }
     if (method === "GET") {
       const isCheckRead = u.pathname.endsWith("/check-runs") || u.pathname.endsWith("/check-runs/1234");
       assert.equal(options.headers.Authorization, "Bearer " + (isCheckRead ? checksToken : readToken));
@@ -369,4 +380,35 @@ linuxTest("revocation accepts long stateless App token",async t=>{
   const f=fixture(t,{readToken:tokens.readToken,checksToken:"ghs_456_"+"x-y.z_".repeat(150),mergeToken});
   await f.run();
   assert.equal((await f.revoke()).status,"revoked-at-observation");
+});
+
+
+const graphSettings = () => ({data:{repository:{databaseId:target.repositoryId,nameWithOwner:target.repository,autoMergeAllowed:false,squashMergeAllowed:true}}});
+test("read-only repository metadata may omit REST merge settings, but GraphQL settings are mandatory and identity-bound",()=>{
+  const metadata={id:target.repositoryId,full_name:target.repository,owner:{type:"Organization"},private:false,archived:false};
+  assert.doesNotThrow(()=>assertDisposableRepository(metadata,target));
+  for(const change of [{allow_auto_merge:true},{allow_squash_merge:false},{private:true},{archived:true},{id:999}]){
+    assert.throws(()=>assertDisposableRepository({...metadata,...change},target));
+  }
+  assert.doesNotThrow(()=>assertDisposableMergeSettings(graphSettings(),target));
+  const bad=[{},null,{data:{repository:null}},{...graphSettings(),errors:[{message:"partial error"}]}];
+  for(const patch of [{databaseId:999},{nameWithOwner:"acme/other"},{autoMergeAllowed:true},{squashMergeAllowed:false},{autoMergeAllowed:null},{squashMergeAllowed:undefined}]){
+    const v=graphSettings();Object.assign(v.data.repository,patch);bad.push(v);
+  }
+  for(const input of bad)assert.throws(()=>assertDisposableMergeSettings(input,target));
+});
+linuxTest("read-only GraphQL preflight is shared and failed or partial responses never allow merge",async t=>{
+  const f=fixture(t);f.data.headChecks=[ordinary()];await f.run();
+  await observeDisposableGitHubRepository(target,tokens.readToken);
+  const good=graphSettings();
+  for(const settings of [{...good,errors:[{message:"denied"}]},{data:{repository:null}},{data:{repository:{...good.data.repository,autoMergeAllowed:true}}},{data:{repository:{...good.data.repository,squashMergeAllowed:undefined}}},{data:{repository:{...good.data.repository,databaseId:999}}}]){
+    f.data.settings=settings;
+    await assert.rejects(f.mergeCandidate());
+    assert.equal(f.mutations.length,2);
+  }
+  f.data.settings=good;f.data.settingsStatus=403;
+  await assert.rejects(f.mergeCandidate(),/HTTP 403/);
+  assert.equal(f.mutations.length,2);
+  f.data.settingsStatus=200;
+  assert.equal((await f.mergeCandidate()).status,"merged-and-observed");
 });

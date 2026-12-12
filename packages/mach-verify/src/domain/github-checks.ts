@@ -229,9 +229,28 @@ export function normalizeDisposableMergePolicy(input: unknown, checkPolicy: GitH
 export function assertDisposableRepository(input: unknown, target: MergeTarget): void {
   assertGitHubRepository(input, target);
   const repo = object(input);
-  if (object(repo.owner).type !== "Organization" || repo.private !== false || repo.allow_auto_merge !== false ||
-      repo.allow_squash_merge !== true || repo.archived !== false) {
+  // REST omits merge settings for some read-only credentials. When present,
+  // they must not contradict the independently read GraphQL settings.
+  if (object(repo.owner).type !== "Organization" || repo.private !== false || repo.archived !== false ||
+      (repo.allow_auto_merge !== undefined && repo.allow_auto_merge !== false) ||
+      (repo.allow_squash_merge !== undefined && repo.allow_squash_merge !== true)) {
     throw new Error("Unsupported disposable repository configuration");
+  }
+}
+
+/** A complete, identity-bound GraphQL response is mandatory, even when
+ * REST happens to expose the settings. Never infer defaults from omission. */
+export function assertDisposableMergeSettings(input: unknown, target: MergeTarget): void {
+  const envelope = object(input);
+  if (envelope.errors !== undefined &&
+      (!Array.isArray(envelope.errors) || envelope.errors.length !== 0)) {
+    throw new Error("GitHub GraphQL merge settings query failed");
+  }
+  const repo = object(object(envelope.data).repository);
+  if (repo.databaseId !== target.repositoryId || typeof repo.nameWithOwner !== "string" ||
+      repo.nameWithOwner.toLowerCase() !== target.repository ||
+      repo.autoMergeAllowed !== false || repo.squashMergeAllowed !== true) {
+    throw new Error("Unsupported or incomplete GitHub GraphQL merge settings");
   }
 }
 export function assertExclusiveMergeProtection(input: unknown, policy: GitHubCheckPolicy, mergePolicy: DisposableMergePolicy): void {

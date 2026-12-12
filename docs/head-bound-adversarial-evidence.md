@@ -1,6 +1,6 @@
 # P4d2c.4 — HEAD-bound adversarial verification matrix
 
-Status: candidate, CI pending. Part of VERIFY-016d, approved ADR 0012.
+Status: verified and merged (PR #71); live acceptance pending. Part of VERIFY-016d, approved ADR 0012.
 No provider activation or migration. Preserve every existing test/gate.
 Separate three kinds of evidence: mocked provider, real local Linux/Git/
 Docker execution, and actual GitHub enforcement. Only the first two are
@@ -43,10 +43,9 @@ Existing mandatory commands remain unchanged:
 - Existing Node 22 real Docker fixture and generated TS/Go parity jobs
 - Node 24 and native Go proof
 
-Record actual CI run and tested/merged tree after completion. No local
-full-run claim in this candidate. P4d2c.5 must satisfy the entire
+Actual CI: [48962147876](https://github.com/phucledien/mach-stack/actions/runs/48962147876) passed all three jobs, including real Docker and generated parity. Tested HEAD `f25d1dab869e394a0feee22b39a836446dd64d68`, merged `29c2b933e2f5d6529d0a4673205221526549692d`, exact tree `7daef43616ba514de605e86ebaf309b18dad7291`. CI evidence, not a separate local full-run claim. P4d2c.5 must satisfy the entire
 [actual live proof matrix](github-disposable-proof.md) in a fresh
 disposable sandbox with independent non-admin worker and separate merger
-actor, separately approved activation. External authority/configuration
+actor, separately approved activation; see [deployment plan](head-bound-live-deployment-plan.md). External authority/configuration
 freeze and credential custody remain prerequisites; no atomic base CAS,
 distributed lock or rollback-resistant storage claim.

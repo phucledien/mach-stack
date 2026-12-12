@@ -173,3 +173,15 @@ References:
 See [P4d2c.4 adversarial evidence matrix](head-bound-adversarial-evidence.md).
 The approved v2 implementation and its tests do not supersede this live
 acceptance matrix. No v2 provider writes or protection migration yet.
+
+## P4d2c.5 preparation (not activated)
+
+PR #71 verified local adversarial fixtures and real Docker authorization
+controls. See the [fresh sandbox deployment plan](head-bound-live-deployment-plan.md)
+for proposed execution order, independent identity and approval boundaries,
+per-case evidence and one-shot ledger constraints. This does not replace
+or relax any live acceptance row above. Distinguish controller rejection
+from actual provider rejection; for context that GitHub cannot bind, prove
+controller refusal and worker denial, then revoke the exact check before
+any separately approved non-bypassing merger denial probe. Do not probe
+an authorized merger with stale successful evidence. No live v2 result yet.

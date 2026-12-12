@@ -23,3 +23,8 @@ export type { MergeTarget, MergeRegistration, MergeObservation } from "./domain/
 export { publishGitHubTrustedCheck, revokeGitHubTrustedCheck, mergeGitHubDisposableCandidate, observeDisposableGitHubRepository, githubTransportError } from "./adapters/node/github-checks.ts";
 export type { GitHubTokens, CurrentEvidenceAuthority, GitHubCheckPublication, GitHubDisposableTokens, GitHubDisposableMergeResult } from "./adapters/node/github-checks.ts";
 export type { GitHubCheckPolicy, DisposableMergePolicy } from "./domain/github-checks.ts";
+
+// Inactive v2 contract primitives only; no provider activation.
+export { registerHeadBoundRequest, consumeHeadBoundAuthorization, revalidateHeadBoundAuthorization } from "./adapters/node/merge-eligibility.ts";
+export type { HeadBoundAuthority, HeadBoundRegistrationResult } from "./adapters/node/merge-eligibility.ts";
+export type { HeadBoundPolicy, HeadBoundRegistration, HeadBoundClaim } from "./domain/merge-eligibility.ts";

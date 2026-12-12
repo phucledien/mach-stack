@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runIsolatedRequiredGates, issueTrustedEvidence, verifyTrustedEvidence, registerMergeRequest, consumeMergeEligibility } from "../../packages/mach-verify/src/wiring.ts";
+import { runIsolatedRequiredGates, issueTrustedEvidence, verifyTrustedEvidence, registerMergeRequest, consumeMergeEligibility, registerHeadBoundRequest, consumeHeadBoundAuthorization } from "../../packages/mach-verify/src/wiring.ts";
 
 test("real Docker: gate isolation, authority denial, status and cleanup", (t) => {
   const root = mkdtempSync(join(tmpdir(), "mach-isolated-"));
@@ -133,5 +133,27 @@ test("real Docker: trusted host issues only after complete isolated success", { 
   assert.throws(() => issueTrustedEvidence(context(protectedHead, [approval]), infrastructure, privateKey), /contract transition/);
   assert.throws(() => issueTrustedEvidence({ ...expected, tree: "a".repeat(40) }, infrastructure, privateKey), /expected tree/);
   assert.throws(() => verifyTrustedEvidence(context(good), issued.evidence, publicKey));
+  // P4d2c.4: cross the real isolation/signature -> v2 authorization
+  // boundary. Provider observation remains a fixture, not live GitHub.
+  const v2Ledger=join(root,"head-v2-ledger");mkdirSync(v2Ledger,{mode:0o700});
+  const v2Policy={version:2,protocol:"head-bound-v2",verifierAppId:456,mergerAppId:567,
+    reviewerIds:[789],minimumReviews:1,protectionDigest:sha("fixture-protection"),
+    requiredChecks:[{context:"verify",appId:15368},{context:"mach/trusted-evidence-head-v2",appId:456}]};
+  const template=(revision)=>{const {requestId:unused,...value}=context(revision);return value;};
+  const valid=await registerHeadBoundRequest(v2Ledger,target,template(good),v2Policy,publicKey,120000);
+  const v2Issued=issueTrustedEvidence(valid.expected,infrastructure,privateKey);
+  assert.equal(v2Issued.status,"issued");
+  const v2Load=async()=>({expected:valid.expected,publicKey,policy:v2Policy});
+  const v2Observe=async()=>({observation:await observe(),protectionDigest:v2Policy.protectionDigest});
+  // Old v1 envelope cannot satisfy the new challenge.
+  await assert.rejects(consumeHeadBoundAuthorization(v2Ledger,target,issued.evidence,v2Load,v2Observe));
+  assert.equal((await consumeHeadBoundAuthorization(v2Ledger,target,v2Issued.evidence,v2Load,v2Observe)).status,"head-claimed-at-observation");
+  const invalid=await registerHeadBoundRequest(v2Ledger,{...target,pullNumber:8},template(bad),v2Policy,publicKey,120000);
+  const v2Failed=issueTrustedEvidence(invalid.expected,infrastructure,privateKey);
+  assert.equal(v2Failed.status,"not-issued");assert.equal(v2Failed.observation.report.status,"failed");
+  assert.equal("evidence" in v2Failed,false);
+  await assert.rejects(consumeHeadBoundAuthorization(v2Ledger,{...target,pullNumber:8},v2Issued.evidence,
+    async()=>({expected:invalid.expected,publicKey,policy:v2Policy}),v2Observe));
+  assert.equal(readdirSync(v2Ledger).some(n=>n.includes(invalid.registration.requestId)&&n.endsWith(".consumed.json")),false);
   assert.deepEqual(readdirSync(workspaceParent), []);
 });

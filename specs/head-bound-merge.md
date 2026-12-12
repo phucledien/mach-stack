@@ -1,6 +1,6 @@
 # Exclusive HEAD-bound merge controller — P4d2c.3
 
-Status: candidate; CI and live proof pending. Part of VERIFY-016d under
+Status: verified and merged (PR #70); live proof pending. Part of VERIFY-016d under
 [ADR 0012](../docs/adr/0012-head-bound-provider-signal.md). Separate from
 the active v1 synthetic path. No CLI wiring, actual v2 activation,
 migration or branch protection changes in this slice.
@@ -84,7 +84,7 @@ wrong/duplicate/nonpassing checks, old synthetic conflicts, regenerated
 equivalent SHA, expiry/revocation, second preflight failure, denied and
 lost merge responses, permanent spent ledger, concurrent revocation and
 merge, exact positive parent/tree/tip and mismatched postconditions.
-Preserve v1 and all existing gates and CI. P4d2c.4 adversarial suite and
+Preserve v1 and all existing gates and CI. [P4d2c.4 adversarial suite](../docs/head-bound-adversarial-evidence.md) and
 P4d2c.5 independently approved fresh disposable deployment must still
 establish full VERIFY-016d proof. Do not use the original sandbox ledger
 or activate v2 now.

@@ -334,6 +334,9 @@ async function observeHeadBoundGitHub(target:MergeTarget,policy:HeadBoundPolicy,
   assertSameGitHubObservation(pull,parseGitHubPull(await github(credential,pullPath),target));
   if(base!==parseGitHubRef(await github(credential,refPath),target.baseRef))throw new Error("HEAD-bound base moved");
   if(await settings()!==digest)throw new Error("HEAD-bound protection changed during observation");
+  // A review can change without modifying PR revision or protection fields.
+  // Re-read quorum before returning the normalized observation.
+  assertIndependentReviews(await github(credential,pullPath+"/reviews?per_page=100"),pull,reviewPolicy);
   return {observation:buildGitHubObservation(target,pull,base,head,merge),protectionDigest:digest};
 }
 async function verifyHeadBoundInventory(target:MergeTarget,policy:HeadBoundPolicy,intent:HeadBoundPublicationIntent,

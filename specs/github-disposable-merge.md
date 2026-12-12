@@ -59,3 +59,9 @@ mutation the proof depends on sole non-bypassing merge actor, provider
 strict protection and frozen authority/configuration. No claim of atomic
 distributed safety, automatic key rotation, production operation, or
 live worker rejection. Live negative/positive controls are still needed.
+
+## Proposed successor (not active)
+
+[ADR 0012](../docs/adr/0012-head-bound-provider-signal.md) proposes a
+separate HEAD-bound provider signal. This does not change the active
+synthetic-only check contract, required gates or merge authority.

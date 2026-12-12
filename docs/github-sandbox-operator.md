@@ -178,3 +178,31 @@ before eligibility consumption and retain the controller's existing
 post-publication exact observation and one-shot merge guards. A subsequent
 failure requires reconciliation; never rerun resume or delete ledger files.
 HTTP 405 alone does not establish the precise provider denial reason.
+
+## Reconcile the stale published success (cleanup only)
+
+The subsequent resume published check 150576349928 but merge returned
+HTTP 405 and the synthetic SHA changed again. Do NOT run exercise or
+resume again. Keep the original ledger including the permanent merge
+attempt. Stop all merge actors and ensure no concurrent operator/provider
+writes. After the reconciliation PR passes CI and its exact revision is
+independently pinned, run:
+
+```sh
+node scripts/sandbox-operator.ts reconcile-stale "$AUTH"
+```
+
+This path reads only the reader and verifier App credentials. It requires
+the exact historical publication receipt and permanent merge-attempt
+record, then verifies the independently pinned check ID, App, HEAD and
+external ID against the durable claim inside the existing repository
+lock. It updates only that claimed check to completed/failure, re-reads
+it and the inventory, writes a new immutable reconciliation proof, reports
+branch/PR observations and revokes the temporary App token. It does not
+mint a merger token or load the evidence signing key, run gates, register
+a request, publish a success, change protection or merge. A permanent
+reconciliation-attempt marker blocks repeated execution even if the
+outcome is uncertain; stop and inspect GitHub state, do not remove it.
+Revocation is not proof of absence of delayed provider writes or a merge
+lock. Preserve the entire ledger. HEAD-bound protocol is proposed in
+[ADR 0012](adr/0012-head-bound-provider-signal.md), not activated.

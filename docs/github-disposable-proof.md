@@ -48,9 +48,16 @@ c25cab12f098d33c236f45be27c1b2a08b9d0dae to
 3d3f5597a2f53b0e72d05b0910c871dfa5b1ac5d, same verified tree and ordered
 parents. No trusted checks or statuses were independently observed on
 HEAD or either synthetic SHA. Exact old ledger has three files only,
-per operator report; narrow recovery candidate pending CI and live run.
+per operator report. PR #66 recovery merged; operator reports fresh
+request eb1b1952… and successful check publication 150576349928, then
+HTTP 405 on authorized merge (exit 1). Independent GitHub reads confirm
+App 6170607 success on 3d3f559…, current synthetic dd1e2f1… has identical
+parents/tree and no checks, exact review and baseline unchanged, PR open.
+Specific denial reason remains unproven. Stale success requires exact
+claim revocation; reconciliation command pending CI and live execution.
 No live authorized protected merge, worker rejection, race-safety or
-check revocation proof yet. Do not enable protected unattended production merges.
+check revocation proof yet. HEAD-bound protocol is proposed in
+[ADR 0012](adr/0012-head-bound-provider-signal.md), not activated. Do not enable protected unattended production merges.
 No mach-stack/main settings were changed.
 
 Use a disposable **organization-owned** repository, not mach-stack,

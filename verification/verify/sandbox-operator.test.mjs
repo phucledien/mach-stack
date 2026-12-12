@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions, isGitHubBearer, confirmedDenial, assertConfirmedDenialLedger, candidateMergeIdentity } from "../../scripts/sandbox-operator-config.ts";
+import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions, isGitHubBearer, confirmedDenial, assertConfirmedDenialLedger, candidateMergeIdentity, stalePublication, staleRevocationExpectation, assertStalePublicationLedger } from "../../scripts/sandbox-operator-config.ts";
 import { runSandboxOperator } from "../../scripts/sandbox-operator.ts";
 
 test("sandbox operator pins exact disposable identities and both candidate revisions",()=>{
@@ -32,6 +32,7 @@ test("operator args reject alternate repository, implicit exercise or relative a
   assert.deepEqual(assertSandboxArgs(["verify","/private/authority"]),{mode:"verify",directory:"/private/authority"});
   assert.deepEqual(assertSandboxArgs(["exercise","/private/authority"]),{mode:"exercise",directory:"/private/authority"});
   assert.deepEqual(assertSandboxArgs(["resume","/private/authority"]),{mode:"resume",directory:"/private/authority"});
+  assert.deepEqual(assertSandboxArgs(["reconcile-stale","/private/authority"]),{mode:"reconcile-stale",directory:"/private/authority"});
   for(const args of [[],["exercise"],["verify","relative"],["merge","/tmp"],["exercise","/tmp","another/repo"],["verify","/tmp\0x"]]){
     assert.throws(()=>assertSandboxArgs(args));
     await assert.rejects(runSandboxOperator(args),/Usage/);
@@ -93,5 +94,24 @@ test("synthetic commit is refreshable only as a distinct validated SHA",()=>{
   assert.equal(candidateMergeIdentity(confirmedDenial.observedMerge,sandbox.positive),confirmedDenial.observedMerge);
   for(const value of [null,undefined,"short",sandbox.base,sandbox.positive.head,"0".repeat(40),"a".repeat(40)+"\n"]){
     assert.throws(()=>candidateMergeIdentity(value,sandbox.positive));
+  }
+});
+
+
+test("stale reconciliation pins published check and permanent attempt identity, never accepts an unrelated claim",()=>{
+  const old=stalePublication;
+  assert.equal(old.checkId,150576349928);
+  assert.equal(old.mergeCommit,"3d3f5597a2f53b0e72d05b0910c871dfa5b1ac5d");
+  assert.equal(staleRevocationExpectation().externalId,"mach:"+old.requestId+":"+old.contextDigest);
+  const publication={status:"published-at-observation",checkId:old.checkId,mergeCommit:old.mergeCommit,requestId:old.requestId};
+  const attempt={version:1,target:sandboxTarget(sandbox.positive),requestId:old.requestId,contextDigest:old.contextDigest,
+    base:sandbox.base,head:old.head,tree:sandbox.positive.tree,mergeCommit:old.mergeCommit,checkId:old.checkId};
+  assert.doesNotThrow(()=>assertStalePublicationLedger(publication,attempt));
+  for(const changed of [{checkId:1},{mergeCommit:"a".repeat(40)},{requestId:"b".repeat(64)},{status:"other"}]){
+    assert.throws(()=>assertStalePublicationLedger({...publication,...changed},attempt));
+  }
+  for(const changed of [{target:{...attempt.target,pullNumber:2}},{contextDigest:"0".repeat(64)},{base:"a".repeat(40)},
+    {head:"a".repeat(40)},{tree:"a".repeat(40)},{checkId:1},{extra:true}]){
+    assert.throws(()=>assertStalePublicationLedger(publication,{...attempt,...changed}));
   }
 });

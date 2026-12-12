@@ -33,10 +33,10 @@ export function sandboxTarget(candidate: SandboxCandidate) {
   return { repository: sandbox.repository, repositoryId: sandbox.repositoryId,
     pullNumber: candidate.pullNumber, baseRef: sandbox.baseRef };
 }
-export function assertSandboxArgs(args: readonly string[]): { mode: "verify" | "exercise" | "resume"; directory: string } {
-  if (args.length !== 2 || (args[0] !== "verify" && args[0] !== "exercise" && args[0] !== "resume") ||
+export function assertSandboxArgs(args: readonly string[]): { mode: "verify" | "exercise" | "resume" | "reconcile-stale"; directory: string } {
+  if (args.length !== 2 || (args[0] !== "verify" && args[0] !== "exercise" && args[0] !== "resume" && args[0] !== "reconcile-stale") ||
       typeof args[1] !== "string" || !args[1].startsWith("/") || args[1].includes("\0")) {
-    throw new Error("Usage: node scripts/sandbox-operator.ts verify|exercise|resume /absolute/private/authority");
+    throw new Error("Usage: node scripts/sandbox-operator.ts verify|exercise|resume|reconcile-stale /absolute/private/authority");
   }
   return { mode: args[0], directory: args[1] };
 }
@@ -102,4 +102,29 @@ export function candidateMergeIdentity(value: unknown, candidate: SandboxCandida
     throw new Error("Invalid synthetic merge revision");
   }
   return value;
+}
+
+
+// Independently observed published check from the second settled HTTP 405.
+// This is a cleanup target, not a credential or a merge authorization.
+export const stalePublication = Object.freeze({
+  checkId:150576349928, appId:sandbox.verifier.appId,
+  requestId:"eb1b1952c6b0dfe91cb04b3f36c615cd46599a52e00a0e6c17163fd68a4d57bb",
+  contextDigest:"016812e4289a5597d10ecd4abea7dea4a5a90178c66744f545560e677d01022a",
+  mergeCommit:confirmedDenial.observedMerge, head:sandbox.positive.head,
+  verifierRevision:"482a840e7588d3f39c9abacdaac42a96e9c780be",
+});
+export function staleRevocationExpectation() {
+  return {checkId:stalePublication.checkId,appId:stalePublication.appId,head:stalePublication.head,
+    externalId:"mach:"+stalePublication.requestId+":"+stalePublication.contextDigest};
+}
+export function assertStalePublicationLedger(publication:unknown, attempt:unknown):void {
+  const old=stalePublication;
+  if(!exactValue(publication,{status:"published-at-observation",checkId:old.checkId,
+      mergeCommit:old.mergeCommit,requestId:old.requestId}) ||
+    !exactValue(attempt,{version:1,target:sandboxTarget(sandbox.positive),requestId:old.requestId,
+      contextDigest:old.contextDigest,base:sandbox.base,head:old.head,tree:sandbox.positive.tree,
+      mergeCommit:old.mergeCommit,checkId:old.checkId})){
+    throw new Error("Stale publication or permanent merge attempt does not match reconciled history");
+  }
 }

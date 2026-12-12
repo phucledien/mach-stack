@@ -4,8 +4,8 @@ import { closeSync, constants, fstatSync, fsyncSync, lstatSync, openSync, readFi
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { requiredVerificationPlan } from "@mach-stack/create-mach/node";
-import { issueTrustedEvidence, registerMergeRequest, publishGitHubTrustedCheck, mergeGitHubDisposableCandidate, observeDisposableGitHubRepository, githubTransportError } from "@mach-stack/verify/node";
-import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions, isGitHubBearer, confirmedDenial, assertConfirmedDenialLedger, candidateMergeIdentity } from "./sandbox-operator-config.ts";
+import { issueTrustedEvidence, registerMergeRequest, publishGitHubTrustedCheck, mergeGitHubDisposableCandidate, observeDisposableGitHubRepository, githubTransportError, revokeGitHubTrustedCheck } from "@mach-stack/verify/node";
+import { sandbox, sandboxTarget, checkPolicy, mergePolicy, protectedInputs, approvedBlobs, assertSandboxArgs, exactPermissions, isGitHubBearer, confirmedDenial, assertConfirmedDenialLedger, candidateMergeIdentity, stalePublication, staleRevocationExpectation, assertStalePublicationLedger } from "./sandbox-operator-config.ts";
 import type { SandboxCandidate } from "./sandbox-operator-config.ts";
 
 const gitExecutable = "/usr/bin/git", dockerExecutable = "/usr/bin/docker";
@@ -226,12 +226,60 @@ async function candidatePreflight(reader:string,checksToken:string,c:SandboxCand
     await currentBase(reader)===sandbox.base,"Candidate moved during preflight");
   return merge;
 }
+// Cleanup only. No merger credential, evidence key, gate execution,
+// registration, success publication, merge request or branch update.
+async function reconcileStale(directory:string,ledger:string,verifierRevision:string):Promise<void>{
+  const read=(name:string):unknown=>JSON.parse(secret(ledger,name).toString("utf8")) as unknown;
+  const old=stalePublication;
+  assertStalePublicationLedger(read("sandbox-publication.json"),
+    read("github-"+sandbox.repositoryId+".disposable-merge-attempt.json"));
+  const names=readdirSync(ledger);
+  requireThat(!names.includes("sandbox-merged-proof.json") &&
+    !names.includes("sandbox-stale-reconciliation-attempt.json") &&
+    !names.includes("sandbox-stale-reconciliation-proof.json"),
+    "Existing merge/reconciliation result; stop and inspect, never delete markers");
+  const reader=secret(directory,"reader.token").toString("utf8").trim();
+  requireThat(isGitHubBearer(reader),"Invalid reader token");
+  const checksToken=await mint(directory,"verifier.pem",sandbox.verifier);
+  try{
+    const before=await currentBase(reader);
+    const target=sandboxTarget(sandbox.positive);
+    durable(ledger,"sandbox-stale-reconciliation-attempt.json",{version:1,target,verifierRevision,
+      requestId:old.requestId,mergeCommit:old.mergeCommit,checkId:old.checkId,baseBefore:before});
+    // Exact durable claim is loaded and matched under the repository lock
+    // by the adapter, then the provider check is re-read before/after PATCH.
+    const revoked=await revokeGitHubTrustedCheck(ledger,target,old.mergeCommit,
+      {readToken:reader,checksToken},staleRevocationExpectation());
+    requireThat(revoked.checkId===old.checkId && revoked.mergeCommit===old.mergeCommit,
+      "Unexpected revocation result");
+    // Persist the observed revocation even if later branch observation or
+    // token cleanup fails. It is not a statement about provider races.
+    durable(ledger,"sandbox-stale-reconciliation-proof.json",{...revoked,requestId:old.requestId,
+      appId:old.appId,verifierRevision});
+    console.log(JSON.stringify({...revoked,requestId:old.requestId,appId:old.appId}));
+    const after=await currentBase(reader);
+    const pull=obj(await get(reader,repoPath+"/pulls/1"));
+    console.log(JSON.stringify({case:"reconciliation-provider-state",baseBefore:before,baseAfter:after,
+      prState:pull.state,merged:pull.merged,mergeAttempted:false}));
+  }finally{
+    await revoke(checksToken);
+    console.log(JSON.stringify({case:"verifier-token-revocation",confirmed:true}));
+  }
+}
+
 export async function runSandboxOperator(args:readonly string[]):Promise<void>{
   const {mode,directory:raw}=assertSandboxArgs(args);
   requireThat(process.platform==="linux" && (process.getuid?.()??0)>0,"Trusted non-root Linux authority required");
   const directory=privateDirectory(raw);
   requireThat(!directory.startsWith(path.resolve(checkout)+"/") && directory!==path.resolve(checkout),"Authority files must be outside checkout");
-  const ledger=privateDirectory(path.join(directory,"ledger")), workspaceParent=privateDirectory(path.join(directory,"stage"));
+  const ledger=privateDirectory(path.join(directory,"ledger"));
+  if(mode==="reconcile-stale"){
+    const verifierRevision=operatorRevision();
+    requireThat(secret(directory,"verifier-revision").toString("utf8").trim()===verifierRevision,
+      "Operator checkout differs from independently pinned reviewed revision");
+    return reconcileStale(directory,ledger,verifierRevision);
+  }
+  const workspaceParent=privateDirectory(path.join(directory,"stage"));
   const repository=privateDirectory(path.join(directory,"objects.git"));
   const image=secret(directory,"image-id").toString("utf8").trim();
   requireThat(/^sha256:[0-9a-f]{64}$/.test(image),"Expected reviewed local image ID");

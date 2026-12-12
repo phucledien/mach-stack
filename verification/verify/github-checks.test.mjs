@@ -146,7 +146,7 @@ function fixture(t, selected = { ...tokens, mergeToken }) {
     throw new Error("Unexpected endpoint " + u.pathname);
   });
   const run = (signed = evidence, overrideTokens = tokensForFixture, expectedMergeCommit) => publishGitHubTrustedCheck(root, target, policy, overrideTokens, signed, async () => auth, expectedMergeCommit);
-  const revoke = (revision = merge, selectedTarget = target) => revokeGitHubTrustedCheck(root, selectedTarget, revision, tokensForFixture);
+  const revoke = (revision = merge, selectedTarget = target, expected) => revokeGitHubTrustedCheck(root, selectedTarget, revision, tokensForFixture, expected);
   const newRequest = () => {
     const next = { ...expected, requestId: randomBytes(32).toString("hex") };
     const { payload: nextPayload } = prepareTrustedEvidence(next, sha, sha(keys.publicKey.export({ type: "spki", format: "der" })));
@@ -437,4 +437,18 @@ linuxTest("explicit synthetic revision pin refuses changed merge before consumpt
   assert.deepEqual(f.mutations,[]);
   assert.deepEqual(readdirSync(f.root),[f.expected.requestId+".registered.json"]);
   assert.equal((await f.run(f.evidence,tokens,merge)).status,"published-at-observation");
+});
+
+linuxTest("reconciliation requires the exact independently selected durable claim and check ID before mutation",async t=>{
+  const f=fixture(t);await f.run();
+  const expected={checkId:1234,appId:policy.appId,head,externalId:f.mutations[0].body.external_id};
+  for(const patch of [{checkId:999},{appId:999},{head:base},{externalId:"other"}]){
+    await assert.rejects(f.revoke(merge,target,{...expected,...patch}),/Reconciliation/);
+    assert.equal(f.mutations.length,2);
+  }
+  assert.equal((await f.revoke(merge,target,expected)).status,"revoked-at-observation");
+  assert.deepEqual(f.mutations.map(x=>x.method),["POST","PATCH","PATCH"]);
+  assert.equal(f.mutations[2].body.conclusion,"failure");
+  assert.equal((await f.revoke(merge,target,expected)).status,"revoked-at-observation");
+  assert.equal(f.mutations.length,3);
 });

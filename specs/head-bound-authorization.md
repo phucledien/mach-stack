@@ -1,6 +1,6 @@
 # HEAD-bound authorization contract — P4d2c.1
 
-Status: candidate implementation, CI pending. Part of VERIFY-016d;
+Status: P4d2c.1 verified and merged (PR #68); see ROADMAP.md. Part of VERIFY-016d;
 not a live enforcement result. Design approved by project owner in
 [ADR 0012](../docs/adr/0012-head-bound-provider-signal.md). Existing v1
 synthetic-only APIs, gate plans, signatures and behavior remain unchanged.
@@ -94,8 +94,7 @@ the payload and registration from those inputs, verify signature, expiry
 and exact reservation, compare full context. The trusted observation port
 returns exactly {observation, protectionDigest}, where observation is
 the existing normalized MergeObservation and protectionDigest is the
-independently observed approved protection digest. The future provider
-adapter must check complete actual protection, source pins, sole merger,
+independently observed approved protection digest. The P4d2c.2 candidate [provider adapter](head-bound-publication.md) must check complete actual protection, source pins, sole merger,
 exact independent review and stability of reads within each observation.
 This slice validates the port contract, not raw GitHub state. Never expose
 this port to untrusted workers.

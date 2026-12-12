@@ -66,3 +66,7 @@ live worker rejection. Live negative/positive controls are still needed.
 separate HEAD-bound provider signal. [P4d2c.1](head-bound-authorization.md)
 adds inactive authorization primitives only. This does not change the active
 synthetic-only check contract, required gates or merge authority.
+
+The separate [P4d2c.2 candidate](head-bound-publication.md) adds v2
+publication/revocation APIs only. The active v1 provider path and all
+its requirements are unchanged; no v2 merge path or activation.

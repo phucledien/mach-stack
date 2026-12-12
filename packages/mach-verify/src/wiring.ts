@@ -32,3 +32,7 @@ export type { HeadBoundPolicy, HeadBoundRegistration, HeadBoundClaim } from "./d
 // Inactive v2 publication/revocation; no production activation or merge.
 export { publishGitHubHeadBoundCheck, revokeGitHubHeadBoundCheck } from "./adapters/node/github-checks.ts";
 export type { HeadBoundGitHubPublication, HeadBoundGitHubRevocation } from "./adapters/node/github-checks.ts";
+
+// Explicit disposable v2 controller; no CLI or protection activation.
+export { mergeGitHubHeadBoundCandidate } from "./adapters/node/github-checks.ts";
+export type { HeadBoundGitHubMerge } from "./adapters/node/github-checks.ts";

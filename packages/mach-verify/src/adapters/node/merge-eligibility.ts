@@ -196,7 +196,9 @@ function assertHeadLedger(root:string,target:MergeTarget,initialize:boolean):voi
     writeOnce(root,path.join(root,marker),headLedgerMarker(target));
   const files=readdirSync(root);
   const claimName=new RegExp("^github-"+target.repositoryId+"-[0-9a-f]{40}\\.head-v2\\.(reserved|claim|publication|created|published|revocation|revoked|seen-[0-9a-f]{40})\\.json$");
-  if(!files.includes(marker)||files.some(name=>name!==marker&&name!==lock&&
+  const attempt="github-"+target.repositoryId+".head-v2.merge-attempt.json";
+  const merged="github-"+target.repositoryId+".head-v2.merged.json";
+  if(!files.includes(marker)||files.some(name=>name!==marker&&name!==lock&&name!==attempt&&name!==merged&&
       !/^head-v2\.[0-9a-f]{64}\.(registered|consumed)\.json$/.test(name)&&!claimName.test(name))||
       canonicalEvidenceJson(readRegistration(path.join(root,marker)))!==canonicalEvidenceJson(headLedgerMarker(target))){
     throw new Error("Expected fresh repository-scoped HEAD-bound v2 ledger; legacy or unrelated state");
@@ -239,6 +241,7 @@ export async function registerHeadBoundRequest(directory:string,targetInput:unkn
   if(!Number.isSafeInteger(ttlMs)||ttlMs<=0||ttlMs>MAX_MERGE_TTL_MS)throw new Error("Invalid HEAD-bound request lifetime");
   return withGitHubCheckLock(root,target.repositoryId,async()=>{
     assertHeadLedger(root,target,true);
+    assertHeadMergeUnspent(root,target);
     const now=Date.now();
     const registration=createHeadBoundRegistration(target,payload,policy,now,now+ttlMs,sha);
     // Reserve before registering; any partial crash burns the HEAD.
@@ -286,6 +289,15 @@ export async function revalidateHeadBoundAuthorization(directory:string,targetIn
 // Internal native adapter session: do not export through wiring. A single
 // repository lock spans consumption, provider writes and all revalidation.
 // The caller must not retain the session or launch detached work.
+function headMergeFile(root:string,target:MergeTarget,kind:"merge-attempt"|"merged"):string{
+  return path.join(root,"github-"+target.repositoryId+".head-v2."+kind+".json");
+}
+function assertHeadMergeUnspent(root:string,target:MergeTarget):void{
+  const files=readdirSync(root);
+  if(files.includes(path.basename(headMergeFile(root,target,"merge-attempt")))||
+     files.includes(path.basename(headMergeFile(root,target,"merged"))))
+    throw new Error("HEAD-bound repository merge attempt spent; stop and reconcile");
+}
 type HeadAuthorityLoader=()=>Promise<HeadBoundAuthority>;
 type PublicationRecordKind="publication"|"created"|"published"|"revocation"|"revoked";
 type HeadLedgerSession=Readonly<{
@@ -295,6 +307,9 @@ type HeadLedgerSession=Readonly<{
   record:(head:string,kind:PublicationRecordKind,value:unknown)=>void;
   read:(head:string,kind:PublicationRecordKind)=>unknown;
   has:(head:string,kind:PublicationRecordKind)=>boolean;
+  assertMergeUnspent:()=>void;
+  recordMergeAttempt:(value:unknown)=>void;
+  recordMerged:(value:unknown)=>void;
   assertClaimForRevocation:(head:string,requestId:string,contextDigest:string,expiresAtMs:number,externalId:string,policyDigest:string)=>void;
 }>;
 export async function withHeadBoundLedger<T>(directory:string,target:MergeTarget,
@@ -312,6 +327,7 @@ export async function withHeadBoundLedger<T>(directory:string,target:MergeTarget
     const session:HeadLedgerSession={
       async consume(evidence,load,observe){
         ensure();
+        assertHeadMergeUnspent(root,target);
         const signed:unknown=JSON.parse(canonicalEvidenceJson(evidence));
         const {registration,payload,observed}=await observeHeadAuthority(root,target,signed,load,observe);
         ensure();
@@ -388,6 +404,9 @@ export async function withHeadBoundLedger<T>(directory:string,target:MergeTarget
             canonicalEvidenceJson({version:2,protocol:HEAD_BOUND_PROTOCOL,target,head,requestId,contextDigest}))
           throw new Error("HEAD-bound revocation claim mismatch");
       },
+      assertMergeUnspent(){ensure();assertHeadMergeUnspent(root,target);},
+      recordMergeAttempt(value){ensure();assertHeadMergeUnspent(root,target);writeOnce(root,headMergeFile(root,target,"merge-attempt"),value);},
+      recordMerged(value){ensure();readRegistration(headMergeFile(root,target,"merge-attempt"));writeOnce(root,headMergeFile(root,target,"merged"),value);},
       record(head,kind,value){ensure();writeOnce(root,file(head,kind),value);},
       read(head,kind){ensure();return readRegistration(file(head,kind));},
       has,

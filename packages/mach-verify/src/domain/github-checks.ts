@@ -1,6 +1,6 @@
 import { canonicalEvidenceJson } from "./trusted-evidence.ts";
 import type { MergeObservation, MergeTarget, HeadBoundPolicy, HeadBoundClaim } from "./merge-eligibility.ts";
-import { HEAD_BOUND_CHECK_NAME, HEAD_BOUND_PROTOCOL, normalizeMergeTarget } from "./merge-eligibility.ts";
+import { HEAD_BOUND_CHECK_NAME, HEAD_BOUND_PROTOCOL, normalizeMergeTarget, normalizeHeadBoundPolicy } from "./merge-eligibility.ts";
 
 export const TRUSTED_CHECK_NAME = "mach/trusted-evidence-v1";
 export type GitHubCheckPolicy = Readonly<{ appId: number; reviewerIds: readonly number[]; minimumReviews: number }>;
@@ -354,26 +354,27 @@ export function assertHeadBoundGitHubProtection(input:unknown,policy:HeadBoundPo
 }
 export type HeadBoundPublicationIntent=Readonly<{
   version:2;protocol:typeof HEAD_BOUND_PROTOCOL;target:MergeTarget;head:string;
-  appId:number;requestId:string;contextDigest:string;externalId:string;expiresAtMs:number;
+  appId:number;requestId:string;contextDigest:string;externalId:string;expiresAtMs:number;policy:HeadBoundPolicy;
 }>;
 export function normalizeHeadBoundPublicationIntent(input:unknown,target:MergeTarget,head:string):HeadBoundPublicationIntent{
   const value=object(input);
-  if(Object.keys(value).length!==9||value.version!==2||value.protocol!==HEAD_BOUND_PROTOCOL||
+  const policy=normalizeHeadBoundPolicy(value.policy);
+  if(Object.keys(value).length!==10||value.version!==2||value.protocol!==HEAD_BOUND_PROTOCOL||
       canonicalEvidenceJson(normalizeMergeTarget(value.target))!==canonicalEvidenceJson(target)||
-      sha(value.head)!==sha(head)||!positive(value.appId)||!positive(value.expiresAtMs)||
+      sha(value.head)!==sha(head)||!positive(value.appId)||value.appId!==policy.verifierAppId||!positive(value.expiresAtMs)||
       typeof value.requestId!=="string"||!/^[0-9a-f]{64}(?![\s\S])/.test(value.requestId)||
       typeof value.contextDigest!=="string"||!/^[0-9a-f]{64}(?![\s\S])/.test(value.contextDigest)||
       value.externalId!=="mach:head-v2:"+value.requestId+":"+value.contextDigest){
     throw new Error("Invalid durable HEAD-bound publication intent");
   }
   return Object.freeze({version:2,protocol:HEAD_BOUND_PROTOCOL,target,head,appId:value.appId,
-    requestId:value.requestId,contextDigest:value.contextDigest,externalId:value.externalId,expiresAtMs:value.expiresAtMs});
+    requestId:value.requestId,contextDigest:value.contextDigest,externalId:value.externalId,expiresAtMs:value.expiresAtMs,policy});
 }
 export function headBoundPublicationIntent(claim:HeadBoundClaim,policy:HeadBoundPolicy):HeadBoundPublicationIntent{
   const r=claim.registration;
   return normalizeHeadBoundPublicationIntent({version:2,protocol:HEAD_BOUND_PROTOCOL,target:r.target,head:r.head,
     appId:policy.verifierAppId,requestId:r.requestId,contextDigest:r.contextDigest,externalId:claim.externalId,
-    expiresAtMs:r.expiresAtMs},r.target,r.head);
+    expiresAtMs:r.expiresAtMs,policy},r.target,r.head);
 }
 export function headBoundCheckId(input:unknown,intent:HeadBoundPublicationIntent):number{
   const c=object(input);

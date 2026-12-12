@@ -295,7 +295,7 @@ type HeadLedgerSession=Readonly<{
   record:(head:string,kind:PublicationRecordKind,value:unknown)=>void;
   read:(head:string,kind:PublicationRecordKind)=>unknown;
   has:(head:string,kind:PublicationRecordKind)=>boolean;
-  assertClaimForRevocation:(head:string,requestId:string,contextDigest:string,expiresAtMs:number,externalId:string)=>void;
+  assertClaimForRevocation:(head:string,requestId:string,contextDigest:string,expiresAtMs:number,externalId:string,policyDigest:string)=>void;
 }>;
 export async function withHeadBoundLedger<T>(directory:string,target:MergeTarget,
     action:(session:HeadLedgerSession)=>Promise<T>):Promise<T>{
@@ -362,7 +362,7 @@ export async function withHeadBoundLedger<T>(directory:string,target:MergeTarget
         }
         return Object.freeze(revisions.sort());
       },
-      assertClaimForRevocation(head,requestId,contextDigest,expiresAtMs,externalId){
+      assertClaimForRevocation(head,requestId,contextDigest,expiresAtMs,externalId,policyDigest){
         ensure();
         // Revocation is a denial operation and must remain possible after
         // expiry/key rotation. No fresh evidence is required to revoke.
@@ -374,7 +374,7 @@ export async function withHeadBoundLedger<T>(directory:string,target:MergeTarget
         const {contextDigest:storedDigest,...fields}=reg;
         if(reg.version!==2||reg.protocol!==HEAD_BOUND_PROTOCOL||
           canonicalEvidenceJson(reg.target)!==canonicalEvidenceJson(target)||reg.head!==head||
-          reg.requestId!==requestId||reg.expiresAtMs!==expiresAtMs||storedDigest!==contextDigest||
+          reg.requestId!==requestId||reg.expiresAtMs!==expiresAtMs||reg.policyDigest!==policyDigest||storedDigest!==contextDigest||
           sha(HEAD_BOUND_DOMAIN+canonicalEvidenceJson(fields))!==contextDigest)
           throw new Error("HEAD-bound revocation registration mismatch");
         const claim=readRegistration(headClaimFile(root,target,head,"claim"));

@@ -449,7 +449,8 @@ export async function revokeGitHubHeadBoundCheck(directory:string,targetInput:un
   if(tokens.readToken===tokens.checksToken)throw new Error("Use separate GitHub read and check-write credentials");
   return withHeadBoundLedger(directory,target,async session=>{
     const intent=normalizeHeadBoundPublicationIntent(session.read(head,"publication"),target,head);
-    session.assertClaimForRevocation(head,intent.requestId,intent.contextDigest,intent.expiresAtMs,intent.externalId);
+    session.assertClaimForRevocation(head,intent.requestId,intent.contextDigest,intent.expiresAtMs,intent.externalId,
+      protectionDigest(intent.policy));
     assertGitHubRepository(await github(tokens.readToken,repoPath(target)),target);
     const root=repoPath(target)+"/check-runs";
     async function exact(){

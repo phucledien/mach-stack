@@ -46,7 +46,8 @@ repository_ids [1493816260] and exact role-specific permission subset.
 Verify installed App ID/installation ID, selected repository mode,
 unsuspended, complete exact permission set, minted permissions and
 single-repository inventory, then confirm DELETE /installation/token
-204. Do not persist tokens or log provider bodies. Successful audit
+204. Do not persist tokens or log provider bodies. Permanent credential-preflight-attempt.json is written before minting;
+failed/uncertain runs require independent reconciliation. Successful audit
 record credential-preflight.json binds current reviewed revision/tree.
 No worker push, PR write, check creation, branch change or merge.
 Unknown mint response or failed cleanup stops; independently reconcile,

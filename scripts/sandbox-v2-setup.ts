@@ -154,8 +154,9 @@ export async function runV2SetupStage(mode:"credential-preflight"|"bootstrap-che
   requireThat(readdirSync(ledger).length===0,"Expected unused v2 authorization ledger");
   const record=preflightRecord(revision,tree);
   if(mode==="credential-preflight"){
-    requireThat(!readdirSync(audit).includes("credential-preflight.json")&&!readdirSync(audit).includes("bootstrap-attempt.json"),
+    requireThat(!readdirSync(audit).includes("credential-preflight-attempt.json")&&!readdirSync(audit).includes("credential-preflight.json")&&!readdirSync(audit).includes("bootstrap-attempt.json"),
       "Setup already recorded; preserve audit and review");
+    durable(audit,"credential-preflight-attempt.json",{version:2,repositoryId:target.repositoryId,verifierRevision:revision,verifierTree:tree});
     for(const role of roles)await withApp(directory,role,async()=>{});
     durable(audit,"credential-preflight.json",record);
     return record;

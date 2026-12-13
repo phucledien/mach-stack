@@ -1,5 +1,5 @@
-// Inactive composition for the positive sandbox only. No arbitrary target,
-// external approvals, v1 fallback, or provider merge bypass.
+// Staged composition for the exact disposable sandbox only. No arbitrary
+// target, runtime stage override, v1 fallback, or provider merge bypass.
 import {createHash,createPrivateKey,createPublicKey} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {readdirSync} from "node:fs";
@@ -12,7 +12,8 @@ import {observeV2Authority,sha256} from "./sandbox-v2-authority.ts";
 import {observedPositiveSeed as target,seedReference,seedBlobs,bootstrapFixture,selectV2Candidate,setupApps} from "./sandbox-v2-operator-config.ts";
 import type {V2CandidatePin} from "./sandbox-v2-operator-config.ts";
 import {isGitHubBearer} from "./sandbox-operator-config.ts";
-import {observeWorkerDenials,assertWorkerDenialProof,assertV2StageReceipt} from "./sandbox-v2-probes.ts";
+import {observeWorkerDenials,assertWorkerDenialProof,assertV2StageReceipt,assertV2LocalStageReceipt,
+  v2VerificationApprovalBinding,v2PublicationApprovalBinding,v2RevocationApprovalBinding} from "./sandbox-v2-probes.ts";
 
 const root="/repos/"+target.repository;
 const gitExecutable="/usr/bin/git",dockerExecutable="/usr/bin/docker";
@@ -134,12 +135,26 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
   const read=(name:string):unknown=>JSON.parse(privateFile(audit,prefix+name+".json").toString("utf8")) as unknown;
   const save=(name:string,data:unknown)=>durable(audit,prefix+name+".json",data);
   const selected=mergeTarget(pin);
+  const readLedger=(name:string):unknown=>JSON.parse(privateFile(ledger,name).toString("utf8")) as unknown;
+  const localApproval=(approvalStage:"verify"|"publish"|"revoke",binding:unknown)=>
+    assertV2LocalStageReceipt(read(approvalStage+"-approval"),approvalStage,binding,revision,tree);
   // Cleanup does not depend on a current key, fresh request or unchanged
   // protection. The existing core matches the durable claim and check.
   if(stage==="revoke"){
     requireThat(pin.caseId==="positive","Only reviewed publication candidate may be revoked");
+    const intentName="github-"+target.repositoryId+"-"+pin.head+".head-v2.publication.json";
+    const intent=readLedger(intentName);
+    const binding=v2RevocationApprovalBinding(pin,intent);
+    const approve=()=>{
+      requireThat(digest(readLedger(intentName))===digest(intent),"Revocation intent changed");
+      localApproval("revoke",binding);
+    };
+    approve(); // Before marker or token mint; no expiry or signing-key dependency.
     save("revoke-attempt",{stage,selected,head:pin.head});
-    const result=await withApp(directory,"verifier",checksToken=>revokeGitHubHeadBoundCheck(ledger,selected,pin.head,{readToken:reader,checksToken}));
+    const result=await withApp(directory,"verifier",checksToken=>{
+      approve();
+      return revokeGitHubHeadBoundCheck(ledger,selected,pin.head,{readToken:reader,checksToken});
+    });
     save("revoked",result);return result;
   }
   const repository=privateDir(path.join(directory,"objects.git")),workspaceParent=privateDir(path.join(directory,"stage"));
@@ -161,8 +176,13 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
   // No token persists into isolated verification. Observe with a temporary
   // verifier credential, revoke before invoking any candidate gate.
   if(stage==="preflight"||stage==="verify"){
+    const approve=()=>{
+      if(stage==="verify"&&pin.caseId==="positive")localApproval("verify",v2VerificationApprovalBinding(pin));
+    };
+    approve();
     const observation=await withApp(directory,"verifier",checksToken=>candidateObservation(reader,checksToken,pin,true));
     if(stage==="preflight")return {case:pin.caseId,stage,head:pin.head,tree:pin.tree,merge:observation.merge,providerWrites:false};
+    approve(); // After observation/cleanup, before permanently reserving HEAD.
     requireThat(!readdirSync(audit).includes(prefix+"verify-attempt.json"),"Verification already attempted");
     save("verify-attempt",{selected,head:pin.head,revision,tree});
     const {registration,expected}=await registerHeadBoundRequest(ledger,selected,template,observation.policy,publicKey,pin.ttlMs);
@@ -186,12 +206,26 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
   requireThat(stored.runnerRevision===revision&&stored.runnerTree===tree&&typeof registered.requestId==="string"&&/^[0-9a-f]{64}$/.test(registered.requestId),"Invalid registered challenge or changed runner pins");
   const requestId=registered.requestId;
   const evidence=read("evidence");
+  const approvePublication=()=>{
+    if(stage!=="publish")return;
+    requireThat(digest(read("expected"))===digest(stored)&&digest(read("evidence"))===digest(evidence)&&
+      digest(readLedger("head-v2."+requestId+".registered.json"))===digest(registered),
+      "Stored publication registration or evidence changed");
+    localApproval("publish",v2PublicationApprovalBinding(pin,registered,stored.expected,evidence,revision,Date.now()));
+  };
+  approvePublication(); // Before any publication-related provider read, marker or mint.
   const load=async()=>{
     const expected={...makeTemplate(),requestId};
     requireThat(digest(expected)===digest(stored.expected),"Independent expected context changed");
     const currentKey=keys().publicKey;
-    verifyTrustedEvidence(expected,evidence,currentKey);
+    const payload=verifyTrustedEvidence(expected,evidence,currentKey);
+    approvePublication();
     const {policy}=await observeV2Authority(reader,pin.reviewerId);
+    if(stage==="publish"){
+      requireThat(digest(payload)===registered.evidenceDigest&&digest(policy)===registered.policyDigest,
+        "Publication signed payload or current policy differs from registration");
+      approvePublication();
+    }
     return {expected,publicKey:currentKey,policy};
   };
   await load();
@@ -246,9 +280,14 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
     const observed={...result,verifierTokenRevoked:true,mergerTokenRevoked:true};
     save("merged",observed);return observed;
   }
+  requireThat(stage==="publish","Unexpected candidate stage");
+  approvePublication();
   save("publish-attempt",{selected,head:pin.head,requestId});
   const result=await withApp(directory,"verifier",async checksToken=>{
     await candidateObservation(reader,checksToken,pin,true);
+    approvePublication();
+    // Core invokes load during its locked authority refreshes, so the exact
+    // private receipt is checked again at each publication phase.
     return publishGitHubHeadBoundCheck(ledger,selected,{readToken:reader,checksToken},evidence,load);
   });
   save("published",result);

@@ -6,12 +6,14 @@ import {runSandboxV2Preparation} from "../../scripts/sandbox-v2-operator.ts";
 test("v2 offline preparation reports verification controls but never dispatches a live stage",()=>{
   const plan=runSandboxV2Preparation(["plan"]);
   assert.deepEqual(plan,v2PreparationPlan());
-  assert.equal(plan.approvedTargetCount,2);assert.equal(plan.liveStagesEnabled,true);
+  assert.equal(plan.approvedTargetCount,3);assert.equal(plan.liveStagesEnabled,true);
   assert.equal(plan.productionActivation,false);assert.equal(plan.publicationEnabled,false);assert.equal(plan.mergeEnabled,false);
   assert.deepEqual(plan.approvedControlStages,[
     {caseId:"positive-control",stages:["preflight","verify"]},
     {caseId:"negative-control",stages:["preflight","verify"]},
   ]);
+  assert.deepEqual(plan.compiledPositiveStages,["preflight","verify","publish","worker-probe","merge","revoke"]);
+  assert.equal(plan.requiresSeparateStageReceipts,true);
   assert.equal(plan.observedPositiveSeed.repositoryId,1493816260);
   assert.equal(observedPositiveSeed.baseTree,seedReference.baseTree);
   assert.equal(observedPositiveSeed.protectedAtObservation,false);

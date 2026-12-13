@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {createHash} from "node:crypto";
 import {canonicalEvidenceJson} from "@mach-stack/verify/node";
-import {dispatchDenialProbe,observeWorkerDenials,assertWorkerDenialProof,assertV2StageReceipt,probeBinding} from "../../scripts/sandbox-v2-probes.ts";
+import {dispatchDenialProbe,observeWorkerDenials,assertWorkerDenialProof,assertV2StageReceipt,probeBinding,assertV2LocalStageReceipt,v2VerificationApprovalBinding,
+  v2PublicationApprovalBinding,v2RevocationApprovalBinding} from "../../scripts/sandbox-v2-probes.ts";
 import {assertNegativePin,assertNegativeCheckInventory,runV2NegativeProbe} from "../../scripts/sandbox-v2-negative-probe.ts";
 import {approvedV2NegativeProbes,approvedV2Candidates,selectV2Candidate,selectV2NegativeProbe,observedPositiveSeed,seedReference,setupApps} from "../../scripts/sandbox-v2-operator-config.ts";
 import {runV2CandidateStage} from "../../scripts/sandbox-v2-candidate.ts";
@@ -17,10 +18,10 @@ const negative={caseId:"missing-check",repository:"fomodoro/mach-sandbox-v2-miss
   protectionDigest:"2".repeat(64),knownSynthetic:["3".repeat(40)],spoof:null};
 const check=(name,appId=15368,id=33,sha=head,conclusion="success")=>({name,id,app:{id:appId},head_sha:sha,status:"completed",conclusion});
 const response=(status,message="Protected branch update failed",headers={})=>new Response(JSON.stringify({message}),{status,headers});
-test("publication and probe/merge stages remain compile-disabled before I/O",async t=>{
-  assert.deepEqual(approvedV2Candidates.map(p=>p.caseId),["positive-control","negative-control"]);assert.equal(approvedV2NegativeProbes.length,0);
+test("control publication/probe/merge and all negative provider probes remain compile-disabled",async t=>{
+  assert.deepEqual(approvedV2Candidates.map(p=>p.caseId),["positive-control","negative-control","positive"]);assert.equal(approvedV2NegativeProbes.length,0);
   const fetch=t.mock.method(globalThis,"fetch",()=>{throw Error("network forbidden")});
-  for(const id of ["positive","positive-control","negative-control"]){
+  for(const id of ["positive-control","negative-control"]){
     for(const stage of ["publish","revoke","worker-probe","merge"]){
       assert.throws(()=>selectV2Candidate([stage,id,"/nonexistent"]),/disabled/);
       await assert.rejects(runV2CandidateStage([stage,id,"/nonexistent"],head,head),/disabled/);
@@ -143,4 +144,61 @@ test("exact-context private approval receipt is separate for worker probe and me
   assert.throws(()=>assertV2StageReceipt(approval,"merge",observed,revision,runnerTree,{...proof,mergeStatus:403}));
   assert.throws(()=>assertV2StageReceipt(approval,"merge",observed,revision,runnerTree,null));
   assert.throws(()=>assertV2StageReceipt({...approval,extra:true},"merge",observed,revision,runnerTree,proof));
+});
+
+
+test("fresh positive publication receipt binds exact registration, expected, evidence, expiry and runner",()=>{
+  const pin=approvedV2Candidates.find(p=>p.caseId==="positive");
+  const revision="d".repeat(40),runnerTree="e".repeat(40),now=1700000000000;
+  const sha=value=>createHash("sha256").update(canonicalEvidenceJson(value)).digest("hex");
+  const target={repository:observedPositiveSeed.repository,repositoryId:observedPositiveSeed.repositoryId,pullNumber:3,baseRef:"main"};
+  const context={version:2,protocol:"head-bound-v2",target,base:observedPositiveSeed.baseCommit,head:pin.head,tree:pin.tree,
+    verifierRevision:revision,requestId:"b".repeat(64),keyId:pin.keyId,evidenceDigest:"c".repeat(64),policyDigest:"d".repeat(64),
+    activeContractDigest:"a".repeat(64),targetContractDigest:"a".repeat(64),requiredPlanDigest:"f".repeat(64),
+    issuedAtMs:now-1000,expiresAtMs:now-1000+pin.ttlMs};
+  const registration={...context,contextDigest:createHash("sha256").update("mach/head-authorization/v2\0"+canonicalEvidenceJson(context)).digest("hex")};
+  const expected={base:context.base,head:pin.head,tree:pin.tree,requestId:context.requestId,verifierRevision:revision};
+  const evidence={payload:{fixture:true},signature:"fixture-signature"};
+  const binding=v2PublicationApprovalBinding(pin,registration,expected,evidence,revision,now);
+  assert.deepEqual(binding,{target,base:context.base,head:pin.head,tree:pin.tree,requestId:context.requestId,
+    contextDigest:registration.contextDigest,expiresAtMs:context.expiresAtMs,registrationDigest:sha(registration),
+    expectedDigest:sha(expected),signedEvidenceDigest:sha(evidence)});
+  const receipt={version:2,kind:"mach-v2-operator-approval",stage:"publish",binding,runnerRevision:revision,runnerTree};
+  assert.doesNotThrow(()=>assertV2LocalStageReceipt(receipt,"publish",binding,revision,runnerTree));
+  for(const value of [null,{}, {...receipt,stage:"verify"}, {...receipt,runnerRevision:head},{...receipt,runnerTree:head},
+    {...receipt,extra:true}, {...receipt,binding:{...binding,requestId:"a".repeat(64)}},
+    {...receipt,binding:{...binding,contextDigest:"a".repeat(64)}}, {...receipt,binding:{...binding,signedEvidenceDigest:"a".repeat(64)}}]){
+    assert.throws(()=>assertV2LocalStageReceipt(value,"publish",binding,revision,runnerTree));
+  }
+  for(const change of [{head},{tree:head},{requestId:"a".repeat(64)},{contextDigest:"a".repeat(64)},
+    {keyId:"a".repeat(64)},{target:{...target,pullNumber:1}},{expiresAtMs:context.expiresAtMs+1}]){
+    assert.throws(()=>v2PublicationApprovalBinding(pin,{...registration,...change},expected,evidence,revision,now));
+  }
+  assert.throws(()=>v2PublicationApprovalBinding(pin,registration,expected,evidence,revision,context.expiresAtMs));
+  assert.throws(()=>v2PublicationApprovalBinding(pin,registration,expected,evidence,revision,context.issuedAtMs-1));
+  assert.throws(()=>v2PublicationApprovalBinding(pin,registration,expected,evidence,head,now));
+  assert.throws(()=>v2PublicationApprovalBinding(approvedV2Candidates[0],registration,expected,evidence,revision,now));
+  const changedEvidence=v2PublicationApprovalBinding(pin,registration,expected,{...evidence,signature:"changed"},revision,now);
+  assert.throws(()=>assertV2LocalStageReceipt(receipt,"publish",changedEvidence,revision,runnerTree));
+  const changedExpected=v2PublicationApprovalBinding(pin,registration,{...expected,extra:true},evidence,revision,now);
+  assert.throws(()=>assertV2LocalStageReceipt(receipt,"publish",changedExpected,revision,runnerTree));
+});
+test("verification and cleanup require distinct exact receipts, cleanup does not depend on expiry",()=>{
+  const pin=approvedV2Candidates.find(p=>p.caseId==="positive");
+  const revision="d".repeat(40),runnerTree="e".repeat(40),binding=v2VerificationApprovalBinding(pin);
+  const receipt={version:2,kind:"mach-v2-operator-approval",stage:"verify",binding,runnerRevision:revision,runnerTree};
+  assert.doesNotThrow(()=>assertV2LocalStageReceipt(receipt,"verify",binding,revision,runnerTree));
+  assert.throws(()=>assertV2LocalStageReceipt(receipt,"publish",binding,revision,runnerTree));
+  assert.throws(()=>assertV2LocalStageReceipt(receipt,"verify",{...binding,pinDigest:"f".repeat(64)},revision,runnerTree));
+  const requestId="b".repeat(64),contextDigest="c".repeat(64);
+  const intent={version:2,protocol:"head-bound-v2",target:binding.target,head:pin.head,appId:setupApps.verifier.appId,
+    requestId,contextDigest,externalId:"mach:head-v2:"+requestId+":"+contextDigest,expiresAtMs:1,policy:{fixture:true}};
+  const cleanup=v2RevocationApprovalBinding(pin,intent);
+  const approval={...receipt,stage:"revoke",binding:cleanup};
+  assert.doesNotThrow(()=>assertV2LocalStageReceipt(approval,"revoke",cleanup,revision,runnerTree));
+  assert.throws(()=>assertV2LocalStageReceipt(receipt,"revoke",cleanup,revision,runnerTree));
+  assert.throws(()=>assertV2LocalStageReceipt(approval,"revoke",v2RevocationApprovalBinding(pin,{...intent,expiresAtMs:2}),revision,runnerTree));
+  for(const change of [{head},{appId:999},{externalId:"wrong"},{target:{...binding.target,pullNumber:2}}]){
+    assert.throws(()=>v2RevocationApprovalBinding(pin,{...intent,...change}));
+  }
 });

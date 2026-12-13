@@ -51,15 +51,18 @@ export function parseV2PreparationArgs(args:readonly string[]):PrepArgs {
 }
 export function v2PreparationPlan(){
   return Object.freeze({
-    version:2,protocol:"head-bound-v2",status:"verification-controls-only",
+    version:2,protocol:"head-bound-v2",status:"staged-disposable-candidate",
     approvedTargetCount:approvedV2Candidates.length,liveStagesEnabled:true,
     productionActivation:false,publicationEnabled:false,mergeEnabled:false,
-    approvedControlStages:approvedV2Candidates.map(pin=>({caseId:pin.caseId,stages:pin.stages})),
+    // Capability inventory only: no provider mutation is authorized by plan.
+    approvedControlStages:approvedV2Candidates.filter(pin=>pin.caseId!=="positive").map(pin=>({caseId:pin.caseId,stages:pin.stages})),
+    compiledPositiveStages:approvedV2Candidates.find(pin=>pin.caseId==="positive")?.stages??[],
+    requiresSeparateStageReceipts:true,
     proposedRepositories:Object.freeze(proposedCases.map(id=>({caseId:id,proposedName:"fomodoro/mach-sandbox-v2-"+id}))),
     plannedStages,seed:seedReference,observedPositiveSeed,
     missing:Object.freeze([
       "reviewed remaining case allocation","independent owner/worker/reviewer IDs and permissions",
-      "scoped verifier and merger App/installation IDs","fresh publication candidate HEAD/PR/tree and approved baseline/protected blobs",
+      "fresh local publication candidate objects and preserved ledger","independent execution-stage receipts",
       "live reobservation of reviewed protection digest","reviewed deployed verifier revision/tree",
       "reviewed worker-denial and negative case pins, exact merge-stage approval",
     ]),
@@ -114,10 +117,11 @@ export type V2CandidatePin=Readonly<{
   ttlMs:number;
   stages:readonly V2CandidateStage[];
 }>;
-// Owner-approved verification controls only (VERIFY-016d). No publication
-// candidate, worker probe, revocation, merge or production authorization.
-// Exact pins are compiled; stage lists and records are immutable at runtime.
+// Exact disposable capabilities only (VERIFY-016d), not dispatch consent.
+// The spent controls stay verification-only; positive mutations and fresh
+// verification require separate private receipts. No production target.
 const controlStages=Object.freeze(["preflight","verify"] as const);
+const positiveStages=Object.freeze(["preflight","verify","publish","worker-probe","merge","revoke"] as const);
 export const approvedV2Candidates:readonly V2CandidatePin[]=Object.freeze([
   Object.freeze({caseId:"positive-control",pullNumber:1,authorId:14150687,reviewerId:46081290,
     head:"716e9a10abcabeed7a03c3441fd9bbdd18922916",tree:seedReference.positiveTree,
@@ -127,6 +131,10 @@ export const approvedV2Candidates:readonly V2CandidatePin[]=Object.freeze([
     head:"58b2a275733f14e7c5d0d5f642ceba5f34249ff7",tree:seedReference.negativeTree,
     image:"sha256:686e765c6ec1020f946ba08ab7892890b832ba7109c6f957d461266976d62128",
     keyId:"2af5b6bc49fc0cab00bdec6d86efb17ee6aa64cad84236e558cd27c482c3952c",ttlMs:1800000,stages:controlStages} as const),
+  Object.freeze({caseId:"positive",pullNumber:3,authorId:14150687,reviewerId:46081290,
+    head:"991b3e4775b9c8bb3398f1738316404b1da118e5",tree:seedReference.positiveTree,
+    image:"sha256:686e765c6ec1020f946ba08ab7892890b832ba7109c6f957d461266976d62128",
+    keyId:"2af5b6bc49fc0cab00bdec6d86efb17ee6aa64cad84236e558cd27c482c3952c",ttlMs:3600000,stages:positiveStages} as const),
 ]);
 export function selectV2Candidate(args:readonly string[]):Readonly<{stage:V2CandidateStage;pin:V2CandidatePin;directory:string}>{
   const [stage,caseId,directory]=args;

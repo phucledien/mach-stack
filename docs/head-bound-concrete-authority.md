@@ -397,3 +397,165 @@ the fresh request TTL and stage-specific approval sequence before
 verification; a spent or expired HEAD is never rearmed. Dedicated
 negative provider cases and actual human worker proof remain separately
 reviewed experiments. No production activation or v1 retirement.
+
+
+## Fresh publication candidate review (2026-12-13)
+
+PR #83 verified HEAD 79d6099b49fe71d377aa6635e140a0528baa3d9f, CI
+49095270342 completed 3/3 including mandatory real Docker and generated
+TS/Go parity. Squash 810ea4024590a06141fed65810e67e05594be1bb shares exact tested/synthetic tree
+cf2ca44ae851c59f6547aadcc7dfcf09e9186d2c, sole parent 3e864655a9fd5f9fad381f120e2d7a6d2c58127b.
+
+Independent GitHub observations of source-only [sandbox PR #3](https://github.com/fomodoro/mach-sandbox-v2-positive/pull/3):
+
+| Identity | Value |
+| --- | --- |
+| Repository | fomodoro/mach-sandbox-v2-positive / 1493816260 |
+| Branch | mach-v2-positive-publication |
+| Base | b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5 |
+| Base tree | 754d05b32882e86637fa3d406d408f74c3d73604 |
+| HEAD | 991b3e4775b9c8bb3398f1738316404b1da118e5 |
+| Tree | dd5bf08867f65b366f9457bfcf329aa113ff74fd |
+| Observed synthetic | ef2722effd99b6079f6f2cb94c114e7cc0df4ebc |
+| Author | 14150687 |
+| Independent reviewer | 46081290 (hnat1504), APPROVED exact HEAD |
+
+HEAD is fresh, distinct from the two spent controls and bootstrap, with
+exactly one parent (baseline). All twelve blob identities and file modes
+match the previously reviewed positive control tree; only
+internal/domain/quote.go differs from baseline. Synthetic tree matches
+and parents are [base, HEAD]. PR open, non-draft, no auto-merge.
+Ordinary CI checks 151021399972 and 151021384246, both App 15368,
+completed/success. No check on synthetic; both status inventories empty.
+No trusted check observed. Main remains protected at unchanged baseline.
+
+### Proposed authorization — review only, not executable
+
+Exact proposed positive pin (same reviewed image and key as controls;
+TTL proposed at the existing one-hour maximum to accommodate separate
+operator checkpoints). This JSON is documentation, not runner input.
+No stage approved by this record.
+
+```json
+{
+  "caseId": "positive",
+  "pullNumber": 3,
+  "authorId": 14150687,
+  "reviewerId": 46081290,
+  "head": "991b3e4775b9c8bb3398f1738316404b1da118e5",
+  "tree": "dd5bf08867f65b366f9457bfcf329aa113ff74fd",
+  "image": "sha256:686e765c6ec1020f946ba08ab7892890b832ba7109c6f957d461266976d62128",
+  "keyId": "2af5b6bc49fc0cab00bdec6d86efb17ee6aa64cad84236e558cd27c482c3952c",
+  "ttlMs": 3600000,
+  "proposedStages": [
+    "preflight",
+    "verify",
+    "publish",
+    "worker-probe",
+    "merge",
+    "revoke"
+  ]
+}
+```
+
+Important runner constraint: the current runner binds the registered
+expected context to the exact verifier revision/tree. Changing the
+compiled allowlist in a later revision after verification makes that
+request unusable. Do not verify this fresh HEAD with a partially
+approved runner intending to change it later. Do not reset the ledger
+or relax the revision check.
+
+Propose a separately reviewed implementation before any live
+registration: exact positive compiled capabilities for this one
+candidate, with independent stage-specific operator authorization;
+extend the existing private receipt pattern to gate publication on
+the exact stored registration/context, signed evidence digest,
+runner revision/tree and fresh authority. Missing/mismatched approval
+must deny before any publication mutation. Preserve existing exact
+worker and merge receipt checks, denial proof and single-attempt
+markers; require separate explicit cleanup/revocation authorization.
+Compiled eligibility is not consent to execute. Keep controls
+verification-only and spent; keep dedicated negative probe allowlist
+empty until separately approved. Do not implement or enable those
+changes in this documentation PR.
+
+Sequence after implementation review, complete CI and exact deployment
+pin: prepare all independent review/receipt checkpoints before starting;
+preflight, explicit one-shot verify approval, inspect evidence, separately
+authorize publication, inspect exact provider check, separately authorize
+worker denial, inspect settled proof, separately authorize controlled
+merge or separately authorize cleanup. Never send merge against expired
+or invalid authority. On elapsed TTL, uncertain response, changed
+authority or any unexpected result, stop and reconcile; no TTL extension,
+HEAD rearm, ledger replacement or automatic retry. Actual human worker
+proof and remaining independent negative-case repos still required.
+Prepare their allocation before starting time-bounded positive experiment;
+no assertion that all cases must run within the same positive TTL.
+No production activation or v1 retirement.
+
+### Local public-source object preparation (no live stages)
+
+Use trusted non-root InstaBox operator. Preserve existing private bare
+repository, same ledger, image, key and audit. Fetch only the new branch
+to a previously unused local ref, verify exact identity and the previous
+control objects; do not checkout candidate, run gates, move runner pins,
+mint credentials or write GitHub state. If the ref exists, inspect only;
+stop on mismatch. This is local source preparation only.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  AUTH="$HOME/mach-sandbox-v2-authority"
+  OBJ="$AUTH/objects.git"
+  BASE=b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5
+  POS=716e9a10abcabeed7a03c3441fd9bbdd18922916
+  NEG=58b2a275733f14e7c5d0d5f642ceba5f34249ff7
+  NEW=991b3e4775b9c8bb3398f1738316404b1da118e5
+  REF=refs/mach/positive-publication
+  test "$(id -u)" -ne 0
+  test "$(uname -s)" = Linux
+  for D in "$AUTH" "$OBJ" "$AUTH/audit" "$AUTH/ledger" "$AUTH/stage"; do
+    test -d "$D" && test ! -L "$D"
+    test "$(realpath "$D")" = "$D"
+    test "$(stat -c '%a:%u' "$D")" = "700:$(id -u)"
+  done
+  test -f "$AUTH/ledger/head-v2.authority.json"
+  for H in "$POS" "$NEG"; do
+    test -f "$AUTH/ledger/github-1493816260-$H.head-v2.reserved.json"
+    test -f "$AUTH/audit/candidate-$H-verify-attempt.json"
+  done
+  test ! -e "$AUTH/ledger/github-1493816260-$NEW.head-v2.reserved.json"
+  test ! -e "$AUTH/audit/candidate-$NEW-verify-attempt.json"
+  g() {
+    env -i PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 \
+      GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 \
+      GIT_NO_LAZY_FETCH=1 GIT_OPTIONAL_LOCKS=0 \
+      /usr/bin/git --no-pager --no-replace-objects \
+      -c core.fsmonitor=false -c core.hooksPath=/dev/null \
+      -c credential.helper= --git-dir="$OBJ" "$@"
+  }
+  test "$(g rev-parse --is-bare-repository)" = true
+  test "$(g rev-parse --is-shallow-repository)" = false
+  if ! g show-ref --verify --quiet "$REF"; then
+    g -c protocol.allow=never -c protocol.https.allow=always \
+      fetch --no-tags https://github.com/fomodoro/mach-sandbox-v2-positive.git \
+      "refs/heads/mach-v2-positive-publication:$REF"
+  fi
+  test "$(g rev-parse "$REF")" = "$NEW"
+  test "$(g rev-parse "$BASE^{tree}")" = 754d05b32882e86637fa3d406d408f74c3d73604
+  test "$(g rev-parse "$POS^{tree}")" = dd5bf08867f65b366f9457bfcf329aa113ff74fd
+  test "$(g rev-parse "$NEG^{tree}")" = a65d84a455f2c91dd53529ebc8d94efc1195085d
+  test "$(g rev-parse "$NEW^{tree}")" = dd5bf08867f65b366f9457bfcf329aa113ff74fd
+  test "$(g rev-list --parents -n 1 "$NEW")" = "$NEW $BASE"
+  test "$(g diff-tree --no-commit-id --name-only -r "$BASE" "$NEW")" = internal/domain/quote.go
+  printf '%s %s\n' "$NEW" "$(g rev-parse "$NEW^{tree}")"
+  echo 'Fresh object ready; existing ledger preserved; no live dispatch'
+)
+echo "Exit code: $?"
+```
+
+The presence tests are local preparation assertions, not a new ledger
+validation algorithm. The reviewed core must validate all actual
+durable state on subsequent registration. On failure preserve state
+and reconcile. Do not rerun the spent controls.

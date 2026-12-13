@@ -6,12 +6,13 @@ import {readdirSync} from "node:fs";
 import path from "node:path";
 import {requiredVerificationPlan} from "@mach-stack/create-mach/node";
 import {canonicalEvidenceJson,issueTrustedEvidence,verifyTrustedEvidence,registerHeadBoundRequest,
-  publishGitHubHeadBoundCheck,revokeGitHubHeadBoundCheck} from "@mach-stack/verify/node";
+  publishGitHubHeadBoundCheck,revokeGitHubHeadBoundCheck,inspectGitHubHeadBoundPublication,mergeGitHubHeadBoundCandidate} from "@mach-stack/verify/node";
 import {api,arr,obj,privateDir,privateFile,durable,requireThat,withApp} from "./sandbox-v2-setup.ts";
 import {observeV2Authority,sha256} from "./sandbox-v2-authority.ts";
-import {observedPositiveSeed as target,seedReference,seedBlobs,bootstrapFixture,selectV2Candidate} from "./sandbox-v2-operator-config.ts";
+import {observedPositiveSeed as target,seedReference,seedBlobs,bootstrapFixture,selectV2Candidate,setupApps} from "./sandbox-v2-operator-config.ts";
 import type {V2CandidatePin} from "./sandbox-v2-operator-config.ts";
 import {isGitHubBearer} from "./sandbox-operator-config.ts";
+import {observeWorkerDenials,assertWorkerDenialProof} from "./sandbox-v2-probes.ts";
 
 const root="/repos/"+target.repository;
 const gitExecutable="/usr/bin/git",dockerExecutable="/usr/bin/docker";
@@ -141,9 +142,6 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
     const result=await withApp(directory,"verifier",checksToken=>revokeGitHubHeadBoundCheck(ledger,selected,pin.head,{readToken:reader,checksToken}));
     save("revoked",result);return result;
   }
-  // Deliberately block merge until the separate reviewed worker-denial
-  // harness and exact per-case approvals exist. No raw PUT or fallback.
-  if(stage==="merge")throw new Error("Merge remains disabled pending approved worker-denial proof and merge-stage integration");
   const repository=privateDir(path.join(directory,"objects.git")),workspaceParent=privateDir(path.join(directory,"stage"));
   const infrastructure={repository,workspaceParent,gitExecutable,dockerExecutable};
   const makeTemplate=()=>{
@@ -183,7 +181,7 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
     save("evidence",result.evidence);
     return {case:pin.caseId,head:pin.head,tree:pin.tree,requestId:registration.requestId,evidenceIssued:true,providerWrites:false};
   }
-  requireThat(stage==="publish"&&pin.caseId==="positive","Controls cannot publish trusted success");
+  requireThat(pin.caseId==="positive"&&(stage==="publish"||stage==="worker-probe"||stage==="merge"),"Controls cannot publish, probe or merge");
   const stored=obj(read("expected")),registered=obj(stored.registration);
   requireThat(stored.runnerRevision===revision&&stored.runnerTree===tree&&typeof registered.requestId==="string"&&/^[0-9a-f]{64}$/.test(registered.requestId),"Invalid registered challenge or changed runner pins");
   const requestId=registered.requestId;
@@ -197,6 +195,45 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
     return {expected,publicKey:currentKey,policy};
   };
   await load();
+  if(stage==="worker-probe"){
+    save("worker-probe-attempt",{selected,head:pin.head,requestId,revision,tree});
+    const settled=await withApp(directory,"verifier",async checksToken=>{
+      const refresh=async()=>{
+        await candidateObservation(reader,checksToken,pin,false);
+        return inspectGitHubHeadBoundPublication(ledger,selected,{readToken:reader,checksToken},evidence,load);
+      };
+      const initial=await refresh();
+      return withApp(directory,"worker",workerToken=>{
+        requireThat(new Set([reader,checksToken,workerToken]).size===3,"Independent worker credential required");
+        return observeWorkerDenials(workerToken,initial,refresh,operation=>save(operation+"-attempt",{selected,head:pin.head,requestId}));
+      });
+    });
+    const proof={version:2,case:"worker-denials-observed",workerAppId:setupApps.worker.appId,
+      workerInstallationId:setupApps.worker.installationId,...settled,workerTokenRevoked:true,verifierTokenRevoked:true};
+    assertWorkerDenialProof(proof,settled.binding);
+    save("worker-denials",proof);return proof;
+  }
+  if(stage==="merge"){
+    // The compiled stage pin is separately reviewed approval, never an
+    // automatic continuation from publication or denial. Core alone sends
+    // the authorized merge PUT; no fallback raw write.
+    const proof=read("worker-denials");
+    save("merge-stage-attempt",{selected,head:pin.head,requestId,revision,tree});
+    const result=await withApp(directory,"verifier",async checksToken=>{
+      const refresh=async()=>{
+        await candidateObservation(reader,checksToken,pin,false);
+        const current=await inspectGitHubHeadBoundPublication(ledger,selected,{readToken:reader,checksToken},evidence,load);
+        assertWorkerDenialProof(proof,current);
+      };
+      await refresh(); // never mint merger before exact denial proof
+      return withApp(directory,"merger",async mergeToken=>{
+        await refresh();
+        return mergeGitHubHeadBoundCandidate(ledger,selected,"disposable-head-v2",{readToken:reader,checksToken,mergeToken},evidence,load);
+      });
+    });
+    const observed={...result,verifierTokenRevoked:true,mergerTokenRevoked:true};
+    save("merged",observed);return observed;
+  }
   save("publish-attempt",{selected,head:pin.head,requestId});
   const result=await withApp(directory,"verifier",async checksToken=>{
     await candidateObservation(reader,checksToken,pin,true);

@@ -40,3 +40,7 @@ export type { HeadBoundGitHubMerge } from "./adapters/node/github-checks.ts";
 // Reviewed read-only authority helpers for the inactive disposable v2 runner.
 export { canonicalEvidenceJson } from "./domain/trusted-evidence.ts";
 export { assertHeadBoundGitHubProtection } from "./domain/github-checks.ts";
+
+// Exact provider-read publication revalidation for separately approved probes.
+export { inspectGitHubHeadBoundPublication } from "./adapters/node/github-checks.ts";
+export type { HeadBoundPublishedObservation } from "./adapters/node/github-checks.ts";

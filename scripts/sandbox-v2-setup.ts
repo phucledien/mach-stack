@@ -3,7 +3,7 @@
 import {createPrivateKey,sign} from "node:crypto";
 import {closeSync,constants,fstatSync,fsyncSync,lstatSync,openSync,readFileSync,readdirSync,realpathSync,writeFileSync} from "node:fs";
 import path from "node:path";
-import {observedPositiveSeed as target,bootstrapFixture as fixture,setupApps} from "./sandbox-v2-operator-config.ts";
+import {observedPositiveSeed as target,bootstrapFixture as fixture,setupApps,approvedV2NegativeProbes} from "./sandbox-v2-operator-config.ts";
 import type {SetupRole} from "./sandbox-v2-operator-config.ts";
 import {exactPermissions,isGitHubBearer} from "./sandbox-operator-config.ts";
 
@@ -79,15 +79,17 @@ function jwtFor(role:SetupRole,pem:Buffer):string{
 }
 // Tokens exist only inside the callback. Verify exact installation identity,
 // exact permissions and single-target minted scope, even for reused Apps.
-async function withApp<T>(directory:string,role:SetupRole,action:(token:string)=>Promise<T>):Promise<T>{
+async function withApp<T>(directory:string,role:SetupRole,action:(token:string)=>Promise<T>,scope:{repository:string;repositoryId:number}=target):Promise<T>{
+  requireThat(scope===target||approvedV2NegativeProbes.some(p=>p===scope),"Unreviewed App token scope");
+  const scopedRoot="/repos/"+scope.repository;
   const app=setupApps[role];
   const jwt=jwtFor(role,privateFile(directory,role+".pem"));
-  const installation=obj(await api(jwt,root+"/installation"));
+  const installation=obj(await api(jwt,scopedRoot+"/installation"));
   requireThat(installation.id===app.installationId&&installation.app_id===app.appId&&
     installation.repository_selection==="selected"&&installation.suspended_at===null&&
     exactPermissions(installation.permissions,app.permissions),"App installation identity or permission mismatch");
   const minted=obj(await api(jwt,"/app/installations/"+app.installationId+"/access_tokens","POST",{
-    repository_ids:[target.repositoryId],
+    repository_ids:[scope.repositoryId],
     permissions:Object.fromEntries(Object.entries(app.permissions).filter(([name])=>name!=="metadata")),
   }));
   requireThat(isGitHubBearer(minted.token),"Invalid minted credential; stop and reconcile");
@@ -96,8 +98,8 @@ async function withApp<T>(directory:string,role:SetupRole,action:(token:string)=
     requireThat(exactPermissions(minted.permissions,app.permissions),"Minted permission mismatch");
     const repositories=obj(await api(token,"/installation/repositories?per_page=100"));
     const list=arr(repositories.repositories);
-    requireThat(repositories.total_count===1&&list.length===1&&obj(list[0]).id===target.repositoryId&&
-      obj(list[0]).full_name===target.repository,"Minted token repository scope mismatch");
+    requireThat(repositories.total_count===1&&list.length===1&&obj(list[0]).id===scope.repositoryId&&
+      obj(list[0]).full_name===scope.repository,"Minted token repository scope mismatch");
     return await action(token);
   }finally{
     await api(token,"/installation/token","DELETE");

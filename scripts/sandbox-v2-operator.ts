@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { lstatSync, realpathSync } from "node:fs";
+import { lstatSync, realpathSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
-import { assertSeedInventory, parseV2PreparationArgs, seedReference, v2PreparationPlan } from "./sandbox-v2-operator-config.ts";
+import { pathToFileURL, fileURLToPath } from "node:url";
+import { assertSeedInventory, parseV2PreparationArgs, seedReference, v2PreparationPlan, parseV2SetupArgs } from "./sandbox-v2-operator-config.ts";
 
 function inspectSeed(directory:string){
   // A separate private bare copy of the public seed; not the spent v1
@@ -35,11 +35,36 @@ export function runSandboxV2Preparation(args:readonly string[]){
   const parsed=parseV2PreparationArgs(args);
   return parsed.mode==="plan"?v2PreparationPlan():inspectSeed(parsed.directory);
 }
+import {runV2SetupStage} from "./sandbox-v2-setup.ts";
+
+async function run(args:readonly string[]):Promise<unknown>{
+  if(args[0]!=="credential-preflight"&&args[0]!=="bootstrap-check")return runSandboxV2Preparation(args);
+  const {mode,directory}=parseV2SetupArgs(args);
+  if(process.platform!=="linux"||(process.getuid?.()??0)<=0)throw new Error("Trusted non-root Linux required");
+  const checkout=path.resolve(fileURLToPath(new URL("../",import.meta.url)));
+  const s=lstatSync(directory);
+  if(!s.isDirectory()||s.isSymbolicLink()||s.uid!==process.getuid?.()||(s.mode&0o777)!==0o700||
+    realpathSync(directory)!==path.resolve(directory)||directory===checkout||directory.startsWith(checkout+"/"))
+    throw new Error("Expected private authority outside checkout");
+  const git=(args:string[])=>execFileSync("/usr/bin/git",["--no-pager","--no-replace-objects","-c","core.fsmonitor=false","-C",checkout,...args],{
+    env:{PATH:"/usr/bin:/bin",LC_ALL:"C",GIT_CONFIG_NOSYSTEM:"1",GIT_CONFIG_GLOBAL:"/dev/null",GIT_OPTIONAL_LOCKS:"0"},
+    timeout:10000,maxBuffer:2*1024*1024,stdio:["ignore","pipe","pipe"],
+  }).toString("utf8").trim();
+  const pin=(name:string)=>{
+    const file=path.join(directory,name),stat=lstatSync(file);
+    if(!stat.isFile()||stat.isSymbolicLink()||stat.uid!==process.getuid?.()||stat.nlink!==1||
+      (stat.mode&0o777)!==0o600||stat.size>128)throw new Error("Invalid reviewed runner pin");
+    return readFileSync(file,"utf8").trim();
+  };
+  const revision=git(["rev-parse","HEAD"]),tree=git(["rev-parse","HEAD^{tree}"]);
+  if(git(["status","--porcelain","--untracked-files=all"])!==""||revision!==pin("verifier-revision")||tree!==pin("verifier-tree"))
+    throw new Error("Reviewed clean runner revision/tree mismatch");
+  return runV2SetupStage(mode,directory,revision,tree);
+}
 if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url){
-  try{console.log(JSON.stringify(runSandboxV2Preparation(process.argv.slice(2))));}
-  catch{
-    // Do not echo filesystem paths, untrusted Git data or environment.
-    console.error("V2 preparation stopped; inspect local inputs and reviewed seed. Live stages remain disabled.");
+  run(process.argv.slice(2)).then(result=>console.log(JSON.stringify(result))).catch(()=>{
+    // Never echo arbitrary provider, key parser or filesystem diagnostics.
+    console.error("V2 setup stopped; preserve audit and reconcile. Candidate live stages remain disabled.");
     process.exitCode=1;
-  }
+  });
 }

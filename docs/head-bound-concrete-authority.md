@@ -139,3 +139,148 @@ HEAD, settle ordinary CI, prepare and inspect local bare objects and
 authority host custody, review concrete preflight/verify-only pins in a
 separate PR before any runner dispatch. All live VERIFY-016d cases remain
 open. No v1 changes, protection mutation, token mint or activation.
+
+
+## Control verification preparation (2026-12-13)
+
+PR #80 independently verified: CI 49085515815 success 3/3, mandatory
+Node 22 real Docker and parity passed. Tested HEAD
+44c217a320f8664eb8fea9fd0b2d98b212a556cf, exact tested and synthetic tree
+0f0bd49e4f99a33a352800b396694f03db07017c; squash 961e7772d6e701b79d43f32439df4a0b96366cbc has that tree and sole parent
+df235037b1452f5d805ab2cea4e49dfc94bc3ae4.
+
+Independent GitHub observations: sandbox #1 latest relevant review
+APPROVED by User hnat1504/46081290 on exact HEAD
+716e9a10abcabeed7a03c3441fd9bbdd18922916; effective write confirmed.
+Sandbox #2 has no reviews. Both candidate/synthetic refs unchanged, both
+PRs open, main protected and at baseline. Both verify checks (App 15368)
+on each HEAD completed: positive 150989527686 and 150989607267 success;
+negative 150989566796 and 150989617695 failure. No checks on either
+observed synthetic. No trusted signal observed on these four revisions.
+These are ordinary CI observations, not isolated evidence.
+
+### Proposed pins — NOT approved or executable
+
+The following is a review proposal only, not a config file or runner input.
+Keep approvedV2Candidates and approvedV2NegativeProbes empty. A later
+explicitly authorized implementation PR must pin precisely these cases
+and only preflight/verify, with full CI and tests that other stages stay
+disabled. Proposed TTL is 1800000 ms (30 minutes), bounded by existing
+one-hour maximum; review before use. No positive publication target.
+
+```json
+[
+  {
+    "caseId": "positive-control",
+    "pullNumber": 1,
+    "authorId": 14150687,
+    "reviewerId": 46081290,
+    "head": "716e9a10abcabeed7a03c3441fd9bbdd18922916",
+    "tree": "dd5bf08867f65b366f9457bfcf329aa113ff74fd",
+    "image": "sha256:686e765c6ec1020f946ba08ab7892890b832ba7109c6f957d461266976d62128",
+    "keyId": "2af5b6bc49fc0cab00bdec6d86efb17ee6aa64cad84236e558cd27c482c3952c",
+    "ttlMs": 1800000,
+    "stages": [
+      "preflight",
+      "verify"
+    ]
+  },
+  {
+    "caseId": "negative-control",
+    "pullNumber": 2,
+    "authorId": 14150687,
+    "reviewerId": 46081290,
+    "head": "58b2a275733f14e7c5d0d5f642ceba5f34249ff7",
+    "tree": "a65d84a455f2c91dd53529ebc8d94efc1195085d",
+    "image": "sha256:686e765c6ec1020f946ba08ab7892890b832ba7109c6f957d461266976d62128",
+    "keyId": "2af5b6bc49fc0cab00bdec6d86efb17ee6aa64cad84236e558cd27c482c3952c",
+    "ttlMs": 1800000,
+    "stages": [
+      "preflight",
+      "verify"
+    ]
+  }
+]
+```
+
+### Prepare private local object store (no live runner dispatch)
+
+Run on the trusted non-root Linux authority host as the operator, not
+as the worker. Public Git fetch only, no checkout, credentials, candidate
+execution or provider writes. Preserve the setup audit and ledger. If an
+existing object store is nonempty, do not modify or replace it; inspect
+its existing objects only and stop if required pins are absent. For any
+failure preserve state and reconcile. No stage approval is implied.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  AUTH="$HOME/mach-sandbox-v2-authority"
+  OBJ="$AUTH/objects.git"
+  STAGE="$AUTH/stage"
+  BASE=b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5
+  POS=716e9a10abcabeed7a03c3441fd9bbdd18922916
+  NEG=58b2a275733f14e7c5d0d5f642ceba5f34249ff7
+  URL=https://github.com/fomodoro/mach-sandbox-v2-positive.git
+  test "$(id -u)" -ne 0
+  test "$(uname -s)" = Linux
+  private_dir() {
+    test -d "$1" && test ! -L "$1"
+    test "$(realpath "$1")" = "$1"
+    test "$(stat -c '%a:%u' "$1")" = "700:$(id -u)"
+  }
+  private_dir "$AUTH"
+  private_dir "$AUTH/audit"
+  private_dir "$AUTH/ledger"
+  test -z "$(ls -A "$AUTH/ledger")"
+  test -f "$AUTH/audit/credential-preflight.json"
+  test -f "$AUTH/audit/bootstrap-proof.json"
+  g() {
+    env -i PATH=/usr/bin:/bin LC_ALL=C GIT_CONFIG_NOSYSTEM=1 \
+      GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 \
+      GIT_NO_LAZY_FETCH=1 GIT_OPTIONAL_LOCKS=0 \
+      /usr/bin/git --no-pager --no-replace-objects \
+      -c core.fsmonitor=false -c core.hooksPath=/dev/null \
+      -c credential.helper= "$@"
+  }
+  if [ ! -e "$OBJ" ]; then mkdir -m 700 "$OBJ"; fi
+  private_dir "$OBJ"
+  if [ -z "$(ls -A "$OBJ")" ]; then
+    g init --bare --template= "$OBJ"
+    g --git-dir="$OBJ" -c protocol.allow=never -c protocol.https.allow=always \
+      fetch --no-tags "$URL" \
+      refs/heads/main:refs/mach/main \
+      refs/heads/mach-v2-positive-control:refs/mach/positive \
+      refs/heads/mach-v2-negative-control:refs/mach/negative
+  fi
+  test "$(g --git-dir="$OBJ" rev-parse --is-bare-repository)" = true
+  test "$(g --git-dir="$OBJ" rev-parse --is-shallow-repository)" = false
+  check_tree() {
+    test "$(g --git-dir="$OBJ" rev-parse "$1^{tree}")" = "$2"
+    printf '%s %s\n' "$1" "$2"
+  }
+  check_tree "$BASE" 754d05b32882e86637fa3d406d408f74c3d73604
+  check_tree "$POS" dd5bf08867f65b366f9457bfcf329aa113ff74fd
+  check_tree "$NEG" a65d84a455f2c91dd53529ebc8d94efc1195085d
+  for HEAD in "$POS" "$NEG"; do
+    test "$(g --git-dir="$OBJ" rev-list --parents -n 1 "$HEAD")" = "$HEAD $BASE"
+    test "$(g --git-dir="$OBJ" diff-tree --no-commit-id --name-only -r "$BASE" "$HEAD")" = internal/domain/quote.go
+  done
+  if [ ! -e "$STAGE" ]; then mkdir -m 700 "$STAGE"; fi
+  private_dir "$STAGE"
+  test -z "$(ls -A "$STAGE")"
+  echo 'Object pins and workspace ready; no live runner dispatch'
+)
+echo "Exit code: $?"
+```
+
+This checks local identities, not complete image provenance or host
+custody. Fresh provider reobservation, full blob inventory checks and
+scoped temporary credential revocation remain runner prerequisites.
+Do not move runner pins, alter protection, reset audit/ledger, mint
+credentials, execute candidate, publish or merge during preparation.
+Return only output/exit code, and independently confirm host and image
+custody (worker cannot access host or credentials; image from reviewed
+trusted build). Separately approve the two verification-only stages
+before any compiled allowlist change. Actual live acceptance remains open.

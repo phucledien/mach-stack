@@ -36,15 +36,17 @@ export function runSandboxV2Preparation(args:readonly string[]){
   return parsed.mode==="plan"?v2PreparationPlan():inspectSeed(parsed.directory);
 }
 import {runV2SetupStage,privateFile} from "./sandbox-v2-setup.ts";
-import {selectV2Candidate,v2CandidateStages} from "./sandbox-v2-operator-config.ts";
+import {selectV2Candidate,v2CandidateStages,selectV2NegativeProbe} from "./sandbox-v2-operator-config.ts";
 import {isGitHubBearer} from "./sandbox-operator-config.ts";
 
 async function run(args:readonly string[]):Promise<unknown>{
   const mode=args[0];
   const candidate=v2CandidateStages.some(s=>s===mode);
+  const negative=mode==="negative-probe";
+  if(negative)selectV2NegativeProbe(args);
   if(candidate)selectV2Candidate(args); // Reject missing compiled approval before local IO.
-  if(mode!=="credential-preflight"&&mode!=="bootstrap-check"&&mode!=="inspect-authority"&&!candidate)return runSandboxV2Preparation(args);
-  const directory=candidate?selectV2Candidate(args).directory:mode==="inspect-authority"?args[1]:parseV2SetupArgs(args).directory;
+  if(mode!=="credential-preflight"&&mode!=="bootstrap-check"&&mode!=="inspect-authority"&&!candidate&&!negative)return runSandboxV2Preparation(args);
+  const directory=negative?selectV2NegativeProbe(args).directory:candidate?selectV2Candidate(args).directory:mode==="inspect-authority"?args[1]:parseV2SetupArgs(args).directory;
   if(typeof directory!=="string"||!directory.startsWith("/")||directory.includes("\0")||
      (mode==="inspect-authority"&&args.length!==2))throw new Error("Expected private absolute authority directory");
   if(process.platform!=="linux"||(process.getuid?.()??0)<=0)throw new Error("Trusted non-root Linux required");
@@ -66,6 +68,7 @@ async function run(args:readonly string[]):Promise<unknown>{
   const revision=git(["rev-parse","HEAD"]),tree=git(["rev-parse","HEAD^{tree}"]);
   if(git(["status","--porcelain","--untracked-files=all"])!==""||revision!==pin("verifier-revision")||tree!==pin("verifier-tree"))
     throw new Error("Reviewed clean runner revision/tree mismatch");
+  if(negative){const {runV2NegativeProbe}=await import("./sandbox-v2-negative-probe.ts");return runV2NegativeProbe(args,revision,tree);}
   if(candidate){const {runV2CandidateStage}=await import("./sandbox-v2-candidate.ts");return runV2CandidateStage(args,revision,tree);}
   if(mode==="inspect-authority"){
     if(path.basename(directory)!=="mach-sandbox-v2-authority")throw new Error("Distinct v2 authority directory required");

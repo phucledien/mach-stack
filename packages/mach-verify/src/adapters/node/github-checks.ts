@@ -504,6 +504,75 @@ export type HeadBoundGitHubMerge=Readonly<{
   target:MergeTarget;requestId:string;contextDigest:string;checkId:number;
   base:string;head:string;commit:string;tree:string;
 }>;
+// Shared exact published-authority refresh. Provider reads only; the existing
+// lock may append synthetic observation history, never a merge-attempt marker.
+type PublishedSession=Parameters<Parameters<typeof withHeadBoundLedger>[2]>[0];
+async function preparePublishedHead(session:PublishedSession,target:MergeTarget,tokens:GitHubTokens,
+    signed:unknown,loadCurrentAuthority:()=>Promise<HeadBoundAuthority>){
+  session.assertMergeUnspent();
+  const initial=await loadCurrentAuthority(),policy=normalizeHeadBoundPolicy(initial.policy);
+  const load=async()=>{
+    const latest=await loadCurrentAuthority();
+    if(canonicalEvidenceJson(normalizeHeadBoundPolicy(latest.policy))!==canonicalEvidenceJson(policy))
+      throw new Error("HEAD-bound merge authority policy changed");
+    return latest;
+  };
+  const observe=(selected:MergeTarget)=>observeHeadBoundGitHub(selected,policy,tokens.readToken);
+  const first=await session.revalidate(signed,load,observe),claim=first.claim;
+  const registration=claim.registration,head=registration.head;
+  const intent=headBoundPublicationIntent(claim,policy);
+  const root=repoPath(target),checkPath=root+"/check-runs";
+  const publication=session.read(head,"published");
+  if(publication===null||typeof publication!=="object"||Array.isArray(publication))
+    throw new Error("Missing HEAD-bound completed publication");
+  const rawId=(publication as Record<string,unknown>).checkId;
+  if(typeof rawId!=="number"||!Number.isSafeInteger(rawId)||rawId<=0)
+    throw new Error("Invalid HEAD-bound published check ID");
+  const checkId:number=rawId;
+  function assertRecords(){
+    if(session.has(head,"revocation")||session.has(head,"revoked"))
+      throw new Error("HEAD-bound claim revoked or revocation uncertain");
+    assertSameGitHubObservation(session.read(head,"publication"),intent);
+    assertSameGitHubObservation(session.read(head,"created"),headCreatedRecord(intent,checkId));
+    assertSameGitHubObservation(session.read(head,"published"),headPublicationResult(intent,checkId));
+  }
+  // Preserve even the first synthetic observation of this attempt.
+  session.history(claim,first.observed.mergeCommit);
+  async function refresh(){
+    assertRecords();
+    const before=await session.revalidate(signed,load,observe);
+    assertSameGitHubObservation(claim,before.claim);
+    const history=session.history(claim,before.observed.mergeCommit);
+    await verifyHeadBoundInventory(target,policy,intent,before.observed.mergeCommit,history,tokens,"success",checkId);
+    assertHeadBoundCheckState(await github(tokens.checksToken,checkPath+"/"+checkId),intent,"success",checkId);
+    const after=await session.revalidate(signed,load,observe);
+    session.history(claim,after.observed.mergeCommit);
+    assertSameGitHubObservation(claim,after.claim);
+    assertSameGitHubObservation(before.observed,after.observed);
+    assertRecords();
+    if(Date.now()>=intent.expiresAtMs||Date.now()<claim.consumedAtMs)
+      throw new Error("HEAD-bound merge expired or clock invalid");
+    return after.observed;
+  }
+  return {registration,head,intent,root,checkId,claim,refresh};
+}
+export type HeadBoundPublishedObservation=Readonly<{
+  target:MergeTarget;requestId:string;contextDigest:string;checkId:number;base:string;head:string;tree:string;
+}>;
+export async function inspectGitHubHeadBoundPublication(directory:string,targetInput:unknown,tokensInput:GitHubTokens,
+    evidence:unknown,loadCurrentAuthority:()=>Promise<HeadBoundAuthority>):Promise<HeadBoundPublishedObservation>{
+  const target=normalizeMergeTarget(targetInput);
+  const tokens={readToken:token(tokensInput.readToken),checksToken:token(tokensInput.checksToken)};
+  if(tokens.readToken===tokens.checksToken)throw new Error("Use separate reader and verifier credentials");
+  const signed:unknown=JSON.parse(canonicalEvidenceJson(evidence));
+  return withHeadBoundLedger(directory,target,async session=>{
+    const {registration,head,checkId,refresh}=await preparePublishedHead(session,target,tokens,signed,loadCurrentAuthority);
+    await refresh();
+    return Object.freeze({target,requestId:registration.requestId,contextDigest:registration.contextDigest,
+      checkId,base:registration.base,head,tree:registration.tree});
+  });
+}
+
 export async function mergeGitHubHeadBoundCandidate(directory:string,targetInput:unknown,
     mode:unknown,tokensInput:GitHubDisposableTokens,evidence:unknown,
     loadCurrentAuthority:()=>Promise<HeadBoundAuthority>):Promise<HeadBoundGitHubMerge>{
@@ -515,51 +584,7 @@ export async function mergeGitHubHeadBoundCandidate(directory:string,targetInput
     throw new Error("Use separate reader, check and merger credentials");
   const signed:unknown=JSON.parse(canonicalEvidenceJson(evidence));
   return withHeadBoundLedger(directory,target,async session=>{
-    session.assertMergeUnspent();
-    const initial=await loadCurrentAuthority(),policy=normalizeHeadBoundPolicy(initial.policy);
-    const load=async()=>{
-      const latest=await loadCurrentAuthority();
-      if(canonicalEvidenceJson(normalizeHeadBoundPolicy(latest.policy))!==canonicalEvidenceJson(policy))
-        throw new Error("HEAD-bound merge authority policy changed");
-      return latest;
-    };
-    const observe=(selected:MergeTarget)=>observeHeadBoundGitHub(selected,policy,tokens.readToken);
-    const first=await session.revalidate(signed,load,observe),claim=first.claim;
-    const registration=claim.registration,head=registration.head;
-    const intent=headBoundPublicationIntent(claim,policy);
-    const root=repoPath(target),checkPath=root+"/check-runs";
-    const publication=session.read(head,"published");
-    if(publication===null||typeof publication!=="object"||Array.isArray(publication))
-      throw new Error("Missing HEAD-bound completed publication");
-    const rawId=(publication as Record<string,unknown>).checkId;
-    if(typeof rawId!=="number"||!Number.isSafeInteger(rawId)||rawId<=0)
-      throw new Error("Invalid HEAD-bound published check ID");
-    const checkId:number=rawId;
-    function assertRecords(){
-      if(session.has(head,"revocation")||session.has(head,"revoked"))
-        throw new Error("HEAD-bound claim revoked or revocation uncertain");
-      assertSameGitHubObservation(session.read(head,"publication"),intent);
-      assertSameGitHubObservation(session.read(head,"created"),headCreatedRecord(intent,checkId));
-      assertSameGitHubObservation(session.read(head,"published"),headPublicationResult(intent,checkId));
-    }
-    // Preserve even the first synthetic observation of this attempt.
-    session.history(claim,first.observed.mergeCommit);
-    async function refresh(){
-      assertRecords();
-      const before=await session.revalidate(signed,load,observe);
-      assertSameGitHubObservation(claim,before.claim);
-      const history=session.history(claim,before.observed.mergeCommit);
-      await verifyHeadBoundInventory(target,policy,intent,before.observed.mergeCommit,history,tokens,"success",checkId);
-      assertHeadBoundCheckState(await github(tokens.checksToken,checkPath+"/"+checkId),intent,"success",checkId);
-      const after=await session.revalidate(signed,load,observe);
-      session.history(claim,after.observed.mergeCommit);
-      assertSameGitHubObservation(claim,after.claim);
-      assertSameGitHubObservation(before.observed,after.observed);
-      assertRecords();
-      if(Date.now()>=intent.expiresAtMs||Date.now()<claim.consumedAtMs)
-        throw new Error("HEAD-bound merge expired or clock invalid");
-      return after.observed;
-    }
+    const {registration,head,intent,root,checkId,claim,refresh}=await preparePublishedHead(session,target,tokens,signed,loadCurrentAuthority);
     const before=await refresh();
     // Permanent repository-wide marker: even another PR/HEAD cannot rearm
     // this disposable ledger after an uncertain or settled merge attempt.

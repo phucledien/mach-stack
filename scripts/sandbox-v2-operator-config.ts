@@ -59,7 +59,7 @@ export function v2PreparationPlan(){
       "reviewed remaining case allocation","independent owner/worker/reviewer IDs and permissions",
       "scoped verifier and merger App/installation IDs","fresh candidate HEAD/PR/tree and approved baseline/protected blobs",
       "live reobservation of reviewed protection digest","approved image, evidence key fingerprint and exact verifier revision/tree",
-      "reviewed worker-denial and negative probe harness, complete merge stage and explicit mutation approval",
+      "reviewed worker-denial and negative case pins, exact merge-stage approval",
     ]),
   });
 }
@@ -103,7 +103,7 @@ export function parseV2SetupArgs(args:readonly string[]):Readonly<{mode:"credent
 // Observed configuration, not authority activation. Full digest deliberately
 // pinned; any provider metadata churn requires a separate configuration review.
 export const observedV2ProtectionDigest="21017494bb15ab951fa1249ce8d69c187c06fcce7d911b02a0e94dc41b3a8ded";
-export const v2CandidateStages=Object.freeze(["preflight","verify","publish","revoke","merge"] as const);
+export const v2CandidateStages=Object.freeze(["preflight","verify","publish","revoke","worker-probe","merge"] as const);
 export type V2CandidateStage=typeof v2CandidateStages[number];
 export type V2CandidatePin=Readonly<{
   caseId:"positive"|"positive-control"|"negative-control";
@@ -124,4 +124,26 @@ export function selectV2Candidate(args:readonly string[]):Readonly<{stage:V2Cand
   if(!pin||!pin.stages.includes(stage as V2CandidateStage))
     throw new Error("Candidate stage disabled: no reviewed live target or approval");
   return {stage:stage as V2CandidateStage,pin,directory};
+}
+
+
+// Dedicated negative repositories are deliberately unallocated. No live
+// probe target can be supplied by CLI, environment, candidate or local JSON.
+export type V2NegativeProbePin=Readonly<{
+  caseId:"missing-check"|"source-spoof";
+  repository:string;repositoryId:number;base:string;head:string;tree:string;
+  pullNumber:number;authorId:number;reviewerId:number;protectionDigest:string;
+  knownSynthetic:readonly string[];
+  // Source-spoof uses a previously separately approved observed wrong-source
+  // check, not a manufactured verifier success. Null for missing-check.
+  spoof:Readonly<{checkId:number;appId:number;head:string}>|null;
+}>;
+export const approvedV2NegativeProbes:readonly V2NegativeProbePin[]=Object.freeze([]);
+export function selectV2NegativeProbe(args:readonly string[]){
+  const [mode,caseId,directory]=args;
+  if(args.length!==3||mode!=="negative-probe"||typeof directory!=="string"||
+    !directory.startsWith("/")||directory.includes("\0"))throw new Error("Expected explicit negative case and authority directory");
+  const pin=approvedV2NegativeProbes.find(p=>p.caseId===caseId);
+  if(!pin)throw new Error("Negative probe disabled: no reviewed dedicated target or approval");
+  return {pin,directory};
 }

@@ -85,6 +85,6 @@ establish reviewed concrete pins and executable stage implementations with
 full CI before any live verification, and explicit further approval before
 provider writes. No protection changes or activation here.
 
-## Credential setup continuation (candidate)
+## Credential setup continuation (preflight passed)
 
-See [credential preflight and nonpassing bootstrap](head-bound-credential-preflight.md). Setup-only commands are distinct from the disabled candidate live stages. No successful check or merge has been performed.
+See [credential preflight and nonpassing bootstrap](head-bound-credential-preflight.md). PR #75 merged and operator-reported credential preflight exit 0 confirms all three scoped tokens revoked. Owner approved exact nonpassing bootstrap only; outcome pending. Setup-only commands remain distinct from disabled candidate live stages. No trusted success, activation or merge has been performed.

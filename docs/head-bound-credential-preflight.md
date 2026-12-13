@@ -1,6 +1,6 @@
 # P4d2c.5b2 — Credential preflight and nonpassing bootstrap
 
-Status: candidate, CI pending; no live execution or activation. Scope is
+Status: PR #75 verified and merged; live credential preflight passed (operator-reported), nonpassing bootstrap approved but not executed. No activation. Scope is
 only repository fomodoro/mach-sandbox-v2-positive, ID 1493816260.
 Baseline b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5, tree
 754d05b32882e86637fa3d406d408f74c3d73604. Independently observed throwaway
@@ -10,8 +10,10 @@ candidate or parent of a candidate. No check created yet.
 
 The owner screenshots show both existing Apps installed on the two
 selected sandbox repositories only, with unchanged permission types.
-Worker identity is owner-reported. Verify actual permissions and scope
-using App authentication, not screenshots or connector admin rights.
+Worker identity initially owner-reported. Subsequent InstaBox preflight
+reports exact authenticated installation IDs, permissions, single-repo
+scope and confirmed token revocation for all three roles. Connector cannot
+independently inspect private installation tokens.
 
 | Role | App ID | Installation ID | Exact permissions |
 | --- | --- | --- | --- |
@@ -35,7 +37,7 @@ reviewed; the script cannot prove PAT permissions by token string alone.
 Set verifier-revision and verifier-tree files (0600) to exact independently
 verified merged runner revision/tree after CI and review.
 
-After the runner PR is verified and merged, separately execute:
+Historical command (already completed successfully; do NOT rerun):
 
 ```sh
 node scripts/sandbox-v2-operator.ts credential-preflight "$AUTH"
@@ -54,8 +56,11 @@ Unknown mint response or failed cleanup stops; independently reconcile,
 do not blindly retry. Reused App private keys can mint tokens for both
 selected repositories: the custody boundary remains essential.
 
-Only after reviewing successful preflight output and approving the
-specific bootstrap mutation, execute separately:
+Owner has reviewed successful preflight output, reports reader PAT prepared,
+and approves only the following nonpassing bootstrap mutation. Execute
+once on the unchanged reviewed runner at 77718648f759cb7a63c27ce4d05964144e30c720
+(tree 90db3e770d35788d23eb460ed6502cc28823590d); do not update to a later
+documentation revision or regenerate pins:
 
 ```sh
 node scripts/sandbox-v2-operator.ts bootstrap-check "$AUTH"

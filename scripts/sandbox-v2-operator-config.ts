@@ -76,3 +76,25 @@ export function assertSeedInventory(input:unknown):void{
     seen.add(v.path);
   }
 }
+
+
+// Reviewed setup-only target. This does not authorize candidate verification,
+// success publication, protection updates or a merge.
+export const setupApps=Object.freeze({
+  verifier:Object.freeze({appId:6170607,installationId:191740991,permissions:Object.freeze({checks:"write",metadata:"read"})}),
+  merger:Object.freeze({appId:6170959,installationId:191749604,permissions:Object.freeze({contents:"write",pull_requests:"read",metadata:"read"})}),
+  worker:Object.freeze({appId:6191018,installationId:192262859,permissions:Object.freeze({contents:"write",pull_requests:"write",metadata:"read"})}),
+});
+export type SetupRole=keyof typeof setupApps;
+export const bootstrapFixture=Object.freeze({
+  branch:"mach-v2-bootstrap",head:"f5ec3d72cda1814c6578ff6b4c2b599d71be9f1d",
+  tree:seedReference.baseTree,parent:observedPositiveSeed.baseCommit,
+  name:"mach/trusted-evidence-head-v2",
+  externalId:"mach:bootstrap:v2:f5ec3d72cda1814c6578ff6b4c2b599d71be9f1d",
+});
+export function parseV2SetupArgs(args:readonly string[]):Readonly<{mode:"credential-preflight"|"bootstrap-check";directory:string}>{
+  if(args.length!==2||(args[0]!=="credential-preflight"&&args[0]!=="bootstrap-check")||
+     typeof args[1]!=="string"||!args[1].startsWith("/")||args[1].includes("\0"))
+    throw new Error("Expected explicit v2 setup stage and private absolute authority directory");
+  return {mode:args[0],directory:args[1]};
+}

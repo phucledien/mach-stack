@@ -60,7 +60,7 @@ Each item is planned unless explicitly marked implemented. The release sections 
 
 P4 protection design can be specified alongside P1–P3, but do not claim protected unattended merges until independently configured and tested. General capability/preset expansion follows the MVP prerequisites. Broader formatting enforcement, dependency-aware CI and benchmarks remain separate work, not excuses for another foundation rewrite.
 
-### Current implementation slice: P4d2c.5b2 — Concrete Configuration Review
+### Current implementation slice: P4d2c.5b2 — Credential Preflight & Bootstrap Review
 
 **P1a complete:** [PR #43](https://github.com/phucledien/mach-stack/pull/43), verified head `b62488e83389839cbfa6c19483a0c51fcbcec09d`, [CI 48229300487](https://github.com/phucledien/mach-stack/actions/runs/48229300487) passed Node 22/24 and Go; the merged tree is identical to the tested tree on [main `69b9b8e`](https://github.com/phucledien/mach-stack/commit/69b9b8ecda7a64b6b5d05df51f2cdb08c7c5c3da). The v1 schema, runtime parser and fail-closed coverage precondition are in [ARCH-011](specs/architect-core.md#versioned-observation-envelope-p1a).
 
@@ -109,6 +109,8 @@ P4 protection design can be specified alongside P1–P3, but do not claim protec
 - **P4d2c.5a deployment plan approved and merged:** [PR #72](https://github.com/phucledien/mach-stack/pull/72), tested HEAD `c2e18c0ae157da8df6b1634d7f87bd8292284de6`, [CI 48963807619](https://github.com/phucledien/mach-stack/actions/runs/48963807619) 3/3, merged `6fdbbdbd3f4b3062452ce61daa7f72a7dbab6d86`, exact tree `f93f3b3fa0ae7afc20b3496551bd6529d64ef7f7`. Owner approved preparation only, not activation or merge.
 - **P4d2c.5b1 verified:** [PR #73](https://github.com/phucledien/mach-stack/pull/73), tested HEAD `516e656070ab4e73da39aa15e00cd334911b544e`, [CI 48964512998](https://github.com/phucledien/mach-stack/actions/runs/48964512998) 3/3 including real Docker and generated parity, merged `35dfe355534a167e7afcb8caf6b72a6b80531dde`, exact tree `009783ce506b9cc91ff16a57b20f57db5b7d6518`. Offline preparation only.
 - **P4d2c.5b2 partial provisioning (2026-12-12):** owner-created `fomodoro/mach-sandbox-v2-positive` ID 1493816260 independently observed empty; seeded through connector with fresh README root `5e912f2c9cb3212ac6602077871ee0a0c125fc45` and baseline `b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5`, exact reviewed tree `754d05b32882e86637fa3d406d408f74c3d73604`. No imported v1 history, force update, worker access grant, activation or live merge. Main observed unprotected; do not create candidate exercises or grant worker access before reviewed protection. [Configuration review](docs/head-bound-provisioning-preparation.md) pending. Prefer reuse of existing separate Apps and InstaBox only after exact scope/custody review. Positive repo first; remaining live matrix mandatory. HEAD-bound implementation is intended to replace v1 after full live acceptance and reviewed retirement; preserve historical records and do not rearm old ledger.
+- **PR #74 verified and merged:** tested HEAD `ccd9e726dab90025a74848b40b0f2ad4aedb39ef`, [CI 48972543550](https://github.com/phucledien/mach-stack/actions/runs/48972543550) 3/3, merged `9888dd0ef0cf7d11b363a6e7b2fcd26db87d4291`, exact tree `095c8c3f5327524268b63da3b2807bafee2a98a9`.
+- **Credential/bootstrap preparation candidate (2026-12-13):** owner screenshots show verifier/merger selected both disposable repos and unchanged permissions; worker App 6191018 / installation 192262859 owner-reported, live authentication pending. Fresh throwaway branch `mach-v2-bootstrap`, commit `f5ec3d72cda1814c6578ff6b4c2b599d71be9f1d`, exact baseline tree and single baseline parent, independently observed. Separate setup-only commands validate scoped tokens and revoke them; nonpassing bootstrap requires exact preflight record and permanent audit intent. CI pending; neither command executed live, no check published, main unchanged/unprotected, no activation/merge. See [setup guide](docs/head-bound-credential-preflight.md).
 
 P4e/public MVP remain gated on full live safety and liveness. No production protection change.
 
@@ -511,3 +513,4 @@ Multi-agent orchestration, custom LLM runtimes, hosted dashboards, remote plugin
 ---
 
 **Mạch should make software engineering more reliable regardless of which coding agent you use.**
+

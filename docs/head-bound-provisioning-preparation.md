@@ -84,3 +84,7 @@ Do not mark P4d2c.5b complete from this preparation. Subsequent PRs must
 establish reviewed concrete pins and executable stage implementations with
 full CI before any live verification, and explicit further approval before
 provider writes. No protection changes or activation here.
+
+## Credential setup continuation (candidate)
+
+See [credential preflight and nonpassing bootstrap](head-bound-credential-preflight.md). Setup-only commands are distinct from the disabled candidate live stages. No successful check or merge has been performed.

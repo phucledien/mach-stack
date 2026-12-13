@@ -33,7 +33,7 @@ function snapshot(){
 test("full observed canonical protection snapshot matches owner digest",()=>{
   assert.equal(createHash("sha256").update(canonicalEvidenceJson(snapshot())).digest("hex"),observedV2ProtectionDigest);
 });
-test("only the two exact owner-approved controls have immutable preflight/verify pins",()=>{
+test("exact immutable control and separately gated positive capability pins",()=>{
   const expected=[
   {
     "caseId": "positive-control",
@@ -64,13 +64,32 @@ test("only the two exact owner-approved controls have immutable preflight/verify
       "preflight",
       "verify"
     ]
+  },
+  {
+    "caseId": "positive",
+    "pullNumber": 3,
+    "authorId": 14150687,
+    "reviewerId": 46081290,
+    "head": "991b3e4775b9c8bb3398f1738316404b1da118e5",
+    "tree": "dd5bf08867f65b366f9457bfcf329aa113ff74fd",
+    "image": "sha256:686e765c6ec1020f946ba08ab7892890b832ba7109c6f957d461266976d62128",
+    "keyId": "2af5b6bc49fc0cab00bdec6d86efb17ee6aa64cad84236e558cd27c482c3952c",
+    "ttlMs": 3600000,
+    "stages": [
+      "preflight",
+      "verify",
+      "publish",
+      "worker-probe",
+      "merge",
+      "revoke"
+    ]
   }
 ];
   assert.deepEqual(approvedV2Candidates,expected);
   assert.ok(Object.isFrozen(approvedV2Candidates));
   for(const pin of approvedV2Candidates){
     assert.ok(Object.isFrozen(pin));assert.ok(Object.isFrozen(pin.stages));
-    for(const stage of ["preflight","verify"]){
+    for(const stage of pin.stages){
       const selected=selectV2Candidate([stage,pin.caseId,"/does-not-exist"]);
       assert.equal(selected.pin,pin);assert.equal(selected.stage,stage);
       assert.equal(selected.directory,"/does-not-exist");
@@ -79,9 +98,9 @@ test("only the two exact owner-approved controls have immutable preflight/verify
     assert.throws(()=>pin.stages.push("merge"),TypeError);
   }
 });
-test("unapproved cases and all nonverification stages refuse before IO",async t=>{
+test("unapproved cases and control nonverification stages refuse before IO",async t=>{
   const fetch=t.mock.method(globalThis,"fetch",()=>{throw Error("No provider access allowed");});
-  for(const id of ["positive","missing-check","source-spoof","unknown"]){
+  for(const id of ["missing-check","source-spoof","unknown"]){
     for(const stage of v2CandidateStages){
       const args=[stage,id,"/does-not-exist"];
       assert.throws(()=>selectV2Candidate(args),/disabled/);
@@ -89,7 +108,7 @@ test("unapproved cases and all nonverification stages refuse before IO",async t=
     }
   }
   for(const pin of approvedV2Candidates){
-    for(const stage of ["publish","revoke","worker-probe","merge"]){
+    for(const stage of v2CandidateStages.filter(stage=>!pin.stages.includes(stage))){
       const args=[stage,pin.caseId,"/does-not-exist"];
       assert.throws(()=>selectV2Candidate(args),/disabled/);
       await assert.rejects(runV2CandidateStage(args,"a".repeat(40),"b".repeat(40)),/disabled/);

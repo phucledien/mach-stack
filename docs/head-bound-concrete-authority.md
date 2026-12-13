@@ -559,3 +559,65 @@ The presence tests are local preparation assertions, not a new ledger
 validation algorithm. The reviewed core must validate all actual
 durable state on subsequent registration. On failure preserve state
 and reconcile. Do not rerun the spent controls.
+
+
+## Staged positive authorization implementation (2026-12-13)
+
+PR #84 verified: tested HEAD eb4a5bf1bbe13318b985d219b3eee40a95cea355,
+CI 49095712977 3/3 including real Docker and generated parity; squash
+3eb8cdba433936013bb51fa18b59349da0373fc4 shares exact tree 116593e32b9e33c54db900595d5d4cc65bd9faea and sole
+parent 810ea4024590a06141fed65810e67e05594be1bb.
+Owner approved implementation for the exact sandbox #3 with TTL
+3600000 ms and separate execution checkpoints; no live stage approved.
+
+This candidate adds one immutable positive capability record for the
+six reviewed stages, preserving the two verification-only control
+records and empty dedicated negative probe allowlist. No automatic
+dispatch. Plan output distinguishes compiled stage inventory from
+publication/merge execution permission; production remains disabled.
+No receipts have been created.
+
+On trusted host, private mode-0600 files in audit, named
+candidate-HEAD-verify-approval.json, candidate-HEAD-publish-approval.json,
+candidate-HEAD-revoke-approval.json, each have exactly:
+
+```json
+{"version":2,"kind":"mach-v2-operator-approval","stage":"STAGE","binding":{},"runnerRevision":"REVIEWED_REVISION","runnerTree":"REVIEWED_TREE"}
+```
+
+Binding is computed independently from the approved inputs, never
+provided by candidate code. The runner does not generate an approval.
+The operator records a receipt only after explicit owner review.
+
+- verify: target (repository, repositoryId, pullNumber, baseRef), base,
+  head, tree, pinDigest (canonical SHA-256 of complete compiled pin).
+  Check before provider observation and again before one-shot reserve.
+- publish: target, base, head, tree, requestId, contextDigest,
+  expiresAtMs, registrationDigest, expectedDigest, signedEvidenceDigest
+  (canonical SHA-256 of the full registration, independent expected
+  context and full signed evidence respectively). Registration must match
+  durable registered record; current time within original TTL, exact
+  context digest, exact runner and candidate, signature verified and
+  signed payload/current policy digests match registration. Check receipt
+  before provider reads/mint or attempt and again via the core's locked
+  authority refreshes. No receipt or stale/mismatched inputs => stop.
+- revoke: target, head, requestId, contextDigest, publicationIntentDigest
+  (canonical SHA-256 of exact durable publication intent). Check before
+  attempt or mint, recheck after mint before core revocation. Core resolves
+  the exact unique check even after expiry/key change or partial
+  publication; no arbitrary check selection or retry. Separate cleanup
+  approval, no dependence on current evidence/key/expiry.
+- Existing worker-probe and merge receipts retain exact published binding,
+  runner revision/tree and merge denial-proof digest as previously
+  implemented. No change to the worker/merge core or proof requirements.
+
+These are operator-controlled attestations, not owner cryptographic
+signatures or a replacement for exclusive host custody. Existing provider
+and authorization core remain responsible for fresh checks, locked
+durable state, permanent attempts, expiry and exact mutation. Do not
+publish based on an audit receipt alone. No new provider contract, v1
+change, gate change, protection mutation or ledger reset. CI pending.
+Before deployment review CI and exact tree, fetch fresh local object
+using preparation above, inspect output and obtain separate explicit
+stage approvals. Do not run verify, publish, probes, merge or revoke from
+this unreviewed PR. Full live acceptance remains open.

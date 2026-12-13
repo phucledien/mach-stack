@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { registerHeadBoundRequest, revalidateHeadBoundAuthorization,
-  publishGitHubHeadBoundCheck, revokeGitHubHeadBoundCheck, mergeGitHubHeadBoundCandidate } from "../../packages/mach-verify/src/wiring.ts";
+  publishGitHubHeadBoundCheck, revokeGitHubHeadBoundCheck, mergeGitHubHeadBoundCandidate, inspectGitHubHeadBoundPublication } from "../../packages/mach-verify/src/wiring.ts";
 import { canonicalEvidenceJson, EVIDENCE_DOMAIN, prepareTrustedEvidence } from "../../packages/mach-verify/src/domain/trusted-evidence.ts";
 import { HEAD_BOUND_CHECK_NAME, normalizeHeadBoundPolicy } from "../../packages/mach-verify/src/domain/merge-eligibility.ts";
 import { assertHeadBoundGitHubProtection } from "../../packages/mach-verify/src/domain/github-checks.ts";
@@ -140,6 +140,7 @@ async function fixture(t,ttl=120000){
     options.mode??"disposable-head-v2",options.tokens??mergeTokens,options.evidence??signed,async()=>authority);
   const attemptFile=join(root,"github-123.head-v2.merge-attempt.json"),mergedFile=join(root,"github-123.head-v2.merged.json");
   return {root,data,keys,expected,registration,signed,policy,publish,revoke,file,mutations,calls,mergeCandidate,attemptFile,mergedFile,
+    inspectPublication:()=>inspectGitHubHeadBoundPublication(root,target,tokens,signed,async()=>authority),
     changeAuthority:value=>{authority=value;},getCheck:()=>created,changeCheck:patch=>{created={...created,...patch};},
     revalidate:()=>revalidateHeadBoundAuthorization(root,target,signed,async()=>authority,async()=>({
       protectionDigest:policy.protectionDigest,observation:{target,headRepositoryId:123,state:"open",draft:false,
@@ -551,4 +552,30 @@ linuxTest("adversarial: actual child process killed at mock merge dispatch leave
   await assert.rejects(f.mergeCandidate(),/EEXIST/);
   await assert.rejects(f.revoke(),/EEXIST/);
   assert.equal(putCount(f),0); // parent provider never receives a merge
+});
+
+
+linuxTest("published authority inspection makes no provider mutations or merge attempt, and binds exact check and context",async t=>{
+  const f=await fixture(t);await f.publish();
+  const before=f.mutations.length;
+  const seen=await f.inspectPublication();
+  assert.deepEqual(seen,{target,requestId:f.registration.requestId,contextDigest:f.registration.contextDigest,
+    checkId:1234,base,head,tree});
+  assert.equal(f.mutations.length,before);
+  assert.ok(!readdirSync(f.root).includes("github-123.head-v2.merge-attempt.json"));
+  f.data.merge=regenerated;
+  assert.deepEqual(await f.inspectPublication(),seen);
+  assert.ok(readdirSync(f.root).includes(f.file("seen-"+regenerated).split("/").at(-1)));
+  f.data.reviews=[];
+  await assert.rejects(f.inspectPublication());
+  assert.equal(f.mutations.length,before);
+});
+linuxTest("published authority inspection rejects revoked or conflicting success and never sends a merge",async t=>{
+  const f=await fixture(t);await f.publish();
+  f.changeCheck({conclusion:"neutral"});
+  await assert.rejects(f.inspectPublication());
+  f.changeCheck({conclusion:"success"});
+  await f.revoke();
+  await assert.rejects(f.inspectPublication());
+  assert.equal(putCount(f),0);
 });

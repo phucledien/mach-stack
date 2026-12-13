@@ -33,14 +33,72 @@ function snapshot(){
 test("full observed canonical protection snapshot matches owner digest",()=>{
   assert.equal(createHash("sha256").update(canonicalEvidenceJson(snapshot())).digest("hex"),observedV2ProtectionDigest);
 });
-test("all candidate stages refuse before any IO; no arbitrary target or enable flag",async t=>{
-  assert.equal(approvedV2Candidates.length,0);
-  const fetch=t.mock.method(globalThis,"fetch",()=>{throw Error("No provider access allowed");});
-  for(const stage of v2CandidateStages){
-    assert.throws(()=>selectV2Candidate([stage,"positive","/does-not-exist"]),/disabled/);
-    await assert.rejects(runV2CandidateStage([stage,"positive","/does-not-exist"],"a".repeat(40),"b".repeat(40)),/disabled/);
+test("only the two exact owner-approved controls have immutable preflight/verify pins",()=>{
+  const expected=[
+  {
+    "caseId": "positive-control",
+    "pullNumber": 1,
+    "authorId": 14150687,
+    "reviewerId": 46081290,
+    "head": "716e9a10abcabeed7a03c3441fd9bbdd18922916",
+    "tree": "dd5bf08867f65b366f9457bfcf329aa113ff74fd",
+    "image": "sha256:686e765c6ec1020f946ba08ab7892890b832ba7109c6f957d461266976d62128",
+    "keyId": "2af5b6bc49fc0cab00bdec6d86efb17ee6aa64cad84236e558cd27c482c3952c",
+    "ttlMs": 1800000,
+    "stages": [
+      "preflight",
+      "verify"
+    ]
+  },
+  {
+    "caseId": "negative-control",
+    "pullNumber": 2,
+    "authorId": 14150687,
+    "reviewerId": 46081290,
+    "head": "58b2a275733f14e7c5d0d5f642ceba5f34249ff7",
+    "tree": "a65d84a455f2c91dd53529ebc8d94efc1195085d",
+    "image": "sha256:686e765c6ec1020f946ba08ab7892890b832ba7109c6f957d461266976d62128",
+    "keyId": "2af5b6bc49fc0cab00bdec6d86efb17ee6aa64cad84236e558cd27c482c3952c",
+    "ttlMs": 1800000,
+    "stages": [
+      "preflight",
+      "verify"
+    ]
   }
-  assert.throws(()=>selectV2Candidate(["merge","positive","/tmp","--enable"]));
+];
+  assert.deepEqual(approvedV2Candidates,expected);
+  assert.ok(Object.isFrozen(approvedV2Candidates));
+  for(const pin of approvedV2Candidates){
+    assert.ok(Object.isFrozen(pin));assert.ok(Object.isFrozen(pin.stages));
+    for(const stage of ["preflight","verify"]){
+      const selected=selectV2Candidate([stage,pin.caseId,"/does-not-exist"]);
+      assert.equal(selected.pin,pin);assert.equal(selected.stage,stage);
+      assert.equal(selected.directory,"/does-not-exist");
+    }
+    assert.throws(()=>{pin.head="0".repeat(40);},TypeError);
+    assert.throws(()=>pin.stages.push("merge"),TypeError);
+  }
+});
+test("unapproved cases and all nonverification stages refuse before IO",async t=>{
+  const fetch=t.mock.method(globalThis,"fetch",()=>{throw Error("No provider access allowed");});
+  for(const id of ["positive","missing-check","source-spoof","unknown"]){
+    for(const stage of v2CandidateStages){
+      const args=[stage,id,"/does-not-exist"];
+      assert.throws(()=>selectV2Candidate(args),/disabled/);
+      await assert.rejects(runV2CandidateStage(args,"a".repeat(40),"b".repeat(40)),/disabled/);
+    }
+  }
+  for(const pin of approvedV2Candidates){
+    for(const stage of ["publish","revoke","worker-probe","merge"]){
+      const args=[stage,pin.caseId,"/does-not-exist"];
+      assert.throws(()=>selectV2Candidate(args),/disabled/);
+      await assert.rejects(runV2CandidateStage(args,"a".repeat(40),"b".repeat(40)),/disabled/);
+    }
+    for(const args of [["verify",pin.caseId,"/tmp","--enable"],["verify",pin.caseId,"relative"],["verify",pin.caseId,"/tmp","--head"],["verify",pin.caseId,"/tmp\0x"]]){
+      assert.throws(()=>selectV2Candidate(args));
+      await assert.rejects(runV2CandidateStage(args,"a".repeat(40),"b".repeat(40)));
+    }
+  }
   assert.equal(fetch.mock.callCount(),0);
 });
 test("candidate tree inventory exact quote-only change; no arbitrary files or modes",()=>{

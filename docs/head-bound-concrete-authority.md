@@ -284,3 +284,51 @@ Return only output/exit code, and independently confirm host and image
 custody (worker cannot access host or credentials; image from reviewed
 trusted build). Separately approve the two verification-only stages
 before any compiled allowlist change. Actual live acceptance remains open.
+
+
+## Owner-approved verification-only controls (2026-12-13)
+
+PR #81 exact tested HEAD c73cd5a8909e568dd308a3b5d4f0d1f46b7bd948,
+CI 49092991749 completed 3/3 including real Docker and generated parity.
+Squash db41b575b70e3d6eda3612ec5b1eb41d14b92c66 has the same tested/synthetic tree
+7881571a6058a22f06d72c0c89e50089bba5516e and sole parent 961e7772d6e701b79d43f32439df4a0b96366cbc.
+
+Operator-reported local object preparation (not independently retrieved
+from the authority host), exit 0:
+
+```text
+b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5 754d05b32882e86637fa3d406d408f74c3d73604
+716e9a10abcabeed7a03c3441fd9bbdd18922916 dd5bf08867f65b366f9457bfcf329aa113ff74fd
+58b2a275733f14e7c5d0d5f642ceba5f34249ff7 a65d84a455f2c91dd53529ebc8d94efc1195085d
+Object pins and workspace ready; no live runner dispatch
+Exit code: 0
+```
+
+Owner explicitly confirms image from the trusted reviewed build and no
+worker access to the authority host or privileged credentials. Owner
+approves verification-only for the two exact control records above,
+including the proposed 30-minute TTL. This is operator/owner attestation,
+not proof of a live denial or independent host audit.
+
+The two previously proposed pins are now compiled in the candidate
+configuration, pending independent PR review and full CI. No production
+activation; no approved positive publication target, no negative provider
+probe targets. Only preflight and verify are eligible for these two
+controls. Existing provider and evidence logic, protected inputs and
+gates are unchanged. Tests require immutable exact pin data, reject all
+unapproved cases and stages before I/O, and preserve the existing
+adversarial fixture tests. Offline plan describes the compiled controls
+but cannot dispatch them. Full CI pending.
+
+After reviewed merge and exact CI/tree verification, independently pin
+the clean merged runner revision and tree on InstaBox (not this
+unreviewed branch). Then run the two preflights separately, inspect both
+outputs and only then run the one-shot verify controls separately.
+Preflight uses a scoped temporary verifier token, revoked before
+candidate execution; neither control writes a check or calls merge.
+Expected negative: build passes, test fails, evidenceIssued=false;
+positive: both pass, evidenceIssued=true. Keep all receipts private,
+return only redacted output. Never reset/rearm a spent HEAD, ledger or
+audit, or retry an uncertain verification attempt. No automatic
+continuation. These controls cannot be repurposed for publication or
+merge; remaining live VERIFY-016d matrix is not established.

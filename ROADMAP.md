@@ -60,7 +60,7 @@ Each item is planned unless explicitly marked implemented. The release sections 
 
 P4 protection design can be specified alongside P1–P3, but do not claim protected unattended merges until independently configured and tested. General capability/preset expansion follows the MVP prerequisites. Broader formatting enforcement, dependency-aware CI and benchmarks remain separate work, not excuses for another foundation rewrite.
 
-### Current implementation slice: P4d2c.5b4 — Control Verification Preparation (local objects and approval pending)
+### Current implementation slice: P4d2c.5b4 — Verification-only Control Pins (CI and operator execution pending)
 
 **P1a complete:** [PR #43](https://github.com/phucledien/mach-stack/pull/43), verified head `b62488e83389839cbfa6c19483a0c51fcbcec09d`, [CI 48229300487](https://github.com/phucledien/mach-stack/actions/runs/48229300487) passed Node 22/24 and Go; the merged tree is identical to the tested tree on [main `69b9b8e`](https://github.com/phucledien/mach-stack/commit/69b9b8ecda7a64b6b5d05df51f2cdb08c7c5c3da). The v1 schema, runtime parser and fail-closed coverage precondition are in [ARCH-011](specs/architect-core.md#versioned-observation-envelope-p1a).
 
@@ -127,6 +127,9 @@ P4 protection design can be specified alongside P1–P3, but do not claim protec
 
 - **PR #80 verified and merged:** tested HEAD `44c217a320f8664eb8fea9fd0b2d98b212a556cf`, [CI 49085515815](https://github.com/phucledien/mach-stack/actions/runs/49085515815) 3/3 including real Docker and generated parity; squash `961e7772d6e701b79d43f32439df4a0b96366cbc` shares exact tested/synthetic tree `0f0bd49e4f99a33a352800b396694f03db07017c` and single parent `df235037b1452f5d805ab2cea4e49dfc94bc3ae4`.
 - **Control review and ordinary CI settled (2026-12-13):** positive #1 exact HEAD approved by reviewer 46081290 (effective write independently observed); negative #2 no reviews. Both ordinary checks per candidate settled as expected, no check on either synthetic, no trusted check observed. Both PRs open and protected baseline unchanged. Proposed verification-only pin records and local object preparation instructions in [authority packet](docs/head-bound-concrete-authority.md#control-verification-preparation-2026-12-13). No compiled allowlist change; separate owner authorization and reviewed CI required before live preflight/verify. No publication, probe or merge.
+
+- **PR #81 verified and merged:** tested HEAD `c73cd5a8909e568dd308a3b5d4f0d1f46b7bd948`, [CI 49092991749](https://github.com/phucledien/mach-stack/actions/runs/49092991749) 3/3 including real Docker and generated parity; squash `db41b575b70e3d6eda3612ec5b1eb41d14b92c66` shares exact tested/synthetic tree `7881571a6058a22f06d72c0c89e50089bba5516e` and sole parent `961e7772d6e701b79d43f32439df4a0b96366cbc`.
+- **Verification-only controls (2026-12-13):** operator reports exact baseline/positive/negative local trees and workspace preparation exit 0; owner confirms trusted image provenance and authority credential custody and explicitly approves only preflight/verify for exact controls #1/#2. This candidate compiles only those two immutable records, no publication target or negative provider probes; regression tests exercise scope, pin immutability and pre-I/O refusal. Offline plan reports scope without dispatch. Full CI pending; no live control run, check publication, worker probe, revocation, sandbox merge or production activation. See [authority packet](docs/head-bound-concrete-authority.md#owner-approved-verification-only-controls-2026-12-13).
 
 P4e/public MVP remain gated on full live safety and liveness. No production protection change.
 

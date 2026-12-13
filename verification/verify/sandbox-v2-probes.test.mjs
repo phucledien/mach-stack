@@ -17,12 +17,14 @@ const negative={caseId:"missing-check",repository:"fomodoro/mach-sandbox-v2-miss
   protectionDigest:"2".repeat(64),knownSynthetic:["3".repeat(40)],spoof:null};
 const check=(name,appId=15368,id=33,sha=head,conclusion="success")=>({name,id,app:{id:appId},head_sha:sha,status:"completed",conclusion});
 const response=(status,message="Protected branch update failed",headers={})=>new Response(JSON.stringify({message}),{status,headers});
-test("all new live stages remain compile-disabled before I/O",async t=>{
-  assert.equal(approvedV2Candidates.length,0);assert.equal(approvedV2NegativeProbes.length,0);
+test("publication and probe/merge stages remain compile-disabled before I/O",async t=>{
+  assert.deepEqual(approvedV2Candidates.map(p=>p.caseId),["positive-control","negative-control"]);assert.equal(approvedV2NegativeProbes.length,0);
   const fetch=t.mock.method(globalThis,"fetch",()=>{throw Error("network forbidden")});
-  for(const stage of ["worker-probe","merge"]){
-    assert.throws(()=>selectV2Candidate([stage,"positive","/nonexistent"]),/disabled/);
-    await assert.rejects(runV2CandidateStage([stage,"positive","/nonexistent"],head,head),/disabled/);
+  for(const id of ["positive","positive-control","negative-control"]){
+    for(const stage of ["publish","revoke","worker-probe","merge"]){
+      assert.throws(()=>selectV2Candidate([stage,id,"/nonexistent"]),/disabled/);
+      await assert.rejects(runV2CandidateStage([stage,id,"/nonexistent"],head,head),/disabled/);
+    }
   }
   for(const id of ["missing-check","source-spoof","positive"]){
     assert.throws(()=>selectV2NegativeProbe(["negative-probe",id,"/nonexistent"]),/disabled/);

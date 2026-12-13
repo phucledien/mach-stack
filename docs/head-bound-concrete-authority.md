@@ -332,3 +332,68 @@ return only redacted output. Never reset/rearm a spent HEAD, ledger or
 audit, or retry an uncertain verification attempt. No automatic
 continuation. These controls cannot be repurposed for publication or
 merge; remaining live VERIFY-016d matrix is not established.
+
+
+## Live verification-only control results (2026-12-13)
+
+PR #82 independently verified: tested HEAD ec3727628408137446aa9cacc53684b0959464f3,
+CI 49093884255 success 3/3, real Docker and generated TS/Go parity passed
+on Node 22. Squash 3e864655a9fd5f9fad381f120e2d7a6d2c58127b shares the exact
+tested/synthetic tree 49cd1fc2622cbb6095d462fce417a15913e97190 and sole
+parent db41b575b70e3d6eda3612ec5b1eb41d14b92c66.
+
+Operator-reported InstaBox preflight output (both controls, exit 0):
+
+```json
+{"case":"positive-control","stage":"preflight","head":"716e9a10abcabeed7a03c3441fd9bbdd18922916","tree":"dd5bf08867f65b366f9457bfcf329aa113ff74fd","merge":"41e1fcd5bd055e7a5d833f7c11ca660482ac225e","providerWrites":false}
+{"case":"negative-control","stage":"preflight","head":"58b2a275733f14e7c5d0d5f642ceba5f34249ff7","tree":"a65d84a455f2c91dd53529ebc8d94efc1195085d","merge":"df1e33f5f80b2a6636653b6df0ce227e3a6701a4","providerWrites":false}
+```
+
+Operator-reported one-shot live isolated verification, negative first
+and then positive, overall exit 0:
+
+```json
+{"case":"negative-control","head":"58b2a275733f14e7c5d0d5f642ceba5f34249ff7","tree":"a65d84a455f2c91dd53529ebc8d94efc1195085d","evidenceIssued":false,"providerWrites":false}
+{"case":"positive-control","head":"716e9a10abcabeed7a03c3441fd9bbdd18922916","tree":"dd5bf08867f65b366f9457bfcf329aa113ff74fd","requestId":"ca011a76e42a2d1eb8a338e62ae4b4e2577a2f32031a2d43fb57d26c69637b53","evidenceIssued":true,"providerWrites":false}
+```
+
+The exact reviewed runner only returns the negative result after observing
+build passed/test failed and no evidence; the positive result requires
+issuance and successful local signature verification against independent
+expected context. Both results require completion of the scoped verifier
+token observation/cleanup path. The local outputs and audit/ledger state
+are operator-reported, not independently retrieved or reverified here.
+No private signing key, token, or full signed evidence was collected.
+
+Independent GitHub observations after these results: sandbox ID 1493816260
+protected main remains b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5.
+PR #1 and #2 remain open, non-draft, unchanged HEAD/base/synthetic
+identities; reviewer 46081290 approval remains on exact #1 HEAD.
+Both ordinary checks on #1 HEAD are completed/success (150989607267,
+150989527686), both on #2 HEAD completed/failure (150989617695,
+150989566796), all App 15368. Neither synthetic has a check; all four
+revisions have empty status inventories and no trusted v1/v2 checks.
+No sandbox mutation performed for this evidence record.
+
+### Next boundary
+
+Stage C verification controls meet their expected outcomes based on the
+operator report and independently reconciled provider state. This does
+not establish actual provider denial, live publication, replay/race
+behavior, or authorized merge liveness. All remaining VERIFY-016d cases
+in the live deployment plan are mandatory.
+
+Both control HEADs are reserved permanently; positive evidence is
+verification-only and must not be published or reused. Do not reset,
+rotate away or clear the existing repository ledger, audits, or signing
+key to rerun them. Next, separately approve source-only preparation of a
+fresh positive publication candidate with a new single-parent HEAD and
+reviewed exact positive tree, unchanged protected blobs, ordinary CI and
+independent exact HEAD review. Preserve the same repository ledger.
+Prepare independently reviewed pin/stage configuration and local object
+fetch instructions. Do not authorize publication, worker probe, merge
+or other provider mutations merely by preparing this candidate. Review
+the fresh request TTL and stage-specific approval sequence before
+verification; a spent or expired HEAD is never rearmed. Dedicated
+negative provider cases and actual human worker proof remain separately
+reviewed experiments. No production activation or v1 retirement.

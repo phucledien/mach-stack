@@ -24,9 +24,21 @@ responses, any success, transport loss or changed state stop the experiment.
 HTTP status does not establish precise rejection reason. No retry.
 Proof binds exact target, request, context, check ID, base, HEAD and tree,
 both denial statuses and confirmed cleanup of both temporary tokens.
-Merge stage requires independently compiled approval and exact proof before
-minting merger token; refresh again and call only the existing one-shot
-merge controller. Core preserves permanent repository-wide attempt and
+In addition to compiled stage eligibility, the independent trusted operator
+must record separate owner review after the actual publication and after
+the actual denial proof. The runner reads mode-0600 private audit files
+candidate-HEAD-worker-probe-approval.json and candidate-HEAD-merge-approval.json.
+Receipts have version 2, kind mach-v2-operator-approval, exact stage, full
+current published binding (target/requestId/contextDigest/checkId/base/HEAD/tree),
+runnerRevision/runnerTree, and workerDenialDigest (null for worker-probe,
+canonical SHA-256 of the complete settled denial proof for merge).
+These operator-owned receipts are not owner signatures and cannot add or
+change compiled authority pins. No receipt generation or implicit approval
+by the runner. Check exact receipt before minting worker/merger tokens;
+re-read during observations. This separates later explicit approval from
+the pinned runner revision without editing it mid-experiment.
+Merge stage requires exact proof and receipt; refresh again and call only
+the existing one-shot merge controller. Core preserves permanent repository-wide attempt and
 checks exact parent/tree/tip. Revocation remains separate cleanup.
 
 ## Dedicated negative probes

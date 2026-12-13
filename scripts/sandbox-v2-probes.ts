@@ -2,6 +2,7 @@
 // Callers must select a compiled reviewed case and independently refresh
 // exact authority before and after each mutation. A denial is an observation,
 // not a claim that the provider rejected for one particular reason.
+import {createHash} from "node:crypto";
 import {canonicalEvidenceJson} from "@mach-stack/verify/node";
 import type {HeadBoundPublishedObservation} from "@mach-stack/verify/node";
 import {requireThat,obj} from "./sandbox-v2-setup.ts";
@@ -84,4 +85,20 @@ export function assertWorkerDenialProof(value:unknown,current:HeadBoundPublished
     p.workerAppId===setupApps.worker.appId&&p.workerInstallationId===setupApps.worker.installationId&&
     p.workerTokenRevoked===true&&p.verifierTokenRevoked===true&&validStatus(p.pushStatus)&&validStatus(p.mergeStatus)&&
     equal(p.binding,current),"Missing exact settled worker denial proof");
+}
+
+
+// A private receipt written by the independent trusted operator after owner
+// review. It cannot add a compiled case, change its stage list, select a
+// credential, or override current signed evidence/authority. This is not a
+// signature from the owner: authority-host custody remains a prerequisite.
+export function assertV2StageReceipt(value:unknown,stage:"worker-probe"|"merge",
+    binding:HeadBoundPublishedObservation,revision:string,tree:string,workerDenials:unknown):void{
+  requireThat(validOid(revision)&&validOid(tree),"Expected reviewed runner revision/tree");
+  requireThat(stage==="worker-probe"||stage==="merge","Unsupported receipt stage");
+  if(stage==="merge")assertWorkerDenialProof(workerDenials,binding);
+  else requireThat(workerDenials===null,"Worker probe receipt cannot substitute a denial proof");
+  const expected={version:2,kind:"mach-v2-operator-approval",stage,binding,runnerRevision:revision,runnerTree:tree,
+    workerDenialDigest:stage==="merge"?createHash("sha256").update(canonicalEvidenceJson(workerDenials)).digest("hex"):null};
+  requireThat(equal(value,expected),"Missing exact independent stage approval receipt");
 }

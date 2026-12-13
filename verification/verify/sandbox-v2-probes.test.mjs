@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {dispatchDenialProbe,observeWorkerDenials,assertWorkerDenialProof,probeBinding} from "../../scripts/sandbox-v2-probes.ts";
+import {createHash} from "node:crypto";
+import {canonicalEvidenceJson} from "@mach-stack/verify/node";
+import {dispatchDenialProbe,observeWorkerDenials,assertWorkerDenialProof,assertV2StageReceipt,probeBinding} from "../../scripts/sandbox-v2-probes.ts";
 import {assertNegativePin,assertNegativeCheckInventory,runV2NegativeProbe} from "../../scripts/sandbox-v2-negative-probe.ts";
 import {approvedV2NegativeProbes,approvedV2Candidates,selectV2Candidate,selectV2NegativeProbe,observedPositiveSeed,seedReference,setupApps} from "../../scripts/sandbox-v2-operator-config.ts";
 import {runV2CandidateStage} from "../../scripts/sandbox-v2-candidate.ts";
@@ -120,4 +122,23 @@ test("wrong-source case requires actual exact nontrusted check, never a genuine 
   assert.throws(()=>assertNegativePin({...p,spoof:{...p.spoof,appId:6170607}}));
   assert.throws(()=>assertNegativePin({...p,repositoryId:binding.repositoryId}));
   assert.throws(()=>assertNegativePin({...p,knownSynthetic:[head]}));
+});
+
+
+test("exact-context private approval receipt is separate for worker probe and merge",()=>{
+  const revision="d".repeat(40),runnerTree="e".repeat(40);
+  const receipt={version:2,kind:"mach-v2-operator-approval",stage:"worker-probe",binding:observed,
+    runnerRevision:revision,runnerTree,workerDenialDigest:null};
+  assert.doesNotThrow(()=>assertV2StageReceipt(receipt,"worker-probe",observed,revision,runnerTree,null));
+  const proof={version:2,case:"worker-denials-observed",workerAppId:setupApps.worker.appId,
+    workerInstallationId:setupApps.worker.installationId,binding:observed,pushStatus:422,mergeStatus:405,workerTokenRevoked:true,verifierTokenRevoked:true};
+  const approval={...receipt,stage:"merge",workerDenialDigest:createHash("sha256").update(canonicalEvidenceJson(proof)).digest("hex")};
+  assert.doesNotThrow(()=>assertV2StageReceipt(approval,"merge",observed,revision,runnerTree,proof));
+  assert.throws(()=>assertV2StageReceipt(receipt,"merge",observed,revision,runnerTree,proof));
+  assert.throws(()=>assertV2StageReceipt(approval,"worker-probe",observed,revision,runnerTree,null));
+  assert.throws(()=>assertV2StageReceipt(approval,"merge",observed,head,runnerTree,proof));
+  assert.throws(()=>assertV2StageReceipt(approval,"merge",{...observed,checkId:124},revision,runnerTree,proof));
+  assert.throws(()=>assertV2StageReceipt(approval,"merge",observed,revision,runnerTree,{...proof,mergeStatus:403}));
+  assert.throws(()=>assertV2StageReceipt(approval,"merge",observed,revision,runnerTree,null));
+  assert.throws(()=>assertV2StageReceipt({...approval,extra:true},"merge",observed,revision,runnerTree,proof));
 });

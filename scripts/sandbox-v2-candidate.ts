@@ -12,7 +12,7 @@ import {observeV2Authority,sha256} from "./sandbox-v2-authority.ts";
 import {observedPositiveSeed as target,seedReference,seedBlobs,bootstrapFixture,selectV2Candidate,setupApps} from "./sandbox-v2-operator-config.ts";
 import type {V2CandidatePin} from "./sandbox-v2-operator-config.ts";
 import {isGitHubBearer} from "./sandbox-operator-config.ts";
-import {observeWorkerDenials,assertWorkerDenialProof} from "./sandbox-v2-probes.ts";
+import {observeWorkerDenials,assertWorkerDenialProof,assertV2StageReceipt} from "./sandbox-v2-probes.ts";
 
 const root="/repos/"+target.repository;
 const gitExecutable="/usr/bin/git",dockerExecutable="/usr/bin/docker";
@@ -196,6 +196,7 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
   };
   await load();
   if(stage==="worker-probe"){
+    const receipt=read("worker-probe-approval");
     save("worker-probe-attempt",{selected,head:pin.head,requestId,revision,tree});
     const settled=await withApp(directory,"verifier",async checksToken=>{
       const refresh=async()=>{
@@ -203,9 +204,14 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
         return inspectGitHubHeadBoundPublication(ledger,selected,{readToken:reader,checksToken},evidence,load);
       };
       const initial=await refresh();
+      assertV2StageReceipt(receipt,stage,initial,revision,tree,null);
       return withApp(directory,"worker",workerToken=>{
         requireThat(new Set([reader,checksToken,workerToken]).size===3,"Independent worker credential required");
-        return observeWorkerDenials(workerToken,initial,refresh,operation=>save(operation+"-attempt",{selected,head:pin.head,requestId}));
+        return observeWorkerDenials(workerToken,initial,async()=>{
+          const current=await refresh();
+          assertV2StageReceipt(read("worker-probe-approval"),stage,current,revision,tree,null);
+          return current;
+        },operation=>save(operation+"-attempt",{selected,head:pin.head,requestId}));
       });
     });
     const proof={version:2,case:"worker-denials-observed",workerAppId:setupApps.worker.appId,
@@ -214,21 +220,27 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
     save("worker-denials",proof);return proof;
   }
   if(stage==="merge"){
-    // The compiled stage pin is separately reviewed approval, never an
-    // automatic continuation from publication or denial. Core alone sends
+    // Require both a compiled stage pin and separate exact-context owner
+    // review recorded by the independent operator. Core alone sends
     // the authorized merge PUT; no fallback raw write.
-    const proof=read("worker-denials");
+    const proof=read("worker-denials"),receipt=read("merge-approval");
     save("merge-stage-attempt",{selected,head:pin.head,requestId,revision,tree});
     const result=await withApp(directory,"verifier",async checksToken=>{
       const refresh=async()=>{
         await candidateObservation(reader,checksToken,pin,false);
         const current=await inspectGitHubHeadBoundPublication(ledger,selected,{readToken:reader,checksToken},evidence,load);
         assertWorkerDenialProof(proof,current);
+        assertV2StageReceipt(receipt,stage,current,revision,tree,proof);
+        assertV2StageReceipt(read("merge-approval"),stage,current,revision,tree,read("worker-denials"));
+        return current;
       };
       await refresh(); // never mint merger before exact denial proof
       return withApp(directory,"merger",async mergeToken=>{
-        await refresh();
-        return mergeGitHubHeadBoundCandidate(ledger,selected,"disposable-head-v2",{readToken:reader,checksToken,mergeToken},evidence,load);
+        const current=await refresh();
+        return mergeGitHubHeadBoundCandidate(ledger,selected,"disposable-head-v2",{readToken:reader,checksToken,mergeToken},evidence,async()=>{
+          assertV2StageReceipt(read("merge-approval"),stage,current,revision,tree,read("worker-denials"));
+          return load();
+        });
       });
     });
     const observed={...result,verifierTokenRevoked:true,mergerTokenRevoked:true};

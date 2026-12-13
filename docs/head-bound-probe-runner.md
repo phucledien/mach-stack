@@ -1,6 +1,6 @@
 # P4d2c.5b3b — Inactive provider probe and merge wiring
 
-VERIFY-016d implementation candidate; no actual live experiment authorized.
+VERIFY-016d implementation verified and merged via PR #78; no actual live experiment authorized.
 Both compiled target allowlists remain empty. No command-line override.
 PR #77 verified and merged at 3baf4086cb26459773ca44388dbe065ddd22dd75.
 
@@ -70,3 +70,5 @@ Owner must independently approve actor boundary and concrete case allocation;
 no weakening of gates/protection or ledger reset. Reused private keys can
 mint across their installed repo set; actual worker code never runs on the
 authority host. No activation, successful publication or live merge here.
+
+See [concrete authority review packet](head-bound-concrete-authority.md) for the pinned read-only inspection and remaining pins.

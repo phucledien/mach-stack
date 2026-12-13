@@ -1,12 +1,12 @@
 # P4d2c.5b2 — Credential preflight and nonpassing bootstrap
 
-Status: PR #75 verified and merged; live credential preflight passed (operator-reported), nonpassing bootstrap approved but not executed. No activation. Scope is
+Status: PR #75 verified and merged; live credential preflight passed (operator-reported), nonpassing bootstrap completed and independently observed. No activation. Scope is
 only repository fomodoro/mach-sandbox-v2-positive, ID 1493816260.
 Baseline b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5, tree
 754d05b32882e86637fa3d406d408f74c3d73604. Independently observed throwaway
 branch mach-v2-bootstrap at f5ec3d72cda1814c6578ff6b4c2b599d71be9f1d,
 same tree, sole parent baseline. Never use the bootstrap branch as a PR
-candidate or parent of a candidate. No check created yet.
+candidate or parent of a candidate. Check 150958757521 observed completed/failure from App 6170607.
 
 The owner screenshots show both existing Apps installed on the two
 selected sandbox repositories only, with unchanged permission types.
@@ -56,11 +56,9 @@ Unknown mint response or failed cleanup stops; independently reconcile,
 do not blindly retry. Reused App private keys can mint tokens for both
 selected repositories: the custody boundary remains essential.
 
-Owner has reviewed successful preflight output, reports reader PAT prepared,
-and approves only the following nonpassing bootstrap mutation. Execute
-once on the unchanged reviewed runner at 77718648f759cb7a63c27ce4d05964144e30c720
+Historical command, already completed successfully (do NOT rerun). It ran on the unchanged reviewed runner at 77718648f759cb7a63c27ce4d05964144e30c720
 (tree 90db3e770d35788d23eb460ed6502cc28823590d); do not update to a later
-documentation revision or regenerate pins:
+documentation revision or regenerate pins to reconstruct setup evidence:
 
 ```sh
 node scripts/sandbox-v2-operator.ts bootstrap-check "$AUTH"
@@ -86,3 +84,7 @@ administrator/Maintain trusted-custody assumption, independent human
 reviewer access, real worker denial, ordinary CI, and concrete runner
 pins. This is not full VERIFY-016d or approval to save branch protection.
 No production changes. Do not authorize a live merge.
+
+## Actual bootstrap result (2026-12-13)
+
+**Nonpassing v2 bootstrap completed and independently observed (2026-12-13):** InstaBox at PR #75 reviewed revision reports exit 0, `evidenceIssued=false`, `baseUnchanged=true`, `mergeAttempted=false`, `verifierTokenRevoked=true`. GitHub inventory on exact throwaway HEAD `f5ec3d72cda1814c6578ff6b4c2b599d71be9f1d` confirms unique [check 150958757521](https://github.com/fomodoro/mach-sandbox-v2-positive/runs/150958757521), name `mach/trusted-evidence-head-v2`, App 6170607, external ID `mach:bootstrap:v2:f5ec3d72cda1814c6578ff6b4c2b599d71be9f1d`, completed/failure, alongside ordinary `verify` check 150951650261/App 15368 completed/success. V2 main remains `b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5`, exact baseline tree, unprotected; only main and bootstrap branch, no PRs/rulesets. V1 baseline and required sources unchanged. Reader reads succeeded per operator, full PAT scope/custody not independently proven. Source identity probe only, not signed evidence or provider enforcement. Preserve audit, do not rerun either setup command. Next: separately review exact classic protection with both source-pinned checks, independent reviewer write permission and admin/Maintain custody; no configuration activation or merge approved.

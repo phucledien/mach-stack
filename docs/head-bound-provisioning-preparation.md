@@ -87,4 +87,4 @@ provider writes. No protection changes or activation here.
 
 ## Credential setup continuation (preflight passed)
 
-See [credential preflight and nonpassing bootstrap](head-bound-credential-preflight.md). PR #75 merged and operator-reported credential preflight exit 0 confirms all three scoped tokens revoked. Owner approved exact nonpassing bootstrap only; outcome pending. Setup-only commands remain distinct from disabled candidate live stages. No trusted success, activation or merge has been performed.
+See [credential preflight and nonpassing bootstrap](head-bound-credential-preflight.md). PR #75 merged and operator-reported credential preflight exit 0 confirms all three scoped tokens revoked. Owner-approved nonpassing bootstrap completed, exit 0; GitHub independently confirms check 150958757521 from verifier App 6170607, completed/failure on the pinned throwaway commit. Both setup commands are spent; preserve the audit. Protection and full live proof still pending. Setup-only commands remain distinct from disabled candidate live stages. No trusted success, activation or merge has been performed.

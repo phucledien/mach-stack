@@ -13,8 +13,10 @@ use the spent v1 ledger or credential files. The historical public v1
 source was inspected via GitHub read-only API: baseline tree
 754d05b32882e86637fa3d406d408f74c3d73604 contains 12 regular source blobs;
 positive and negative trees differ only in the reviewed quote logic.
-The new repository should use a fresh root commit with exactly that
-baseline tree and fresh candidate commits/PR identities. Historical
+The new repository has a fresh README root and a separate baseline commit
+with exactly that tree; this avoids importing old history and accommodates
+the connector's required initialization. Candidate commits/PR identities
+must be fresh. Historical
 commit and tree IDs are source references, not live v2 authority pins.
 
 ## Preparation entrypoint
@@ -33,12 +35,16 @@ copy or modify the old authority. Use only independently obtained public
 source objects. This check is not a candidate verification or live
 preflight. All live stage names fail before I/O.
 
-## Owner provisioning packet (not executed)
+## Owner provisioning packet (partially executed)
 
-Use the approved deployment plan. Proposed first repository:
-fomodoro/mach-sandbox-v2-positive; create empty public organization repo
-only after confirming that the org supports exact classic protection and
-owner can configure sole App restriction. Seed source before worker access;
+Use the approved deployment plan. First repository: fomodoro/mach-sandbox-v2-positive, public organization
+repo ID 1493816260. The owner created it; the connector observed it empty
+and seeded exact reviewed content on 2026-12-12. Fresh root
+5e912f2c9cb3212ac6602077871ee0a0c125fc45 contains README only; exact
+baseline b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5 with tree
+754d05b32882e86637fa3d406d408f74c3d73604 was independently verified on
+main. Main is currently unprotected. No worker grants or live exercises.
+Owner must review effective classic protection and sole App restriction. Seed source before worker access;
 no candidate exercise while unprotected. Do not enable the v2 context or
 grant worker permissions until concrete settings reviewed and explicitly
 authorized. Keep v1 unchanged. Proposed other case repo names from plan
@@ -49,19 +55,24 @@ Return only nonsecret concrete pins for review:
 
 | Field | Required value (currently pending) |
 | --- | --- |
-| New repo name, immutable ID, default/base ref | Fresh org repo, not old ID 1492922059 |
-| Baseline commit and tree | Fresh commit; exact reviewed seed tree |
+| New repo name, immutable ID, default/base ref | Observed: fomodoro/mach-sandbox-v2-positive, 1493816260, main |
+| Baseline commit and tree | Observed: b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5; 754d05b32882e86637fa3d406d408f74c3d73604 |
 | Valid and invalid candidate PR/author/head/tree | Fresh identities; compare exact quote-only change |
 | Owner, non-admin worker, independent reviewer | Distinct actual actors, effective permissions/team scope |
-| Verifier and merger App/installation IDs | New scoped identities; exact permissions per plan |
+| Verifier and merger App/installation IDs | Existing separate App IDs 6170607 and 6170959 proposed for reuse; exact installation/repository scope pending review |
 | Ordinary required check name/source | Actual Actions App identity |
 | Proposed protection settings | Exact mandatory checks, review and writer restrictions; no bypass |
 | Protection digest | Compute from actual full canonical REST snapshot only after approved configuration |
 | Image ID, evidence public key fingerprint | Independently reviewed; no key/token contents |
 | Runner revision/tree and contract/plan digests | Verified final runner, not this prep-only revision |
 
-Connector has no repository-creation or App-installation write operation.
-Owner provisioning remains a blocker; no repository or App was created.
+Connector has no App-installation write operation. Owner scope review
+and concrete actor/protection pins remain blockers. No App or permission
+change has been made. Reuse existing App identities and InstaBox only
+after verifying installation repository selection, unchanged permission
+sets, exact single-target minted token scope, independent custody and
+fresh separate v2 ledger/evidence key. Prefer no new App unless scope or
+custody cannot be established. The old v1 repository remains unchanged.
 Do not send PEMs, PATs or tokens to chat. A separate reviewed runner/config
 PR must hardcode the actual target allowlist, implement independent
 credential mint/cleanup, read-only preflight, isolated verification,

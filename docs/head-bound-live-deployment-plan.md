@@ -30,14 +30,18 @@ Do not use mach-stack/main or fomodoro/mach-sandbox (v1 repository ID
 1492922059). Preserve its spent ledger, check 150576349928 (observed failure),
 old Apps/credentials/protection and both original PRs. No v1-to-v2
 migration, fallback, reuse of candidate evidence, or protection removal.
-Do not provision anything from this documentation PR. Existing required
+The plan PR itself did not provision anything. Subsequent preparation
+seeded the owner-created positive repository; see the provisioning packet. Existing required
 verification gates and workflows remain mandatory; no new gate skip,
 manual success check or admin bypass to obtain a passing experiment.
 
 ## 2. Repository and actor design — proposed, identities unassigned
 
 Use a fresh public nonarchived organization-owned disposable repository
-for the positive path (proposed display name mach-sandbox-v2-positive).
+for the positive path (now seeded as fomodoro/mach-sandbox-v2-positive,
+ID 1493816260). Prepare the positive repository first; defer additional
+case repositories until their cases are ready. This does not remove any
+required live acceptance case.
 Additional disposable case repositories, each with independently reviewed
 immutable repository ID, baseline, protection and its own ledger, are
 needed for destructive/uncertain or deliberately denied protected-write
@@ -70,8 +74,11 @@ experiment, never an automatic retry.
 | Evidence key | Separate Ed25519 key, public fingerprint pinned; never use App RSA key; no worker access |
 | Optional spoof actor | Separately approved non-trusted source with minimal sandbox-only status/check-write capability; never the verifier/merger; distinguish inability to create spoof from provider rejection of a successfully created spoof |
 
-Prefer new experiment-only App identities and keys rather than broadening
-the existing v1 installations. Operator must confirm availability of an
+Prefer reuse of the existing separate verifier and merger Apps after
+review of exact installation access, unchanged permissions, single-repo
+minted token scope and independent custody. Do not broaden installation
+access before review; if reuse is unsafe, provision separate Apps. Use a
+fresh v2 evidence key and ledger. Operator must confirm availability of an
 actual independent non-admin worker and separate human reviewer before
 proceeding. Record identity, scopes, installation repository selection,
 organization membership/teams and effective restrictions using independent
@@ -85,7 +92,7 @@ Seed the reviewed fixture baseline before granting worker access. Owner
 configures the fresh protected branch before any candidate exercise:
 strict up-to-date required checks; ordinary native CI pinned to observed
 trusted Actions App ID; mach/trusted-evidence-head-v2 pinned to the exact
-new verifier App; exact required check set and no v1 trusted context;
+reviewed verifier App; exact required check set and no v1 trusted context;
 independent review quorum, dismiss stale approvals, last-push approval,
 no review bypass/dismissal restrictions, enforce admins, block creations,
 no force push/deletion, branch not locked. Sole restricted merger App,
@@ -251,7 +258,16 @@ owner control. No deleting old evidence or spent markers.
 - [ ] Separately approve exact positive merge after settled worker denials.
 - [ ] Review full real evidence matrix; no production activation authorized.
 
-Current blockers: no fresh v2 repository IDs, actor credentials/permissions,
+Current blockers: concrete actor credentials/permissions,
 fixture pins, independently reviewed v2 runner, protection snapshot or live
-evidence. Existing v1 sandbox is spent and cannot be substituted. No live
-v2 mutations have been performed.
+evidence. Existing v1 sandbox is spent and cannot be substituted. No live v2 verification, check publication or merge has been performed.
+Only the new repository source baseline was seeded.
+
+## Single implementation direction
+
+After full v2 live acceptance and separately reviewed retirement, make the
+HEAD-bound path the sole active verification pipeline. Version data
+contracts as needed; do not maintain duplicate execution pipelines as a
+product goal. Preserve historical v1 evidence/ledger and keep its existing
+protections and implementation unchanged until that retirement decision.
+No v1 migration or retirement in this preparation.

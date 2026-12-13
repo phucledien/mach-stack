@@ -36,3 +36,7 @@ export type { HeadBoundGitHubPublication, HeadBoundGitHubRevocation } from "./ad
 // Explicit disposable v2 controller; no CLI or protection activation.
 export { mergeGitHubHeadBoundCandidate } from "./adapters/node/github-checks.ts";
 export type { HeadBoundGitHubMerge } from "./adapters/node/github-checks.ts";
+
+// Reviewed read-only authority helpers for the inactive disposable v2 runner.
+export { canonicalEvidenceJson } from "./domain/trusted-evidence.ts";
+export { assertHeadBoundGitHubProtection } from "./domain/github-checks.ts";

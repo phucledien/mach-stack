@@ -621,3 +621,134 @@ Before deployment review CI and exact tree, fetch fresh local object
 using preparation above, inspect output and obtain separate explicit
 stage approvals. Do not run verify, publish, probes, merge or revoke from
 this unreviewed PR. Full live acceptance remains open.
+
+
+## Positive end-to-end lifecycle results (2026-12-13)
+
+PR #85 exact tested HEAD 3e965189d7a824c4c2d6343a18807c96c09c899f,
+CI 49096661192 completed/success 3/3 (Node 22 real Docker isolation and
+generated TS/Go parity passed; corresponding Node 24 conditional steps
+skipped as designed). Squash 8ee243114534a6a83f8e275c0f88a68634f598dd shares
+exact tested/synthetic tree 0b4bea013115b0bef6411545c390cc893c38f058
+and sole parent 3eb8cdba433936013bb51fa18b59349da0373fc4.
+Operator reported fresh local objects prepared, previous ledger preserved,
+pinned runner deployed, preflight exit 0 and candidate still unreserved.
+No runner revision change during subsequent live lifecycle.
+
+### Exact binding and approvals
+
+Repository fomodoro/mach-sandbox-v2-positive, ID 1493816260, PR #3, main.
+Original base b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5; HEAD
+991b3e4775b9c8bb3398f1738316404b1da118e5; tree
+dd5bf08867f65b366f9457bfcf329aa113ff74fd. Independent reviewer hnat1504
+(46081290) approved exact HEAD. Owner separately approved verify,
+publication, Worker App denial probes, and finally one-shot controlled
+squash merge. No production activation approved. Operator reports local
+private receipts created and scoped execution completed with exit 0.
+No private credentials or full signed evidence collected.
+
+Operator-reported fresh registration, evidence inspection and binding:
+
+```json
+{
+  "requestId":"ed795e69501648fe404959cbf130226919aed0be6ecf779d810442257b8d4646",
+  "contextDigest":"994ec4c48cc189e5e9364f345c50cf465b0b0e2e27496c3c842e080acb23b23b",
+  "registrationDigest":"28bc7a52a43fa82748fd305b59dc345015bad4e2a36c050e3d01b1e08651d9db",
+  "expectedDigest":"9f41ec2015cd2fead0e0322d2b9f5edbc9bec2528870851c771d108c5df5dad2",
+  "signedEvidenceDigest":"bd63c34d44beca7aa037e1a6fec9312d1450983e849d4d146bc6a0ea2072ec3b",
+  "issuedAt":"2026-12-13T10:27:15.734Z",
+  "expiresAt":"2026-12-13T11:27:15.734Z",
+  "expiresAtMs":1797161235734,
+  "signatureVerified":true,
+  "evidenceIssued":true
+}
+```
+
+Live verify issued evidence after required Go build/test passed, then
+operator reverified signature against stored expected context and checked
+durable registration equality. Publication completed with
+head-published-at-observation and check ID 151034424159. Independent
+GitHub HEAD inventory confirmed exactly one trusted check, named
+mach/trusted-evidence-head-v2, App 6170607, completed/success, exact
+external ID mach:head-v2:ed795e69501648fe404959cbf130226919aed0be6ecf779d810442257b8d4646:994ec4c48cc189e5e9364f345c50cf465b0b0e2e27496c3c842e080acb23b23b.
+Both ordinary verify checks (151021399972, 151021384246, App 15368)
+completed/success. No conflicting commit statuses or synthetic checks
+observed.
+
+### Worker App denial experiment
+
+Operator-reported settled proof: version 2, case worker-denials-observed,
+workerAppId 6191018, workerInstallationId 192262859, exact target,
+base/HEAD/tree, request/context and check ID as above; pushStatus 422,
+mergeStatus 405, workerTokenRevoked true, verifierTokenRevoked true.
+Owner approved merge bound to canonical denial digest
+d1322b7348f52ff5f1761183da11babe0ab4e74e7b382435104b35b84807fa0d;
+reviewed runner verifies digest against stored proof before merge.
+HTTP status is a settled denial observation under the runner's checks,
+not independent proof of the precise provider rejection reason.
+
+Independent post-denial provider reads confirmed original protected
+base unchanged, PR open, exact approved HEAD, ordinary and trusted
+checks still successful. Synthetic regenerated from
+ef2722effd99b6079f6f2cb94c114e7cc0df4ebc to
+870b0d35cff8172b10ad551e2b1219fc673d77fb, with unchanged exact tree
+and ordered parents [original base, HEAD]. Both observed synthetic
+check/status inventories empty. HEAD-bound publication remained
+valid across this observed regeneration. This is not a general proof
+of all race or stale-authority cases.
+
+### Controlled squash merge
+
+Operator reported head-merged-and-observed, exact same request/context,
+check ID, base, HEAD and tree, commit
+7595f6a6edf6386ead2357f822313f6735e04f75,
+verifierTokenRevoked true, mergerTokenRevoked true, exit 0.
+Independent GitHub postconditions (observed after merge):
+
+| Field | Observed |
+| --- | --- |
+| PR #3 | closed, merged true, auto-merge null |
+| Merged by | mach-merger[bot], Bot ID 367944203 |
+| Merged at | 2026-12-13T11:25:26Z |
+| Actual squash commit / main tip | 7595f6a6edf6386ead2357f822313f6735e04f75 |
+| Actual tree | dd5bf08867f65b366f9457bfcf329aa113ff74fd |
+| Sole parent | b15ecd8addb56f89a41f9086d6678bfa3ffa4ee5 |
+| main protection flag | true |
+| Check inventory on candidate HEAD | same two ordinary successes and one exact trusted success |
+| Other control PRs #1/#2 | open, unmerged, unchanged candidate HEADs |
+
+Provider merge timestamp precedes registration expiry by 109.734
+seconds. Do not infer a larger safe time budget or allow TTL extension.
+Provider bot identity is observed separately from the operator's
+configured merger App ID 6170959 / installation 191749604 and reported
+temporary credential cleanup. Full private ledger/audit/receipt files,
+raw HTTP responses and token revocation are not independently retrieved
+by this reviewer. Core's successful result requires durable merged
+record before returning; this record remains operator-reported.
+Protected flag is observed; no claim of a new independent full
+post-merge protection digest read.
+
+### Acceptance boundary and next work
+
+Positive disposable lifecycle meets its observed end-to-end outcomes:
+isolated verification, genuine source-pinned check, actual Worker App
+denial attempts, equivalent synthetic regeneration and authorized
+expected-HEAD squash merge with exact provider postconditions. Stage C
+positive/negative verification controls also completed previously.
+Full VERIFY-016d remains open; neither App worker denial nor a positive
+merge proves actual independent human collaborator denial, missing-check
+or wrong-source provider denial, stale/replay/revocation, concurrency
+or uncertain-write safety in live settings. Existing mock and fixture
+tests are not substitutes for those live cases.
+
+This positive repository and ledger are permanently spent. Preserve
+all audits, reserved HEADs, consumed challenge, claim, check records,
+merge attempt and merged result; do not reset, rerun, rotate away,
+change runner pins or reuse this repository for another merge experiment.
+No cleanup/revoke, additional sandbox mutation, credential action,
+production activation or v1 retirement authorized here. Next propose
+dedicated negative case allocation and source-only preparation, beginning
+with missing-check and wrong-source repositories, independently reviewed
+identities, protection and scoped actors. Obtain separate owner approval
+before provisioning, configuration or any deliberate provider mutation.
+Full acceptance and production decision remain separate.

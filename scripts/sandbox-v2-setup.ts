@@ -49,7 +49,7 @@ async function api(credential:string,endpoint:string,method:Method="GET",body?:u
       "Cache-Control":"no-cache, no-store",Connection:"close"},
     ...(body===undefined?{}:{body:JSON.stringify(body)}),
   }).catch(()=>{throw new Error("GitHub setup transport failed; outcome unconfirmed");});
-  const expected=method==="POST"?201:method==="DELETE"?204:200;
+  const expected=method==="POST"&&endpoint!=="/graphql"?201:method==="DELETE"?204:200;
   if(response.status!==expected||response.headers.get("link")?.includes('rel="next"')){
     await response.body?.cancel();
     throw new Error("GitHub setup response rejected: HTTP "+response.status);
@@ -191,3 +191,6 @@ export async function runV2SetupStage(mode:"credential-preflight"|"bootstrap-che
   durable(audit,"bootstrap-proof.json",proof);
   return proof;
 }
+
+// Internal operator composition helpers, still fixed-origin and fixed sandbox App scope.
+export {requireThat,obj,arr,privateDir,privateFile,durable,api,withApp,repoIdentity};

@@ -98,3 +98,30 @@ export function parseV2SetupArgs(args:readonly string[]):Readonly<{mode:"credent
     throw new Error("Expected explicit v2 setup stage and private absolute authority directory");
   return {mode:args[0],directory:args[1]};
 }
+
+
+// Observed configuration, not authority activation. Full digest deliberately
+// pinned; any provider metadata churn requires a separate configuration review.
+export const observedV2ProtectionDigest="21017494bb15ab951fa1249ce8d69c187c06fcce7d911b02a0e94dc41b3a8ded";
+export const v2CandidateStages=Object.freeze(["preflight","verify","publish","revoke","merge"] as const);
+export type V2CandidateStage=typeof v2CandidateStages[number];
+export type V2CandidatePin=Readonly<{
+  caseId:"positive"|"positive-control"|"negative-control";
+  pullNumber:number;authorId:number;reviewerId:number;
+  head:string;tree:string;image:string;keyId:string;
+  verifierRevision:string;verifierTree:string;ttlMs:number;
+  stages:readonly V2CandidateStage[];
+}>;
+// No candidate PR exists and no live stage has been approved. Populating
+// this list requires independent concrete review, not a CLI flag or local JSON.
+export const approvedV2Candidates:readonly V2CandidatePin[]=Object.freeze([]);
+export function selectV2Candidate(args:readonly string[]):Readonly<{stage:V2CandidateStage;pin:V2CandidatePin;directory:string}>{
+  const [stage,caseId,directory]=args;
+  if(args.length!==3||!v2CandidateStages.includes(stage as V2CandidateStage)||
+     typeof directory!=="string"||!directory.startsWith("/")||directory.includes("\0"))
+    throw new Error("Expected explicit v2 candidate stage, reviewed case and private authority directory");
+  const pin=approvedV2Candidates.find(p=>p.caseId===caseId);
+  if(!pin||!pin.stages.includes(stage as V2CandidateStage))
+    throw new Error("Candidate stage disabled: no reviewed live target or approval");
+  return {stage:stage as V2CandidateStage,pin,directory};
+}

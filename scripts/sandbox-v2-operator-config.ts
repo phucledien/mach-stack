@@ -58,8 +58,8 @@ export function v2PreparationPlan(){
     missing:Object.freeze([
       "reviewed remaining case allocation","independent owner/worker/reviewer IDs and permissions",
       "scoped verifier and merger App/installation IDs","fresh candidate HEAD/PR/tree and approved baseline/protected blobs",
-      "reviewed protection snapshot and canonical digest","approved image, evidence key fingerprint and exact verifier revision/tree",
-      "reviewed stage-specific runner and explicit mutation approval",
+      "live reobservation of reviewed protection digest","approved image, evidence key fingerprint and exact verifier revision/tree",
+      "reviewed worker-denial and negative probe harness, complete merge stage and explicit mutation approval",
     ]),
   });
 }
@@ -109,7 +109,7 @@ export type V2CandidatePin=Readonly<{
   caseId:"positive"|"positive-control"|"negative-control";
   pullNumber:number;authorId:number;reviewerId:number;
   head:string;tree:string;image:string;keyId:string;
-  verifierRevision:string;verifierTree:string;ttlMs:number;
+  ttlMs:number;
   stages:readonly V2CandidateStage[];
 }>;
 // No candidate PR exists and no live stage has been approved. Populating

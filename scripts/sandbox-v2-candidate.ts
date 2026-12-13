@@ -1,6 +1,6 @@
 // Inactive composition for the positive sandbox only. No arbitrary target,
 // external approvals, v1 fallback, or provider merge bypass.
-import {createPrivateKey,createPublicKey} from "node:crypto";
+import {createHash,createPrivateKey,createPublicKey} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {readdirSync} from "node:fs";
 import path from "node:path";
@@ -27,14 +27,14 @@ function assertPin(pin:V2CandidatePin,revision:string,tree:string):void{
     Number.isSafeInteger(pin.reviewerId)&&pin.reviewerId>0&&pin.reviewerId!==pin.authorId&&oid(pin.head)&&
     pin.head!==target.baseCommit&&pin.head!==bootstrapFixture.head&&pin.tree===(pin.caseId==="negative-control"?seedReference.negativeTree:seedReference.positiveTree)&&
     /^sha256:[0-9a-f]{64}$/.test(pin.image)&&/^[0-9a-f]{64}$/.test(pin.keyId)&&
-    pin.verifierRevision===revision&&pin.verifierTree===tree&&oid(revision)&&oid(tree)&&
+    oid(revision)&&oid(tree)&&
     Number.isSafeInteger(pin.ttlMs)&&pin.ttlMs>0&&pin.ttlMs<=3600000,"Incomplete or unreviewed candidate authority pin");
 }
 export function assertCandidateTreeEntries(input:unknown,negative:boolean):void{
   const entries=arr(input).map(obj);
   const expected={...seedBlobs,[seedReference.candidateFile]:negative?seedReference.negativeQuoteBlob:seedReference.positiveQuoteBlob};
   requireThat(entries.length===Object.keys(expected).length&&new Set(entries.map(e=>e.path)).size===entries.length&&
-    entries.every(e=>typeof e.path==="string"&&Object.hasOwn(expected,e.path)&&e.mode==="100644"&&
+    entries.every(e=>Object.keys(e).length===3&&typeof e.path==="string"&&Object.hasOwn(expected,e.path)&&e.mode==="100644"&&
       e.sha===expected[e.path as keyof typeof expected]),"Candidate blob/mode inventory differs");
 }
 function gitRepo(repository:string,args:string[]):Buffer{
@@ -74,7 +74,6 @@ function contractFor(repository:string,pin:V2CandidatePin){
       workflow:hashes[".github/workflows/verify.yml"],gates:hashes["mach.gates.json"]})),
     capabilitiesDigest:sha256("[]"),requiredManifest,image:pin.image,profile:"go-backend-v1"};
 }
-import {createHash} from "node:crypto";
 function createHashForBlob(bytes:Buffer):string{return createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");}
 async function candidateObservation(reader:string,checksToken:string,pin:V2CandidatePin,unused:boolean){
   const authority=await observeV2Authority(reader,pin.reviewerId);
@@ -169,7 +168,7 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
     requireThat(!readdirSync(audit).includes(prefix+"verify-attempt.json"),"Verification already attempted");
     save("verify-attempt",{selected,head:pin.head,revision,tree});
     const {registration,expected}=await registerHeadBoundRequest(ledger,selected,template,observation.policy,publicKey,pin.ttlMs);
-    save("expected",{expected,registration});
+    save("expected",{expected,registration,runnerRevision:revision,runnerTree:tree});
     const result=issueTrustedEvidence(expected,infrastructure,privateKey);
     if(pin.caseId==="negative-control"){
       requireThat(result.status==="not-issued"&&result.observation.status!=="denied"&&
@@ -186,7 +185,7 @@ export async function runV2CandidateStage(args:readonly string[],revision:string
   }
   requireThat(stage==="publish"&&pin.caseId==="positive","Controls cannot publish trusted success");
   const stored=obj(read("expected")),registered=obj(stored.registration);
-  requireThat(typeof registered.requestId==="string"&&/^[0-9a-f]{64}$/.test(registered.requestId),"Invalid registered challenge");
+  requireThat(stored.runnerRevision===revision&&stored.runnerTree===tree&&typeof registered.requestId==="string"&&/^[0-9a-f]{64}$/.test(registered.requestId),"Invalid registered challenge or changed runner pins");
   const requestId=registered.requestId;
   const evidence=read("evidence");
   const load=async()=>{

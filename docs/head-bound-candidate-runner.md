@@ -28,11 +28,13 @@ approvedV2Candidates is empty. All candidate stage invocations reject
 before IO; no runtime flag, candidate JSON or local approval file can add
 a target. A subsequent separate reviewed config must bind actual PR ID,
 author ID, reviewer ID, fresh exact HEAD/tree, image, evidence-key
-fingerprint, runner revision/tree, TTL and stage-specific approvals.
-The runner revision/tree in a compiled pin cannot self-reference the
-commit containing the pin; resolve this in the concrete activation
-review with an independently pinned clean runner/config revision
-mechanism, not a fabricated revision or relaxed check.
+fingerprint, TTL and stage-specific capability allowlist. Independently
+pin the actual clean merged runner revision/tree in the existing private
+verifier-revision and verifier-tree files; never self-reference a commit
+from its own source. Registration audit binds both pins; publication
+requires the same revision/tree. A compiled capability is not consent to
+run a stage: the trusted operator must obtain explicit stage-specific
+approval before invocation. No candidate-selected runtime approval.
 
 Local contract uses the exact seed baseline, fresh single-parent
 candidate and complete quote-only blob inventory, protected inputs,

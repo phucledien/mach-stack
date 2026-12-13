@@ -36,8 +36,6 @@ export function runSandboxV2Preparation(args:readonly string[]){
   return parsed.mode==="plan"?v2PreparationPlan():inspectSeed(parsed.directory);
 }
 import {runV2SetupStage,privateFile} from "./sandbox-v2-setup.ts";
-import {observeV2Authority} from "./sandbox-v2-authority.ts";
-import {runV2CandidateStage} from "./sandbox-v2-candidate.ts";
 import {selectV2Candidate,v2CandidateStages} from "./sandbox-v2-operator-config.ts";
 import {isGitHubBearer} from "./sandbox-operator-config.ts";
 
@@ -68,11 +66,12 @@ async function run(args:readonly string[]):Promise<unknown>{
   const revision=git(["rev-parse","HEAD"]),tree=git(["rev-parse","HEAD^{tree}"]);
   if(git(["status","--porcelain","--untracked-files=all"])!==""||revision!==pin("verifier-revision")||tree!==pin("verifier-tree"))
     throw new Error("Reviewed clean runner revision/tree mismatch");
-  if(candidate)return runV2CandidateStage(args,revision,tree);
+  if(candidate){const {runV2CandidateStage}=await import("./sandbox-v2-candidate.ts");return runV2CandidateStage(args,revision,tree);}
   if(mode==="inspect-authority"){
     if(path.basename(directory)!=="mach-sandbox-v2-authority")throw new Error("Distinct v2 authority directory required");
     const reader=privateFile(directory,"reader.token").toString("utf8").trim();
     if(!isGitHubBearer(reader))throw new Error("Invalid reader credential");
+    const {observeV2Authority}=await import("./sandbox-v2-authority.ts");
     return observeV2Authority(reader);
   }
   if(mode!=="credential-preflight"&&mode!=="bootstrap-check")throw new Error("Unsupported stage");
